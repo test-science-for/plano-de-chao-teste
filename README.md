@@ -115,3 +115,9 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Listas sem lixeira**: para excluir um item, toque no nome dele e use "Excluir item" (ou "Excluir tarefa") dentro da caixa de edição. Assim não se apaga nada sem querer.
 - **Barra de progresso fina** no lugar do texto "x de y marcados".
 - **Vibração curta** ao marcar um item (em celulares que suportam).
+
+## v20
+
+- **Barra de progresso corrigida**: agora enche conforme os itens marcados (antes aparecia toda verde).
+- **Vibração mais forte** ao marcar um item (40 ms em vez de 12 ms). Ao desmarcar não vibra.
+- **Painel "Agora" compacto**: o pico numa linha e quatro quadradinhos com quanto falta em Rotas, Check-list, Tarefas e os lotes do dia.
