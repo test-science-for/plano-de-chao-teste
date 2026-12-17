@@ -298,3 +298,13 @@ Missão principal, pedida no grupo ROTA: um bloco no Plantão, logo abaixo do Ag
 - "Quadros de validade" não tem lista ligada e é marcado à mão.
 - "Editar missão": renomear, adicionar e remover (com Desfazer).
 - Quem já usa o app recebe os 4 itens padrão uma vez; o backup passa a levar a missão.
+
+## v0.41
+
+- **Quadro de missão principal retirado** do Plantão, a pedido. Quem usou a v0.40 não perde nada: os itens continuam guardados e o backup ainda os leva.
+
+Falhas que aconteciam sem aviso (cada uma reproduzida num teste que falhava antes):
+
+- **Compartilhar fotos**: se uma foto tinha sumido do armazenamento do celular, ela era pulada sem aviso e mesmo assim ficava marcada como enviada (✓). Agora só as que foram de verdade ganham ✓, e o aviso diz quantas não foram encontradas. O mesmo aviso aparece em Baixar.
+- **Compartilhar relatório**: se o compartilhar falhava (sem ser cancelamento), nada acontecia. Agora o texto é copiado e o aviso manda colar no WhatsApp.
+- **Foto sem espaço**: quando o celular não tinha espaço para a foto, ela era guardada junto com os dados do app; isso enchia o armazenamento e os próximos salvamentos (checks, lotes) podiam falhar. Agora o app avisa "Celular sem espaço para fotos" e não guarda a foto, mantendo o resto salvando normalmente.

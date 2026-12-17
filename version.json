@@ -1,10 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.40.0-beta",
-  "build": "pwa-v40-android",
+  "version": "0.41.0-beta",
+  "build": "pwa-v41-android",
   "language": "pt-BR",
   "notes": [
-    "Missão principal no Plantão: Dupla checagem estoque seco, Quadros de validade, Dupla checagem câmaras e Check-list bebidas",
-    "Itens ligados a uma lista ficam marcados sozinhos quando a lista termina; dá para editar a missão"
+    "Saiu o quadro de missão principal do Plantão",
+    "Se uma foto sumir do celular, o app avisa ao compartilhar ou baixar e não marca como enviada",
+    "Sem espaço para foto: o app avisa na hora em vez de travar o salvamento"
   ]
 }

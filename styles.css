@@ -526,9 +526,3 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .cat-pick summary small,.hero .kicker,.kicker{text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:800}
 [data-density=compacta] .hero h2{font-size:2.4rem}
 .qty-control .input{font-family:var(--sign);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;text-align:center}
-.mission-count{font-family:var(--sign);font-size:1.15rem;color:var(--muted)}
-.mission .item-box{margin-top:8px}
-.mission-row .mission-open{flex:none;min-height:40px;padding:0 10px}
-.mission-row .check:disabled{opacity:1}
-.mission-edit-row{display:flex;gap:8px;align-items:center;margin-top:8px}
-.mission-edit-row .input{flex:1;min-width:0}
