@@ -259,3 +259,11 @@ Melhorias de design (itens 1 a 8 da crítica):
   - Contraste: verde e texto cinza mais escuros no modo claro; tons laranja e amarelo do modo claro ajustados para passar de 4,5:1.
   - Leitor de tela: filtros anunciados como grupo com o botão selecionado; campo de quantidade, caixinhas das tarefas e seletor de fotos com nome.
   - Toque: nomes dos itens e caixinhas um pouco maiores.
+
+## v0.37
+
+Correção pedida no uso: com as animações ligadas, a tela inteira piscava a cada toque (marcar item, + e − do Lançar).
+
+- A animação de entrada agora roda só quando você troca de tela, não quando a mesma tela se atualiza.
+- A caixa Editar anima só no momento em que você abre, e não de novo a cada toque dentro dela.
+- Teste novo de uso confere que marcar e tocar em + não repetem a animação.

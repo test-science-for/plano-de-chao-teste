@@ -174,6 +174,19 @@ await test('Remover categoria de rota leva os itens dela e dá para desfazer', a
   assert.equal((await data(page)).routes.length, before.routes.length);
 });
 
+await test('Com animações ligadas, tocar em + ou marcar não repete a animação da tela', async page => {
+  const views = () => page.evaluate(() => document.getAnimations().filter(a => a.animationName === 'viewIn').length);
+  await nav(page, 'lancamentos');
+  await page.locator('details.edit-box > summary').first().click();
+  await page.waitForTimeout(700);
+  await page.locator('[data-action="pq-plus"]').first().click();
+  assert.equal(await views(), 0, 'a tela piscou ao tocar em +');
+  await nav(page, 'rotas');
+  await page.waitForTimeout(700);
+  await page.locator('#app .check').first().click();
+  assert.equal(await views(), 0, 'a tela piscou ao marcar');
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
