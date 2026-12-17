@@ -146,3 +146,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Tour** explica o que é o app e para que serve cada parte.
 - **Relatar problema ou ideia** abre o WhatsApp direto na conversa do responsável, com o texto pronto.
 - Animações um pouco mais visíveis.
+
+## v25
+
+- Texto da primeira tela do tour: "Um app para ajudar o coordenador..."
