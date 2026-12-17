@@ -1,5 +1,5 @@
-const CACHE='plano-de-chao-v39';
-const SHELL=['./','./index.html','./styles.css?v=39','./seed-data.js?v=39','./app.js?v=39','./manifest.webmanifest','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
+const CACHE='plano-de-chao-v40';
+const SHELL=['./','./index.html','./styles.css?v=40','./seed-data.js?v=40','./app.js?v=40','./manifest.webmanifest','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Rede primeiro (até 3 s) para a versão nova aparecer logo; sem internet, usa o cache.

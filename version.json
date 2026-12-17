@@ -1,10 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.39.0-beta",
-  "build": "pwa-v39-android",
+  "version": "0.40.0-beta",
+  "build": "pwa-v40-android",
   "language": "pt-BR",
   "notes": [
-    "Ficou mais fácil marcar itens: a área de toque da caixinha aumentou",
-    "Letras pequenas do Plantão e da barra de baixo ficaram maiores"
+    "Missão principal no Plantão: Dupla checagem estoque seco, Quadros de validade, Dupla checagem câmaras e Check-list bebidas",
+    "Itens ligados a uma lista ficam marcados sozinhos quando a lista termina; dá para editar a missão"
   ]
 }

@@ -286,3 +286,15 @@ Auditoria de uso (ux-ui-audit) medida em 360 x 780, modo claro e escuro, nas 12 
 - Caixinhas de categoria nas caixas Editar: 35 px de altura passaram para 44 px.
 - "Novidades desta versão" tinha 16 px de altura para tocar; agora tem 40 px.
 - "Pular para o conteúdo" (só aparece com teclado) tinha contraste 1,93:1 no modo escuro; agora usa as cores do texto e do fundo.
+
+## v0.40
+
+Missão principal, pedida no grupo ROTA: um bloco no Plantão, logo abaixo do Agora, com o que precisa sair em todo turno.
+
+- Itens padrão: Dupla checagem estoque seco, Quadros de validade, Dupla checagem câmaras e Check-list bebidas. Contador "2 de 4" no topo.
+- Marcar vale só para o plantão aberto: um plantão novo começa zerado.
+- "Abrir ›" leva direto para a lista do item (Dupla checagem na lista certa, Check-list em Bebidas).
+- Marca sozinho quando a lista ligada termina: Check-list bebidas com todos os itens marcados no plantão; Dupla checagem com todos os itens marcados como conferidos. Aparece "Lista concluída".
+- "Quadros de validade" não tem lista ligada e é marcado à mão.
+- "Editar missão": renomear, adicionar e remover (com Desfazer).
+- Quem já usa o app recebe os 4 itens padrão uma vez; o backup passa a levar a missão.
