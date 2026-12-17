@@ -95,3 +95,4 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v16
 
 - **Semana −1**: a tela Plantão mostra, ao lado da data do plantão, a data de 7 dias antes (por exemplo, plantão de 14/12 mostra 07/12). A data é calculada sozinha.
+- O título "Plano de Chão" e o ícone ficam centralizados no topo de todas as telas.
