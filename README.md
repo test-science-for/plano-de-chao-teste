@@ -175,3 +175,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - **Padrão novo para quem instala do zero**: as categorias e itens de Rotas (incluindo os Check-lists), os presets do Lançar e as tarefas vêm iguais ao backup do Vinicius de 17/12, na mesma ordem (`userDefaults` em `seed-data.js`).
 - Quem já usa o app não muda nada: o padrão só entra quando o aparelho não tem dados salvos.
+
+## v0.29
+
+- **Acessibilidade** (revisão com axe-core em todas as telas, claro e escuro, a 360 px): zero problemas depois das correções.
+  - Contraste: verde e texto cinza mais escuros no modo claro; tons laranja e amarelo do modo claro ajustados para passar de 4,5:1.
+  - Leitor de tela: filtros anunciados como grupo com o botão selecionado; campo de quantidade, caixinhas das tarefas e seletor de fotos com nome.
+  - Toque: nomes dos itens e caixinhas um pouco maiores.
