@@ -1,10 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.31.0-beta",
-  "build": "pwa-v31-android",
+  "version": "0.32.0-beta",
+  "build": "pwa-v32-android",
   "language": "pt-BR",
   "notes": [
-    "Botão Mais agora com três pontinhos",
-    "Configurações com o ícone de engrenagem"
+    "Títulos e números com letra de letreiro, mais fácil de ler de longe",
+    "Cartão do plantão com cara de comanda",
+    "Rótulos sem maiúsculas"
   ]
 }

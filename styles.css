@@ -227,3 +227,16 @@ main{padding:12px 14px 24px}
 .seg-sm .seg-btn{min-height:36px;padding:6px 10px;font-size:.8rem}.seg-sm .seg-btn.is-active{background:var(--surface-2);color:var(--green);border-color:var(--green)}
 details.report-block{border:1px solid var(--line);border-radius:14px;padding:0;margin:0}details.report-block>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;font-weight:800;font-size:.9rem;cursor:pointer;list-style:none}details.report-block>summary::-webkit-details-marker{display:none}details.report-block>summary::after{content:"▾";color:var(--muted)}details.report-block[open]>summary::after{content:"▴"}details.report-block>summary .pill{margin-left:auto}details.report-block[open]{padding-bottom:12px}details.report-block>*:not(summary){margin-left:14px;margin-right:14px}.rb-include{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:.85rem;font-weight:700}.rb-include input{width:20px;height:20px;accent-color:var(--green)}
 .report-block label.rb-include{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;margin:0 14px 10px;font-size:.85rem}.report-block label.rb-include input{width:24px;height:24px;margin:0;flex:0 0 auto}
+/* v0.31 identidade: letreiro de cozinha para títulos e números */
+@font-face{font-family:Letreiro;src:url(fonts/barlow-condensed-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root{--sign:Letreiro,"Barlow Condensed","Arial Narrow",sans-serif}
+.page-head h1{font-family:var(--sign);font-weight:700;font-size:clamp(2.1rem,9vw,2.7rem);letter-spacing:-.01em;line-height:1}
+.hero h2,.week-prev b,.now-tile b,.stat b,.qty-value,.data-counts b{font-family:var(--sign);font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
+.hero h2{font-size:3.1rem;line-height:.95}
+.week-prev{background:none;border-radius:0;padding:2px 0 2px 16px;border-left:2px dashed #ffffff66;justify-items:start}
+.week-prev b{font-size:2rem;line-height:1}
+.week-prev small{font-size:.8rem;opacity:.9;text-transform:none;letter-spacing:0;font-weight:700}
+.now-tile b{font-size:1.65rem;line-height:1}
+.qty-value{font-size:1.35rem}
+.kicker,.hero .kicker,.cat-pick summary small{text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:800}
+[data-density=compacta] .hero h2{font-size:2.4rem}
