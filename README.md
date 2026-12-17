@@ -138,3 +138,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Animações** suaves ao trocar de tela, abrir caixas e marcar itens, com botão para desligar.
 - **Tour rápido** de 5 telas na primeira vez (e em Configurações › Ver tour rápido).
 - **Relatar problema ou ideia** (menu Mais): monta o texto com a versão do app e o celular; você escolhe para quem enviar ou copia. Nada é enviado sozinho.
+
+## v24
+
+- **Visual sempre atualizado**: o arquivo de estilo agora tem versão, então o celular não fica com a aparência antiga guardada. Era por isso que cor, cantos, densidade, prévia e animações pareciam não funcionar.
+- **Amarelo** no lugar do roxo, no tom do app.
+- **Tour** explica o que é o app e para que serve cada parte.
+- **Relatar problema ou ideia** abre o WhatsApp direto na conversa do responsável, com o texto pronto.
+- Animações um pouco mais visíveis.
