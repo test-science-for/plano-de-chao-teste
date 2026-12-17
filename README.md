@@ -182,6 +182,15 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - `npm run test:e2e`: abre o app num navegador do tamanho do Moto G34 (360 x 780) e usa as telas como o coordenador. Ele inicia o plantão, marca rotas, usa Limpar e Desfazer, lança quantidades, edita categorias, renomeia, preenche relatórios, restaura um backup com defeito e testa dados danificados. Precisa do Playwright (`npm install` e depois `npx playwright install chromium`).
 - No GitHub, os dois rodam sozinhos em cada PR (aba Actions). Um PR com X vermelho tem algo quebrado.
 
+## v0.34
+
+Etapa 4 do roteiro (tech-debt):
+
+- Remover categoria (Rotas, Tarefas, Dupla, Lançar): o aviso diz quantos itens vão junto. Itens só daquela categoria vão para a lixeira interna, e os que têm outra categoria ficam nela. Dá para desfazer. Antes, os itens ficavam escondidos para sempre.
+- Código morto removido: 5 funções que ninguém chamava (logPresets, pendLogs, progressRoutes, progressTasks, weekRange) e 4 ações sem botão (use-preset, save-preset, save-check-date, modal-start).
+- Salvar relatório usa a mesma função que lê o formulário (antes o código estava copiado duas vezes).
+- Ficou para depois: picos que passam da meia-noite contam como encerrados; o Desfazer volta o estado inteiro dos últimos 6 s; o app.js continua em linhas muito longas.
+
 ## v0.33
 
 Revisão de bugs e segurança:

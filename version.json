@@ -1,13 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.33.0-beta",
-  "build": "pwa-v33-android",
+  "version": "0.34.0-beta",
+  "build": "pwa-v34-android",
   "language": "pt-BR",
   "notes": [
-    "Lançar: quantidade digitada no campo agora conta ao salvar o lote",
-    "Salvar o nome de uma categoria sem mudar não apaga mais os itens dela",
-    "Dupla checagem: Categorias mostra as listas certas",
-    "Restaurar backup ignora itens quebrados do arquivo",
-    "Dados danificados ganham uma cópia de segurança antes de qualquer coisa"
+    "Remover uma categoria agora avisa quantos itens vão junto e dá para desfazer",
+    "Limpeza interna do código, sem mudança no uso"
   ]
 }
