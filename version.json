@@ -1,6 +1,6 @@
 {
   "app": "Plano de Chão",
-  "version": "0.13.0-beta",
-  "build": "pwa-v13-android",
+  "version": "0.14.0-beta",
+  "build": "pwa-v14-android",
   "language": "pt-BR"
 }

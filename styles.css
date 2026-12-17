@@ -157,3 +157,5 @@ main{padding:12px 14px 24px}
 .edit-box>summary::after{content:'';width:9px;height:9px;margin-right:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 160ms var(--ease-out)}
 .edit-box[open]>summary::after{transform:rotate(-135deg)}
 .edit-box[open]>summary{margin-bottom:12px}
+.name-btn{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.name-btn b{display:block;overflow-wrap:anywhere}
