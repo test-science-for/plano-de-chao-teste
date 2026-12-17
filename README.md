@@ -328,3 +328,7 @@ Comparação com apps de checklist (itens 1 e 4 escolhidos):
 
 - **Lista completa**: quando todos os itens de uma rota, check-list ou categoria de tarefas são marcados, aparece "✓ Tudo feito em …" com os botões Foto e Compartilhar. Some se desmarcar algum.
 - **↕ Ordenar** agora fica na mesma linha da barra de progresso em Rotas, Check-list e Tarefas, sem gastar uma linha só para ele. Tarefas também mostra o nome da categoria na barra.
+
+## v0.45
+
+- **Ordenar arrastando**, no jeito do Spotify: no ↕ Ordenar de Rotas, Check-list e Tarefas, cada linha tem uma alça ≡ à direita. Segure e arraste: a linha sobe acima das outras, as vizinhas abrem espaço e o celular dá um toque leve a cada troca de posição. Perto do topo ou do fim da tela, a lista rola sozinha. As setas ↑↓ saíram; no teclado, as setas continuam movendo pela alça.

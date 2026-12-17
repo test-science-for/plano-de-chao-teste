@@ -1,10 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.44.0-beta",
-  "build": "pwa-v44-android",
+  "version": "0.45.0-beta",
+  "build": "pwa-v45-android",
   "language": "pt-BR",
   "notes": [
-    "Lista completa: aparece \"Tudo feito\" com Foto e Compartilhar à mão",
-    "↕ Ordenar foi para a linha da barra de progresso e não ocupa mais uma linha sozinho"
+    "Ordenar como no Spotify: segure o ≡ e arraste o item para o lugar"
   ]
 }

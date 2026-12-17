@@ -39,6 +39,17 @@ const data = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY
 const nav = (page, v) => page.locator(`nav [data-view="${v}"]`).click();
 const more = async (page, v) => { await nav(page, 'mais'); await page.locator(`.quick[data-view="${v}"]`).click(); };
 
+// Arrasta a linha pela alça ≡, como o dedo faria: segura, desce aos poucos e solta.
+async function dragRow(page, row, by) {
+  const h = page.locator(row + ' .drag-h');
+  await h.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  const b = await h.boundingBox(), step = (await page.locator(row).boundingBox()).height + 5;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + (by * step + Math.sign(by) * 12) * k / 8);
+  await page.mouse.up();
+}
+
 async function test(name, fn) {
   const t = await fresh(fn.options);
   try {
@@ -135,12 +146,13 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
   await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).click();
   const ids = of(cat);
   await page.locator('.progline [data-action="order-toggle"]').click();
-  await page.locator(`[data-action="move-task"][data-id="${ids[0]}"][data-dir="1"]`).click();
+  await dragRow(page, `.order-row[data-id="${ids[0]}"]`, 1);
   let d = await data(page);
   const now = d.tasks.filter(t => !t.archived && (t.categories || []).includes(cat)).map(t => t.id);
   assert.deepEqual(now.slice(0, 2), [ids[1], ids[0]]);
   const c0 = d.taskCats[0], c1 = d.taskCats[1];
-  await page.locator(`[data-action="move-task-cat"][data-cat="${c0}"][data-dir="1"]`).click();
+  await page.locator(`.order-row[data-cat="${c0}"] .drag-h`).focus();
+  await page.keyboard.press('ArrowDown');
   d = await data(page);
   assert.deepEqual(d.taskCats.slice(0, 2), [c1, c0]);
   await page.locator('.order-box [data-action="order-toggle"]').click();
@@ -296,6 +308,22 @@ await test('Lista completa: aparece "Tudo feito" com Foto e Compartilhar, e o Or
   assert.equal(await page.locator('.done-card [data-action="share-photos"][data-context="Rotas"]').count(), 1);
   await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
   assert.equal(await page.locator('.done-card').count(), 0, 'some ao desmarcar');
+});
+
+await test('Ordenar arrastando: levar o 1º item da rota para 3º e voltar com o teclado', async page => {
+  await nav(page, 'rotas');
+  await page.locator('.progline [data-action="order-toggle"]').click();
+  const ids = await page.locator('.order-row[data-move="move-item"]').evaluateAll(l => l.map(e => e.dataset.id));
+  await dragRow(page, `.order-row[data-id="${ids[0]}"]`, 2);
+  let now = await page.locator('.order-row[data-move="move-item"]').evaluateAll(l => l.map(e => e.dataset.id));
+  assert.deepEqual(now.slice(0, 3), [ids[1], ids[2], ids[0]]);
+  const d = await data(page);
+  assert.ok(d.routes.findIndex(r => r.id === ids[0]) > d.routes.findIndex(r => r.id === ids[2]), 'ficou salvo');
+  await page.locator(`.order-row[data-id="${ids[0]}"] .drag-h`).focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  now = await page.locator('.order-row[data-move="move-item"]').evaluateAll(l => l.map(e => e.dataset.id));
+  assert.deepEqual(now.slice(0, 3), ids.slice(0, 3));
 });
 
 await test('Todas as telas abrem sem erro', async page => {
