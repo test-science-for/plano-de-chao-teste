@@ -150,3 +150,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v25
 
 - Texto da primeira tela do tour: "Um app para ajudar o coordenador..."
+
+## v26
+
+- Botões liga/desliga não ficam mais espremidos.
+- Relatórios: caixinha de marcar ao lado do título de cada bloco e dicas curtas nos campos.
+- Novo plantão avisa quando já existe um na mesma data, com opção de abrir o existente ou criar outro.
+- Painel Agora e lembrete contam só a rota de hora em hora. Tocar no quadradinho abre essa rota.
+- Fazer backup abre o compartilhar (Drive, WhatsApp…) e só conta como feito quando o arquivo é salvo. "Baixar arquivo" salva em Downloads.
+- Limpar não apaga mais fotos: elas ficam em Mais › Fotos e saem da próxima rodada.
+- Contraste aumentado também troca a cor do app.
+- Prévia removida das Configurações.
+- **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
+- A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
