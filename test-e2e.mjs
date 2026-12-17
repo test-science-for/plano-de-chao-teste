@@ -158,6 +158,22 @@ await test('Dados danificados ganham uma cópia antes de recomeçar', async page
   assert.deepEqual(copies, ['{quebrado']);
 }, );
 
+await test('Remover categoria de rota leva os itens dela e dá para desfazer', async page => {
+  page.on('dialog', d => d.accept());
+  await nav(page, 'rotas');
+  await page.locator('details[data-edit="Editar rotas"] summary').click();
+  const cat = await page.locator('[data-action="delete-category"][data-type="route"]').first().getAttribute('data-category');
+  const before = await data(page);
+  const only = before.routes.filter(r => r.categories.length === 1 && r.categories[0] === cat).length;
+  await page.locator('[data-action="delete-category"][data-type="route"]').first().click();
+  const after = await data(page);
+  assert.ok(!after.routeCats.includes(cat));
+  assert.equal(after.routes.length, before.routes.length - only);
+  assert.ok(after.routes.every(r => !r.categories.includes(cat)));
+  await page.locator('[data-action="undo"]').click();
+  assert.equal((await data(page)).routes.length, before.routes.length);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
