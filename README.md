@@ -121,3 +121,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Barra de progresso corrigida**: agora enche conforme os itens marcados (antes aparecia toda verde).
 - **Vibração mais forte** ao marcar um item (40 ms em vez de 12 ms). Ao desmarcar não vibra.
 - **Painel "Agora" compacto**: o pico numa linha e quatro quadradinhos com quanto falta em Rotas, Check-list, Tarefas e os lotes do dia.
+
+## v21
+
+- **Ordenar** em Rotas e Check-list: toque em "↕ Ordenar" acima da lista. Aparecem setas ↑ ↓ para mudar a ordem das categorias e dos itens da categoria escolhida. Toque em "Pronto" para voltar. A ordem fica salva no aparelho.
