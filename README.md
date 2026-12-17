@@ -182,6 +182,22 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - `npm run test:e2e`: abre o app num navegador do tamanho do Moto G34 (360 x 780) e usa as telas como o coordenador. Ele inicia o plantão, marca rotas, usa Limpar e Desfazer, lança quantidades, edita categorias, renomeia, preenche relatórios, restaura um backup com defeito e testa dados danificados. Precisa do Playwright (`npm install` e depois `npx playwright install chromium`).
 - No GitHub, os dois rodam sozinhos em cada PR (aba Actions). Um PR com X vermelho tem algo quebrado.
 
+## v0.36
+
+Etapa 6 do roteiro (ux-copy). Revisão dos textos que aparecem na tela:
+
+- "Preset" virou "produto" em tudo que aparece: Salvar produtos, Produtos salvos, Excluir produto, "3 produtos salvos".
+- Avisos dizem o que aconteceu e o que fazer:
+  - "Este arquivo não é um backup do Plano de Chão."
+  - "Celular sem espaço. Faça um backup e apague fotos antigas em Mais › Fotos."
+  - "Coloque a quantidade de pelo menos um produto."
+  - "Foto muito grande (mais de 40 MB). Escolha outra."
+  - "Para instalar, abra o menu ⋮ do Chrome e toque em Instalar app."
+- Erro ao compartilhar fotos não mostra mais o nome técnico do erro.
+- Compartilhar relatório: antes aparecia "Mensagem pronta para compartilhar" mesmo quando você cancelava. Agora não aparece nada no compartilhar; e, sem compartilhar, aparece "Relatório copiado. Cole no WhatsApp."
+- Telas vazias com instrução: Histórico ("Os plantões que você abrir aparecem aqui."), Dupla ("Adicione itens em Editar lista, abaixo.") e Lançar sem produtos.
+- Agora: "s/ dash" virou "sem dash".
+
 ## v0.35
 
 Etapa 5 do roteiro (design-system + simplify):
