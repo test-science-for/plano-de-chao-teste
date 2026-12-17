@@ -202,6 +202,48 @@ await test('A área de toque para marcar tem 44 px e marca uma vez só', async p
   }
 });
 
+await test('Missão principal: 4 itens, marcar vale só para o plantão aberto', async page => {
+  assert.equal(await page.locator('.mission-row').count(), 4);
+  assert.equal((await page.locator('.mission-count').textContent()).trim(), '0 de 4');
+  const q = page.locator('.mission-row', { hasText: 'Quadros de validade' }).locator('.check-hit');
+  await q.click();
+  assert.equal((await page.locator('.mission-count').textContent()).trim(), '1 de 4');
+  const m = (await data(page)).missions.find(x => x.name === 'Quadros de validade');
+  assert.equal(m.doneBy.length, 1);
+  await page.locator('[data-action="open-shift"]').click();
+  await page.locator('[data-action="start-shift"], [data-action="start-shift-force"]').first().click();
+  const force = page.locator('[data-action="start-shift-force"]');
+  if (await force.count()) await force.click();
+  assert.equal((await page.locator('.mission-count').textContent()).trim(), '0 de 4', 'plantão novo começa zerado');
+});
+
+await test('Missão principal: Check-list bebidas marca sozinho quando a lista termina', async page => {
+  await page.locator('.mission-open[data-view="checklist"]').click();
+  assert.match(await page.locator('.cat-pick summary').textContent(), /Bebidas/);
+  const n = await page.locator('#app .compact-row .check').count();
+  for (let i = 0; i < n; i++) await page.locator('#app .compact-row .check:not(:checked)').first().locator('xpath=..').click();
+  await nav(page, 'plantao');
+  const row = page.locator('.mission-row', { hasText: 'Check-list bebidas' });
+  assert.ok(await row.locator('.check').isChecked());
+  assert.match(await row.textContent(), /Lista concluída/);
+});
+
+await test('Missão principal: renomear, adicionar, remover e desfazer', async page => {
+  await page.locator('.mission-edit > summary').click();
+  const first = page.locator('[data-mission-name]').first();
+  await first.fill('Estoque seco conferido');
+  await first.press('Enter');
+  await first.blur();
+  await page.locator('.mission-row', { hasText: 'Estoque seco conferido' }).waitFor();
+  await page.locator('#mission-new').fill('Bater o ponto');
+  await page.locator('[data-action="add-mission"]').click();
+  assert.equal(await page.locator('.mission-row').count(), 5);
+  await page.locator('[data-action="delete-mission"]').last().click();
+  assert.equal(await page.locator('.mission-row').count(), 4);
+  await page.locator('[data-action="undo"]').click();
+  assert.equal(await page.locator('.mission-row').count(), 5);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
