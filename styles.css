@@ -159,3 +159,4 @@ main{padding:12px 14px 24px}
 .edit-box[open]>summary{margin-bottom:12px}
 .name-btn{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .name-btn b{display:block;overflow-wrap:anywhere}
+.share-msg-field{margin-bottom:14px}.share-msg-field span{font-size:.78rem;font-weight:800;color:var(--muted)}

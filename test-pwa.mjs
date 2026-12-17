@@ -65,4 +65,5 @@ assert.match(js,/openEdits/,'Caixa aberta continua aberta depois de salvar');ass
 for(const act of ['rename-item','save-rename']) assert.ok(js.includes("a==='"+act+"'"),'Ação sem código: '+act);
 for(const k of ['route','check','preset']) assert.ok(js.includes('data-kind="'+k+'"'),'Renomear '+k);
 assert.match(js,/name="name" value="'\+esc\(t\.name\)/,'Editar tarefa permite mudar o nome');
+assert.match(js,/shareMsgs/,'Mensagem fixa por área');assert.match(js,/msgField\('Rotas'\)/,'Mensagem editável em Editar rotas');
 console.log('PWA, fluxos v14 e listas iniciais: OK');

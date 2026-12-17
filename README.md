@@ -86,3 +86,4 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - **Renomear**: toque no nome de um item de rota ou da Dupla checagem para mudar o nome. Os presets de lançamentos ganharam um lápis em Editar lançamentos. Em Tarefas, o botão Editar agora também muda o nome da tarefa. As categorias já podiam ser renomeadas antes.
 - Os lançamentos que já foram salvos continuam com o nome antigo do produto.
+- **Mensagem ao compartilhar**: cada área tem a sua mensagem fixa, que você muda dentro da caixa Editar (Rotas, Tarefas e Lançamentos). Por exemplo: "Rota cozinha✅" ou "Pães ambientados✅". Se deixar vazio, vão só as fotos.
