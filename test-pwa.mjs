@@ -8,7 +8,7 @@ assert.equal(manifest.lang, 'pt-BR');
 assert.equal(manifest.display, 'standalone');
 assert.deepEqual(manifest.icons.map(x=>x.sizes), ['192x192','512x512','512x512']);
 const html=await readFile(new URL('index.html',root),'utf8');
-assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=11/);
+assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=12/);
 const js=await readFile(new URL('app.js',root),'utf8');
 for(const marker of ['currentShiftId','add-route-batch','add-task-batch','save-log','copy-report','export-backup','import-file','toggle-check','routeCats','taskCats','checkCats','pick-theme','formatDateInput','installPrompt','preset','multiple','navigator.share','download-photos','save-category','edit-category','peak','reportMetrics','weekRange','data-photo-input','save-report','parseDuration','reportLimits','reportSections','Pronto','Sem acesso']) assert.match(js,new RegExp(marker));
 assert.match(js,/\nlet state=load\(\)/);
@@ -18,7 +18,7 @@ for(const act of used) assert.ok(js.includes("a==='"+act+"'"),'Ação sem códig
 const css=await readFile(new URL('styles.css',root),'utf8');
 for(const marker of ['--mcd-red','--mcd-yellow','.compact-row.is-done','prefers-reduced-motion']) assert.match(css,new RegExp(marker.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')));
 const sw=await readFile(new URL('sw.js',root),'utf8');
-assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v11/);assert.match(sw,/seed-data\.js/);
+assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v12/);assert.match(sw,/seed-data\.js/);
 for(const file of ['styles.css','app.js','seed-data.js','sw.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/icon.svg']) await readFile(new URL(file,root));
 assert.match(js,/name=\"products-.*?name=\"people-/s,'Produtos devem vir antes de Pessoas no editor do plantão');
 assert.doesNotMatch(js,/Mostrar os 7 dias|Produtos por lote|routeFilter==='Todas'\?'Todos os itens'/,'Remover rótulos e filtro Todas da interface');
@@ -54,4 +54,8 @@ assert.equal(all.applyAll(fresh),true);assert.equal(all.applyAll(fresh),false,'L
 assert.equal(fresh.routes.length,92);assert.equal(fresh.checks['Câmara de congelados'].length,24);assert.equal(fresh.checks['Câmara de resfriados'].length,21);assert.equal(fresh.checks['Estoque seco'].length,52);
 assert.ok(fresh.routeCats.includes('Rota hora a hora')&&!fresh.routeCats.includes('Rota 1h a 1h'));
 assert.ok(fresh.routes.every(r=>!/^quadros?\s+(de\s+)?validades?/i.test(r.name)||r.name.startsWith('Quadro Validade: ')),'Todo quadro de validade deve seguir o padrão');
-console.log('PWA, fluxos v11 e listas iniciais: OK');
+// v12: compartilhar fotos
+for(const act of ['share-photos','share-lot']) assert.ok(js.includes("a==='"+act+"'"),'Ação sem código: '+act);
+assert.match(js,/function shareText/,'Mensagem padrão das fotos');assert.match(js,/SHARE_LOT=30/,'Lotes de até 30 fotos');
+assert.match(js,/AbortError/,'Cancelar o envio deve avisar e manter as fotos');assert.match(js,/sharedAt/,'Fotos enviadas ficam marcadas');
+console.log('PWA, fluxos v12 e listas iniciais: OK');
