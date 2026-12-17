@@ -131,3 +131,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Carimbo nas fotos**: data, hora e área escritas no canto de cada foto nova (câmera ou galeria). Liga e desliga em Configurações.
 - **Dados e backup** (menu Mais): quando foi o último backup, com aviso depois de 7 dias; quantos plantões, itens, tarefas, lançamentos e fotos estão no celular; espaço usado e quanto cabe; botões Fazer backup, Restaurar, Baixar todas as fotos e Proteger dados.
 - **Aparência** (Configurações): cor do app (verde, azul, vermelho, laranja, roxo), cantos (retos, médios, redondos) e densidade (confortável, compacta), com prévia na própria tela.
+
+## v23
+
+- **Lembretes** (Configurações): rota de hora em hora (13:01, 14:01…) com quantos itens faltam, e aviso 10 minutos antes do pico de cada área. Aparecem como notificação, aviso no app e vibração. Botão "Testar aviso".
+- **Animações** suaves ao trocar de tela, abrir caixas e marcar itens, com botão para desligar.
+- **Tour rápido** de 5 telas na primeira vez (e em Configurações › Ver tour rápido).
+- **Relatar problema ou ideia** (menu Mais): monta o texto com a versão do app e o celular; você escolhe para quem enviar ou copia. Nada é enviado sozinho.
