@@ -1,11 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.41.0-beta",
-  "build": "pwa-v41-android",
+  "version": "0.42.0-beta",
+  "build": "pwa-v42-android",
   "language": "pt-BR",
   "notes": [
-    "Saiu o quadro de missão principal do Plantão",
-    "Se uma foto sumir do celular, o app avisa ao compartilhar ou baixar e não marca como enviada",
-    "Sem espaço para foto: o app avisa na hora em vez de travar o salvamento"
+    "Tarefas agora têm ↕ Ordenar: mude a ordem das tarefas e das categorias com as setas"
   ]
 }
