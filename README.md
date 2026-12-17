@@ -69,3 +69,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - Dupla checagem com datas na linha e destaque de vencidos/próximos, usando a data real de hoje.
 - Tarefas: "Excluir" no lugar de "Arquivar"; tarefas aparecem em todos os plantões.
 - Listas iniciais: Rota hora a hora, Câmaras (congelados/resfriados), nomes "Quadro Validade: ...".
+
+## v12
+
+- Rotas, Tarefas e Lançamentos ganharam o botão **Compartilhar** ao lado de Foto e Baixar.
+- A mensagem padrão vai junto com as fotos e também é copiada: "Rota Cozinha✅" nas rotas, "<categoria>✅" nas outras telas.
+- Mais de 30 fotos são divididas em partes de até 30, e cada parte é enviada com um toque.
+- Se o envio for cancelado ou der erro, o app avisa e as fotos continuam salvas. As fotos enviadas ficam marcadas com ✓.
