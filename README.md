@@ -76,3 +76,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - A mensagem padrão vai junto com as fotos e também é copiada: "Rota Cozinha✅" nas rotas, "<categoria>✅" nas outras telas.
 - Mais de 30 fotos são divididas em partes de até 30, e cada parte é enviada com um toque.
 - Se o envio for cancelado ou der erro, o app avisa e as fotos continuam salvas. As fotos enviadas ficam marcadas com ✓.
+
+## v13
+
+- As áreas de editar (Editar rotas, Editar tarefas, Editar lançamentos e Editar lista) agora ficam em caixas que minimizam. Elas começam fechadas, e uma caixa aberta continua aberta depois de salvar.
+- O app busca a versão nova na internet primeiro e espera até 3 s. Assim a atualização aparece já na primeira abertura. Sem internet, ele abre a versão guardada no aparelho.

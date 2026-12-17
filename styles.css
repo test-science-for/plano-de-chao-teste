@@ -150,3 +150,10 @@ main{padding:12px 14px 24px}
 .compact-row.due-soon{background:color-mix(in srgb,#e3a51b 20%,var(--surface));border-radius:10px;padding-inline:8px}
 .compact-row.due-bad .due-txt{color:color-mix(in srgb,var(--red) 65%,var(--text));font-weight:800}.compact-row.due-soon .due-txt{color:var(--text);font-weight:800}
 .notice .button{margin-top:8px}
+
+.edit-box>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;min-height:44px}
+.edit-box>summary::-webkit-details-marker{display:none}
+.edit-box>summary h2{margin:0}
+.edit-box>summary::after{content:'';width:9px;height:9px;margin-right:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 160ms var(--ease-out)}
+.edit-box[open]>summary::after{transform:rotate(-135deg)}
+.edit-box[open]>summary{margin-bottom:12px}
