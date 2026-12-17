@@ -103,3 +103,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - Uma categoria nova criada na tela Check-list fica nela. A tela Rotas mostra só as rotas de validade.
 - Um item novo entra na categoria que está aberta na tela, em vez de cair sempre na primeira.
 - O progresso de Rotas na tela Plantão não conta mais os itens de checklist.
+
+## v18
+
+- **Filtros sem rolar de lado**: em Lançar, Rotas e Check-list as categorias aparecem todas de uma vez, em botões lado a lado. Em Lançar, os botões substituem a caixa de seleção. Em Tarefas continua a fileira compacta.
+- **Padrões novos**: "Rota de Validade" não vem mais por padrão em Rotas. Para quem já usa o app, ela só sai se estiver vazia. Tarefas ganhou a categoria "Tarefas" e Lançar ganhou a categoria "Promoção". Nenhum dado é apagado.
