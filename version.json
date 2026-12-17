@@ -1,10 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.28.0-beta",
-  "build": "pwa-v28-android",
+  "version": "0.29.0-beta",
+  "build": "pwa-v29-android",
   "language": "pt-BR",
   "notes": [
-    "Para quem instala do zero: rotas, Lançar e tarefas já vêm com a configuração usada na loja, na mesma ordem",
-    "Quem já usa o app continua com seus dados como estão"
+    "Acessibilidade: cores com mais contraste no modo claro (verde, laranja e amarelo)",
+    "Leitor de tela entende os filtros, a quantidade e os botões de foto",
+    "Áreas de toque um pouco maiores nos itens das listas"
   ]
 }
