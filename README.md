@@ -125,3 +125,9 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v21
 
 - **Ordenar** em Rotas e Check-list: toque em "↕ Ordenar" acima da lista. Aparecem setas ↑ ↓ para mudar a ordem das categorias e dos itens da categoria escolhida. Toque em "Pronto" para voltar. A ordem fica salva no aparelho.
+
+## v22
+
+- **Carimbo nas fotos**: data, hora e área escritas no canto de cada foto nova (câmera ou galeria). Liga e desliga em Configurações.
+- **Dados e backup** (menu Mais): quando foi o último backup, com aviso depois de 7 dias; quantos plantões, itens, tarefas, lançamentos e fotos estão no celular; espaço usado e quanto cabe; botões Fazer backup, Restaurar, Baixar todas as fotos e Proteger dados.
+- **Aparência** (Configurações): cor do app (verde, azul, vermelho, laranja, roxo), cantos (retos, médios, redondos) e densidade (confortável, compacta), com prévia na própria tela.
