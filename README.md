@@ -276,3 +276,13 @@ Velocidade, medida com o Lighthouse num celular simulado (processador 4 vezes ma
 - Tempo de travamento na abertura (TBT): de cerca de 314 ms para cerca de 23 ms. Nota de desempenho: de 92 para 100 (média de 3 medições).
 - As listas criadas são idênticas às de antes (conferido comparando o resultado das duas versões).
 - Marcar, tocar em + e trocar de tela já respondiam em menos de 20 ms e não mudaram.
+
+## v0.39
+
+Auditoria de uso (ux-ui-audit) medida em 360 x 780, modo claro e escuro, nas 12 telas:
+
+- Marcar item em Rotas, Check-list e Tarefas: a área de toque era só a caixinha de 28 x 28 px. Agora é 44 x 44 px (o mínimo recomendado para dedo), sem mudar o visual.
+- Textos de 9,3 px a 11,2 px no Plantão e na barra de baixo ("faltam", cabeçalho do Resumo da operação, nomes dos quadradinhos, nomes da barra) subiram para 11,5 a 12 px.
+- Caixinhas de categoria nas caixas Editar: 35 px de altura passaram para 44 px.
+- "Novidades desta versão" tinha 16 px de altura para tocar; agora tem 40 px.
+- "Pular para o conteúdo" (só aparece com teclado) tinha contraste 1,93:1 no modo escuro; agora usa as cores do texto e do fundo.
