@@ -1,11 +1,14 @@
 {
   "app": "Plano de Chão",
-  "version": "0.29.0-beta",
-  "build": "pwa-v29-android",
+  "version": "0.30.0-beta",
+  "build": "pwa-v30-android",
   "language": "pt-BR",
   "notes": [
-    "Acessibilidade: cores com mais contraste no modo claro (verde, laranja e amarelo)",
-    "Leitor de tela entende os filtros, a quantidade e os botões de foto",
-    "Áreas de toque um pouco maiores nos itens das listas"
+    "Plantão: painel Agora logo abaixo da data e aviso de backup numa linha",
+    "Rotas e Check-list: categoria escolhida num botão que abre a lista, e botões de foto mais finos",
+    "Limpar foi para o bloco Rodadas",
+    "Mesmo estilo verde para o que está selecionado",
+    "Relatórios em blocos que abrem e fecham",
+    "Textos longos e listas em maiúsculas mais fáceis de ler"
   ]
 }

@@ -176,6 +176,19 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Padrão novo para quem instala do zero**: as categorias e itens de Rotas (incluindo os Check-lists), os presets do Lançar e as tarefas vêm iguais ao backup do Vinicius de 17/12, na mesma ordem (`userDefaults` em `seed-data.js`).
 - Quem já usa o app não muda nada: o padrão só entra quando o aparelho não tem dados salvos.
 
+## v0.30
+
+Melhorias de design (itens 1 a 8 da crítica):
+
+- Plantão: painel Agora logo abaixo do cartão do plantão; aviso de backup em uma linha.
+- Rotas e Check-list: categoria escolhida numa caixa que abre e fecha; barra de foto mais fina.
+- Limpar fica no cabeçalho das Rodadas, longe do botão Foto.
+- Um só estilo de selecionado (verde cheio) nos filtros.
+- Títulos das telas com a mesma altura.
+- Nomes todos em maiúsculas aparecem em letra normal; textos longos sem negrito.
+- Resumo do Lançar com seletor menor.
+- Relatórios: cada bloco abre e fecha, com "Incluir no relatório" dentro.
+
 ## v0.29
 
 - **Acessibilidade** (revisão com axe-core em todas as telas, claro e escuro, a 360 px): zero problemas depois das correções.
