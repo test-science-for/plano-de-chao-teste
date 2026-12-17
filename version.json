@@ -1,12 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.43.0-beta",
-  "build": "pwa-v43-android",
+  "version": "0.44.0-beta",
+  "build": "pwa-v44-android",
   "language": "pt-BR",
   "notes": [
-    "Vibração mais forte ao marcar, e agora também no + e − do Lançar",
-    "Configurações: liga/desliga da Vibração e botão Testar vibração",
-    "Lembretes vibram pelo próprio aviso do Android",
-    "Troca de tela mais rápida com animações ligadas"
+    "Lista completa: aparece \"Tudo feito\" com Foto e Compartilhar à mão",
+    "↕ Ordenar foi para a linha da barra de progresso e não ocupa mais uma linha sozinho"
   ]
 }

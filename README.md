@@ -321,3 +321,10 @@ Revisão de vibração e animações:
 - **Lembretes**: o app tentava vibrar sozinho na hora do lembrete, o que o Chrome bloqueia quando ninguém tocou na tela. Agora a vibração vai junto com o aviso do Android.
 - **Configurações**: novo liga/desliga **Vibração** e botão **Testar vibração**, que diz o que conferir se não sentir nada.
 - **Troca de tela** com animações ligadas: de cerca de 0,5 s para 0,33 s no total.
+
+## v0.44
+
+Comparação com apps de checklist (itens 1 e 4 escolhidos):
+
+- **Lista completa**: quando todos os itens de uma rota, check-list ou categoria de tarefas são marcados, aparece "✓ Tudo feito em …" com os botões Foto e Compartilhar. Some se desmarcar algum.
+- **↕ Ordenar** agora fica na mesma linha da barra de progresso em Rotas, Check-list e Tarefas, sem gastar uma linha só para ele. Tarefas também mostra o nome da categoria na barra.

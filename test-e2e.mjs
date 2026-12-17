@@ -134,7 +134,7 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
   assert.ok(cat, 'precisa de uma categoria com 2 tarefas');
   await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).click();
   const ids = of(cat);
-  await page.locator('.order-bar [data-action="order-toggle"]').click();
+  await page.locator('.progline [data-action="order-toggle"]').click();
   await page.locator(`[data-action="move-task"][data-id="${ids[0]}"][data-dir="1"]`).click();
   let d = await data(page);
   const now = d.tasks.filter(t => !t.archived && (t.categories || []).includes(cat)).map(t => t.id);
@@ -283,6 +283,19 @@ await test('Vibração: marcar e + vibram, e o botão em Configurações desliga
   await more(page, 'config');
   await page.locator('[data-action="test-haptics"]').click();
   assert.deepEqual((await v()).at(-1), [200, 100, 200], 'testar vibra mesmo desligado');
+});
+
+await test('Lista completa: aparece "Tudo feito" com Foto e Compartilhar, e o Ordenar fica na barra', async page => {
+  await nav(page, 'rotas');
+  assert.equal(await page.locator('.progline [data-action="order-toggle"]').count(), 1);
+  assert.equal(await page.locator('.done-card').count(), 0);
+  const ids = await page.locator('[data-action="toggle-route"]').evaluateAll(l => l.map(e => e.dataset.id));
+  for (const id of ids) await page.locator(`[data-action="toggle-route"][data-id="${id}"]`).click();
+  await page.locator('.done-card').waitFor();
+  assert.match(await page.locator('.done-card b').textContent(), /Tudo feito/);
+  assert.equal(await page.locator('.done-card [data-action="share-photos"][data-context="Rotas"]').count(), 1);
+  await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
+  assert.equal(await page.locator('.done-card').count(), 0, 'some ao desmarcar');
 });
 
 await test('Todas as telas abrem sem erro', async page => {
