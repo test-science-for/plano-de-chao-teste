@@ -7,4 +7,4 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL
 const nav=r.mode==='navigate',cached=()=>caches.match(r,{ignoreSearch:nav}).then(hit=>hit||(nav?caches.match('./index.html'):Response.error()));
 e.respondWith(new Promise(done=>{let over=false;const t=setTimeout(()=>{over=true;cached().then(done)},3000);
 fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put(r,c))}clearTimeout(t);if(!over)done(res)}).catch(()=>{clearTimeout(t);if(!over)cached().then(done)})}))});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const w=l.find(c=>'focus'in c);return w?w.focus():self.clients.openWindow('./')}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const g=(e.notification.data&&e.notification.data.go)||'';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const w=l.find(c=>'focus'in c);if(w){if(g)w.postMessage({go:g});return w.focus()}return self.clients.openWindow(g?'./?go='+g:'./')}))});

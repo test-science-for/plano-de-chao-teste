@@ -166,6 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.27
 
+- **Lembrete do relatório** de hora em hora em Configurações › Lembretes, no minuto escolhido (:00, :05…). Tocar na notificação abre Relatórios.
 - **Atualizações** em Configurações: mostra a versão (agora no formato v0.27), procura versão nova sozinho ao abrir o app e com o botão Procurar. Quando tem versão nova, mostra o que muda e o botão "Atualizar agora". Quando está em dia, mostra "✓ Você está na versão mais recente".
 - Bolinha amarela no Mais quando há atualização.
 - A cada versão, as novidades ficam em `notes` no `version.json`, e `APP_BUILD` no app.js acompanha o número do cache.

@@ -77,4 +77,5 @@ assert.match(js,/function remindTick/,'Lembretes');assert.match(js,/const TOUR=/
 assert.match(html,/styles\.css\?v=27/,'CSS com versão, para não ficar o visual antigo');assert.match(js,/FEEDBACK_WA='5587991180892'/,'Relato vai para o WhatsApp');assert.match(js,/amarelo:/,'Tom amarelo');
 assert.match(js,/function undoToast/,'Desfazer');assert.match(js,/start-shift-force/,'Aviso de plantão na mesma data');assert.match(js,/function hourCat/,'Agora conta a rota de hora em hora');assert.match(js,/navigator\.canShare\?\.\(\{files/,'Backup só conta quando salvo');assert.doesNotMatch(js,/preview-box/,'Sem prévia');assert.doesNotMatch(js,/await removePhotos\(ph\)/,'Limpar não apaga fotos');
 assert.match(js,/APP_BUILD=27/,'Número da versão no app bate com o cache');assert.match(js,/function checkUpdate/,'Procurar atualização');assert.match(js,/APP_VERSION='v0\.'\+APP_BUILD/,'Versão no formato v0.N');
+assert.match(js,/remindReport/,'Lembrete do relatório');
 console.log('PWA, fluxos v27 e listas iniciais: OK');
