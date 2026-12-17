@@ -450,7 +450,7 @@ main{padding:12px 14px 24px}
 [data-motion=on] .modal{animation:sheetIn 260ms var(--ease-out)}
 [data-motion=on] .pop{animation:pop 260ms var(--ease-out)}
 [data-motion=on] .pop .check{animation:checkPop 280ms var(--ease-out)}
-[data-motion=on] details.edit-box[open]>:not(summary){animation:viewIn 220ms var(--ease-out)}
+[data-motion=on] details.edit-box.opening[open]>:not(summary){animation:viewIn 220ms var(--ease-out)}
 [data-motion=on] .tour{animation:viewIn 220ms var(--ease-out)}
 [data-motion=off] *,[data-motion=off] ::after,[data-motion=off] ::before{transition:none!important;animation:none!important}
 [data-motion=on] :is(.button,.chip,.quick,.now-tile,.icon-button,.nav-item):active{transform:scale(.94)}

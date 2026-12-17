@@ -1,10 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.36.0-beta",
-  "build": "pwa-v36-android",
+  "version": "0.37.0-beta",
+  "build": "pwa-v37-android",
   "language": "pt-BR",
   "notes": [
-    "Textos revisados: \"produto\" no lugar de \"preset\" e avisos que dizem o que fazer",
-    "Compartilhar relatório não mostra mais aviso falso quando você cancela"
+    "Com animações ligadas, a tela não pisca mais ao marcar um item ou tocar em + e −",
+    "A animação aparece só ao trocar de tela ou abrir uma caixa Editar"
   ]
 }
