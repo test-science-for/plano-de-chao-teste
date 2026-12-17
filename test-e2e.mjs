@@ -126,6 +126,27 @@ await test('Excluir tarefa e desfazer', async page => {
   assert.equal((await data(page)).tasks.length, n);
 });
 
+await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias', async page => {
+  await nav(page, 'tarefas');
+  const d0 = await data(page);
+  const of = c => d0.tasks.filter(t => !t.archived && (t.categories || []).includes(c)).map(t => t.id);
+  const cat = d0.taskCats.find(c => of(c).length >= 2);
+  assert.ok(cat, 'precisa de uma categoria com 2 tarefas');
+  await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).click();
+  const ids = of(cat);
+  await page.locator('.order-bar [data-action="order-toggle"]').click();
+  await page.locator(`[data-action="move-task"][data-id="${ids[0]}"][data-dir="1"]`).click();
+  let d = await data(page);
+  const now = d.tasks.filter(t => !t.archived && (t.categories || []).includes(cat)).map(t => t.id);
+  assert.deepEqual(now.slice(0, 2), [ids[1], ids[0]]);
+  const c0 = d.taskCats[0], c1 = d.taskCats[1];
+  await page.locator(`[data-action="move-task-cat"][data-cat="${c0}"][data-dir="1"]`).click();
+  d = await data(page);
+  assert.deepEqual(d.taskCats.slice(0, 2), [c1, c0]);
+  await page.locator('.order-box [data-action="order-toggle"]').click();
+  assert.equal(await page.locator('.compact-row b').first().textContent(), d.tasks.find(t => t.id === ids[1]).name);
+});
+
 await test('Dupla checagem: Categorias mostra as listas da Dupla', async page => {
   await more(page, 'dupla');
   const names = await page.locator('.category-manager .category-line span').allTextContents();

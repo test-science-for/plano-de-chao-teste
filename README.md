@@ -308,3 +308,7 @@ Falhas que aconteciam sem aviso (cada uma reproduzida num teste que falhava ante
 - **Compartilhar fotos**: se uma foto tinha sumido do armazenamento do celular, ela era pulada sem aviso e mesmo assim ficava marcada como enviada (✓). Agora só as que foram de verdade ganham ✓, e o aviso diz quantas não foram encontradas. O mesmo aviso aparece em Baixar.
 - **Compartilhar relatório**: se o compartilhar falhava (sem ser cancelamento), nada acontecia. Agora o texto é copiado e o aviso manda colar no WhatsApp.
 - **Foto sem espaço**: quando o celular não tinha espaço para a foto, ela era guardada junto com os dados do app; isso enchia o armazenamento e os próximos salvamentos (checks, lotes) podiam falhar. Agora o app avisa "Celular sem espaço para fotos" e não guarda a foto, mantendo o resto salvando normalmente.
+
+## v0.42
+
+- **↕ Ordenar em Tarefas**, igual Rotas e Check-list: setas ↑↓ para mudar a ordem das categorias e das tarefas da categoria aberta. Toque em Pronto para voltar à lista.
