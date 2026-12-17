@@ -91,3 +91,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v15
 
 - **Rotas de checklist pré-pico**: novas categorias em Rotas, separadas das rotas de validade: Checklist Cozinha (28 itens), Checklist Balcão (24), Checklist Bebidas (15), Checklist Dessert Center (27) e Checklist Drive-Thru (21). Os itens foram copiados dos PDFs oficiais de checklist pré-pico. Elas entram uma vez só e não apagam nada do que já existe. Dá para renomear, excluir e marcar cada item, como nas outras rotas.
+
+## v16
+
+- **Semana −1**: a tela Plantão mostra, ao lado da data do plantão, a data de 7 dias antes (por exemplo, plantão de 14/12 mostra 07/12). A data é calculada sozinha.
+- O título "Plano de Chão" e o ícone ficam centralizados no topo de todas as telas.
