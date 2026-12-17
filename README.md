@@ -96,3 +96,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - **Semana −1**: a tela Plantão mostra, ao lado da data do plantão, a data de 7 dias antes (por exemplo, plantão de 14/12 mostra 07/12). A data é calculada sozinha.
 - O título "Plano de Chão" e o ícone ficam centralizados no topo de todas as telas.
+
+## v17
+
+- **Tela Check-list** (menu Mais): as listas de checklist pré-pico saíram da tela Rotas e ganharam uma tela própria. Os filtros mostram só o nome da área: Cozinha, Balcão, Bebidas, Dessert Center e Drive-Thru. Os dados continuam os mesmos e nada foi apagado.
+- Uma categoria nova criada na tela Check-list fica nela. A tela Rotas mostra só as rotas de validade.
+- Um item novo entra na categoria que está aberta na tela, em vez de cair sempre na primeira.
+- O progresso de Rotas na tela Plantão não conta mais os itens de checklist.
