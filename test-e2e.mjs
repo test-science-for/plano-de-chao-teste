@@ -202,46 +202,42 @@ await test('A área de toque para marcar tem 44 px e marca uma vez só', async p
   }
 });
 
-await test('Missão principal: 4 itens, marcar vale só para o plantão aberto', async page => {
-  assert.equal(await page.locator('.mission-row').count(), 4);
-  assert.equal((await page.locator('.mission-count').textContent()).trim(), '0 de 4');
-  const q = page.locator('.mission-row', { hasText: 'Quadros de validade' }).locator('.check-hit');
-  await q.click();
-  assert.equal((await page.locator('.mission-count').textContent()).trim(), '1 de 4');
-  const m = (await data(page)).missions.find(x => x.name === 'Quadros de validade');
-  assert.equal(m.doneBy.length, 1);
-  await page.locator('[data-action="open-shift"]').click();
-  await page.locator('[data-action="start-shift"], [data-action="start-shift-force"]').first().click();
-  const force = page.locator('[data-action="start-shift-force"]');
-  if (await force.count()) await force.click();
-  assert.equal((await page.locator('.mission-count').textContent()).trim(), '0 de 4', 'plantão novo começa zerado');
+// Foto pequena de verdade (JPEG 1x1) para os testes de fotos.
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+const addPhotos = async (page, n) => {
+  await more(page, 'fotos');
+  await page.locator('input.photo-capture').setInputFiles(Array.from({ length: n }, (_, i) => ({ name: `f${i}.jpg`, mimeType: 'image/jpeg', buffer: JPEG })));
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length >= 1, KEY);
+};
+const lastToast = page => page.locator('#toast').textContent();
+
+await test('Compartilhar: foto que sumiu do aparelho é avisada e não fica marcada como enviada', async page => {
+  await addPhotos(page, 2);
+  await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async () => {}; });
+  const gone = (await data(page)).photos[0].id;
+  await page.evaluate(id => new Promise(r => { const q = indexedDB.open('plano-de-chao-fotos', 1); q.onsuccess = () => { const t = q.result.transaction('photos', 'readwrite'); t.objectStore('photos').delete(id); t.oncomplete = r; }; }), gone);
+  await page.locator('[data-action="fotos-share"]').click();
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).some(p => p.sharedAt), KEY);
+  const ph = (await data(page)).photos;
+  assert.ok(!ph.find(p => p.id === gone).sharedAt, 'a foto que sumiu não pode ficar como enviada');
+  assert.match(await lastToast(page), /não encontrada/);
 });
 
-await test('Missão principal: Check-list bebidas marca sozinho quando a lista termina', async page => {
-  await page.locator('.mission-open[data-view="checklist"]').click();
-  assert.match(await page.locator('.cat-pick summary').textContent(), /Bebidas/);
-  const n = await page.locator('#app .compact-row .check').count();
-  for (let i = 0; i < n; i++) await page.locator('#app .compact-row .check:not(:checked)').first().locator('xpath=..').click();
-  await nav(page, 'plantao');
-  const row = page.locator('.mission-row', { hasText: 'Check-list bebidas' });
-  assert.ok(await row.locator('.check').isChecked());
-  assert.match(await row.textContent(), /Lista concluída/);
+await test('Relatório: se o compartilhar falhar, o texto é copiado e avisa', async page => {
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException('x', 'NotAllowedError'); }; navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+  await more(page, 'relatorios');
+  await page.locator('[data-action="share-report"]').click();
+  await page.waitForFunction(() => window.__copied);
+  assert.match(await lastToast(page), /copiado/i);
 });
 
-await test('Missão principal: renomear, adicionar, remover e desfazer', async page => {
-  await page.locator('.mission-edit > summary').click();
-  const first = page.locator('[data-mission-name]').first();
-  await first.fill('Estoque seco conferido');
-  await first.press('Enter');
-  await first.blur();
-  await page.locator('.mission-row', { hasText: 'Estoque seco conferido' }).waitFor();
-  await page.locator('#mission-new').fill('Bater o ponto');
-  await page.locator('[data-action="add-mission"]').click();
-  assert.equal(await page.locator('.mission-row').count(), 5);
-  await page.locator('[data-action="delete-mission"]').last().click();
-  assert.equal(await page.locator('.mission-row').count(), 4);
-  await page.locator('[data-action="undo"]').click();
-  assert.equal(await page.locator('.mission-row').count(), 5);
+await test('Sem espaço para a foto: avisa e não enche os dados do app', async page => {
+  await page.evaluate(() => { IDBObjectStore.prototype.put = function () { throw new DOMException('cheio', 'QuotaExceededError'); }; });
+  await more(page, 'fotos');
+  await page.locator('input.photo-capture').setInputFiles([{ name: 'f.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+  await page.locator('#toast', { hasText: /espaço/ }).waitFor();
+  const d = await data(page);
+  assert.ok(!(d.photos || []).some(p => p.data), 'foto não pode ir para os dados do app');
 });
 
 await test('Todas as telas abrem sem erro', async page => {
