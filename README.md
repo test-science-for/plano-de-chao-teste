@@ -312,3 +312,12 @@ Falhas que aconteciam sem aviso (cada uma reproduzida num teste que falhava ante
 ## v0.42
 
 - **↕ Ordenar em Tarefas**, igual Rotas e Check-list: setas ↑↓ para mudar a ordem das categorias e das tarefas da categoria aberta. Toque em Pronto para voltar à lista.
+
+## v0.43
+
+Revisão de vibração e animações:
+
+- **Por que não vibrava**: o pulso de 40 ms era curto demais para o motor de muitos celulares, e o Chrome no Android não vibra com o celular no modo silencioso. Agora o toque ao marcar tem 60 ms e o + e − do Lançar dão um toque leve de 30 ms.
+- **Lembretes**: o app tentava vibrar sozinho na hora do lembrete, o que o Chrome bloqueia quando ninguém tocou na tela. Agora a vibração vai junto com o aviso do Android.
+- **Configurações**: novo liga/desliga **Vibração** e botão **Testar vibração**, que diz o que conferir se não sentir nada.
+- **Troca de tela** com animações ligadas: de cerca de 0,5 s para 0,33 s no total.

@@ -1,9 +1,12 @@
 {
   "app": "Plano de Chão",
-  "version": "0.42.0-beta",
-  "build": "pwa-v42-android",
+  "version": "0.43.0-beta",
+  "build": "pwa-v43-android",
   "language": "pt-BR",
   "notes": [
-    "Tarefas agora têm ↕ Ordenar: mude a ordem das tarefas e das categorias com as setas"
+    "Vibração mais forte ao marcar, e agora também no + e − do Lançar",
+    "Configurações: liga/desliga da Vibração e botão Testar vibração",
+    "Lembretes vibram pelo próprio aviso do Android",
+    "Troca de tela mais rápida com animações ligadas"
   ]
 }

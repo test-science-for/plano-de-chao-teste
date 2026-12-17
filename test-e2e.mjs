@@ -261,6 +261,30 @@ await test('Sem espaço para a foto: avisa e não enche os dados do app', async 
   assert.ok(!(d.photos || []).some(p => p.data), 'foto não pode ir para os dados do app');
 });
 
+await test('Vibração: marcar e + vibram, e o botão em Configurações desliga', async page => {
+  await page.evaluate(() => { window.__v = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: p => (window.__v.push(p), true) }); });
+  const v = () => page.evaluate(() => window.__v);
+  await nav(page, 'rotas');
+  const id = await page.locator('[data-action="toggle-route"]').first().getAttribute('data-id');
+  await page.locator(`[data-action="toggle-route"][data-id="${id}"]`).click();
+  assert.deepEqual(await v(), [60]);
+  await page.locator(`[data-action="toggle-route"][data-id="${id}"]`).click();
+  assert.deepEqual(await v(), [60], 'desmarcar não vibra');
+  await nav(page, 'lancamentos');
+  const plus = page.locator('[data-action="pq-plus"]').first();
+  await plus.click();
+  assert.deepEqual(await v(), [60, 30]);
+  await more(page, 'config');
+  await page.locator('[data-action="toggle-haptics"]').click();
+  assert.equal((await data(page)).settings.haptics, false);
+  await nav(page, 'lancamentos');
+  await page.locator('[data-action="pq-plus"]').first().click();
+  assert.deepEqual(await v(), [60, 30], 'desligado não vibra');
+  await more(page, 'config');
+  await page.locator('[data-action="test-haptics"]').click();
+  assert.deepEqual((await v()).at(-1), [200, 100, 200], 'testar vibra mesmo desligado');
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
