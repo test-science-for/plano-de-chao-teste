@@ -1,10 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.35.0-beta",
-  "build": "pwa-v35-android",
+  "version": "0.36.0-beta",
+  "build": "pwa-v36-android",
   "language": "pt-BR",
   "notes": [
-    "Visual mais leve por dentro: o arquivo de estilos ficou 17% menor, sem mudar nada na tela",
-    "Quantidades do Lançar com a letra de letreiro"
+    "Textos revisados: \"produto\" no lugar de \"preset\" e avisos que dizem o que fazer",
+    "Compartilhar relatório não mostra mais aviso falso quando você cancela"
   ]
 }
