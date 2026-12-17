@@ -1,6 +1,12 @@
 {
   "app": "Plano de Chão",
-  "version": "0.26.0-beta",
-  "build": "pwa-v26-android",
-  "language": "pt-BR"
+  "version": "0.27.0-beta",
+  "build": "pwa-v27-android",
+  "language": "pt-BR",
+  "notes": [
+    "Configurações: nova parte de Atualizações para procurar e instalar a versão nova",
+    "Lembrete do relatório de hora em hora, no minuto que você escolher",
+    "Versão mostrada no formato v0.27",
+    "Bolinha amarela no Mais quando tem atualização"
+  ]
 }
