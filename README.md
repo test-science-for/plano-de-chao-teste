@@ -176,6 +176,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Padrão novo para quem instala do zero**: as categorias e itens de Rotas (incluindo os Check-lists), os presets do Lançar e as tarefas vêm iguais ao backup do Vinicius de 17/12, na mesma ordem (`userDefaults` em `seed-data.js`).
 - Quem já usa o app não muda nada: o padrão só entra quando o aparelho não tem dados salvos.
 
+## Testes
+
+- `npm test`: confere os arquivos (versões, cache, textos e regras básicas).
+- `npm run test:e2e`: abre o app num navegador do tamanho do Moto G34 (360 x 780) e usa as telas como o coordenador. Ele inicia o plantão, marca rotas, usa Limpar e Desfazer, lança quantidades, edita categorias, renomeia, preenche relatórios, restaura um backup com defeito e testa dados danificados. Precisa do Playwright (`npm install` e depois `npx playwright install chromium`).
+- No GitHub, os dois rodam sozinhos em cada PR (aba Actions). Um PR com X vermelho tem algo quebrado.
+
 ## v0.33
 
 Revisão de bugs e segurança:
