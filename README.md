@@ -87,3 +87,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Renomear**: toque no nome de um item de rota ou da Dupla checagem para mudar o nome. Os presets de lançamentos ganharam um lápis em Editar lançamentos. Em Tarefas, o botão Editar agora também muda o nome da tarefa. As categorias já podiam ser renomeadas antes.
 - Os lançamentos que já foram salvos continuam com o nome antigo do produto.
 - **Mensagem ao compartilhar**: cada área tem a sua mensagem fixa, que você muda dentro da caixa Editar (Rotas, Tarefas e Lançamentos). Por exemplo: "Rota cozinha✅" ou "Pães ambientados✅". Se deixar vazio, vão só as fotos.
+
+## v15
+
+- **Rotas de checklist pré-pico**: novas categorias em Rotas, separadas das rotas de validade: Checklist Cozinha (28 itens), Checklist Balcão (24), Checklist Bebidas (15), Checklist Dessert Center (27) e Checklist Drive-Thru (21). Os itens foram copiados dos PDFs oficiais de checklist pré-pico. Elas entram uma vez só e não apagam nada do que já existe. Dá para renomear, excluir e marcar cada item, como nas outras rotas.
