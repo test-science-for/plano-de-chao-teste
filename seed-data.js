@@ -50,9 +50,17 @@
     'VINAGRE', 'XAROPE MACADÂMIA'
   ];
 
-  const clean = value => String(value).normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
-    .replace(/\s+/g, ' ').trim();
+  // Guarda o resultado: na primeira abertura a lista inicial compara os mesmos nomes milhares de vezes.
+  const cleanCache = new Map();
+  const clean = value => {
+    const key = String(value);
+    let out = cleanCache.get(key);
+    if (out === undefined) {
+      out = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+      cleanCache.set(key, out);
+    }
+    return out;
+  };
 
   function apply(state) {
     state.settings ||= {};

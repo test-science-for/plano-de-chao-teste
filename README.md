@@ -267,3 +267,12 @@ Correção pedida no uso: com as animações ligadas, a tela inteira piscava a c
 - A animação de entrada agora roda só quando você troca de tela, não quando a mesma tela se atualiza.
 - A caixa Editar anima só no momento em que você abre, e não de novo a cada toque dentro dela.
 - Teste novo de uso confere que marcar e tocar em + não repetem a animação.
+
+## v0.38
+
+Velocidade, medida com o Lighthouse num celular simulado (processador 4 vezes mais lento, como um celular intermediário):
+
+- Na primeira abertura, o app montava as listas iniciais comparando os mesmos nomes milhares de vezes. Agora ele guarda cada nome já normalizado e reaproveita.
+- Tempo de travamento na abertura (TBT): de cerca de 314 ms para cerca de 23 ms. Nota de desempenho: de 92 para 100 (média de 3 medições).
+- As listas criadas são idênticas às de antes (conferido comparando o resultado das duas versões).
+- Marcar, tocar em + e trocar de tela já respondiam em menos de 20 ms e não mudaram.
