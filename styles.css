@@ -442,10 +442,10 @@ main{padding:12px 14px 24px}
 #fb-form .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #fb-form .seg-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid var(--line);border-radius:11px;font-weight:800}
 #fb-form .seg-btn:has(input:checked){border-color:var(--green);background:var(--surface-2);color:var(--green)}
-[data-motion=on] #app.view-enter>*{animation:viewIn 340ms var(--ease-out) both}
-[data-motion=on] #app.view-enter>:nth-child(2){animation-delay:50ms}
-[data-motion=on] #app.view-enter>:nth-child(3){animation-delay:100ms}
-[data-motion=on] #app.view-enter>:nth-child(n+4){animation-delay:150ms}
+[data-motion=on] #app.view-enter>*{animation:viewIn 240ms var(--ease-out) both}
+[data-motion=on] #app.view-enter>:nth-child(2){animation-delay:30ms}
+[data-motion=on] #app.view-enter>:nth-child(3){animation-delay:60ms}
+[data-motion=on] #app.view-enter>:nth-child(n+4){animation-delay:90ms}
 [data-motion=on] .modal-backdrop{animation:fadeIn 180ms ease-out}
 [data-motion=on] .modal{animation:sheetIn 260ms var(--ease-out)}
 [data-motion=on] .pop{animation:pop 260ms var(--ease-out)}
