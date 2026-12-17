@@ -174,3 +174,13 @@ main{padding:12px 14px 24px}
 .filter-grid .chip{min-height:40px;padding:8px 6px;border-radius:12px;text-align:center;white-space:normal;line-height:1.15;font-size:.78rem}
 .filter-grid .chip.is-active{box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 35%,transparent)}
 #log-form .filter-grid{margin-bottom:4px}
+.progline{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.progline .progress{flex:1;height:6px}.progline .progress i{transition:width 240ms var(--ease-out)}.progline small{font-size:.72rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.modal-actions{margin-top:4px}.modal-actions .button{flex:1}
+.now-card{padding:14px}.now-list{display:grid;gap:6px}
+.now-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left}
+.now-row .quick-icon{flex:0 0 auto;width:36px;height:36px}.now-main{flex:1;min-width:0}.now-main b{display:block;font-size:.92rem}.now-main small{color:var(--muted);font-size:.75rem}.now-main .progline{margin:5px 0 0}
+.now-left{flex:0 0 auto;font-size:.74rem;font-weight:800;color:var(--muted)}
+.peak-now{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.peak-now small{grid-column:1/-1;font-size:.68rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--green)}
+.peak-now b{font-size:1.35rem;font-weight:900;letter-spacing:-.03em}.peak-now span{color:var(--muted);font-size:.82rem;font-weight:700}
+.peak-now.is-live{background:color-mix(in srgb,var(--green) 18%,var(--surface))}.peak-now.is-done b{font-size:1rem}
