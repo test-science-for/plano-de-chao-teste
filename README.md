@@ -176,6 +176,20 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Padrão novo para quem instala do zero**: as categorias e itens de Rotas (incluindo os Check-lists), os presets do Lançar e as tarefas vêm iguais ao backup do Vinicius de 17/12, na mesma ordem (`userDefaults` em `seed-data.js`).
 - Quem já usa o app não muda nada: o padrão só entra quando o aparelho não tem dados salvos.
 
+## v0.33
+
+Revisão de bugs e segurança:
+
+- Lançar: o número digitado direto no campo de quantidade agora vale ao salvar o lote (antes só + e − contavam).
+- Editar categoria: salvar sem mudar o nome apagava a categoria e todos os itens dela (Lançar e Dupla checagem). Agora nada some, e nome repetido é recusado.
+- Nova categoria na Dupla checagem com nome que já existe não zera mais a lista.
+- Dupla checagem: o bloco Categorias mostrava as categorias do Lançar; agora mostra as listas da Dupla.
+- Restaurar backup ignora itens quebrados (sem id ou sem nome) e chaves perigosas do arquivo.
+- Se os dados salvos estiverem danificados, o app guarda uma cópia antes de começar do zero.
+- Nome de categoria no painel Agora passa por escape de HTML.
+- Lembrete de pico das 00h agora avisa às 23:50.
+- O arquivo version.json não é mais guardado no cache a cada verificação.
+
 ## v0.32
 
 - Letra de letreiro (Barlow Condensed, licença OFL, guardada em fonts/ para funcionar offline) nos títulos das telas e nos números: data do plantão, Semana −1, Agora, quantidades.

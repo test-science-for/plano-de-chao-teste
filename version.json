@@ -1,11 +1,13 @@
 {
   "app": "Plano de Chão",
-  "version": "0.32.0-beta",
-  "build": "pwa-v32-android",
+  "version": "0.33.0-beta",
+  "build": "pwa-v33-android",
   "language": "pt-BR",
   "notes": [
-    "Títulos e números com letra de letreiro, mais fácil de ler de longe",
-    "Cartão do plantão com cara de comanda",
-    "Rótulos sem maiúsculas"
+    "Lançar: quantidade digitada no campo agora conta ao salvar o lote",
+    "Salvar o nome de uma categoria sem mudar não apaga mais os itens dela",
+    "Dupla checagem: Categorias mostra as listas certas",
+    "Restaurar backup ignora itens quebrados do arquivo",
+    "Dados danificados ganham uma cópia de segurança antes de qualquer coisa"
   ]
 }
