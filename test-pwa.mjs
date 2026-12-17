@@ -8,7 +8,7 @@ assert.equal(manifest.lang, 'pt-BR');
 assert.equal(manifest.display, 'standalone');
 assert.deepEqual(manifest.icons.map(x=>x.sizes), ['192x192','512x512','512x512']);
 const html=await readFile(new URL('index.html',root),'utf8');
-assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=43/);
+assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=44/);
 const js=await readFile(new URL('app.js',root),'utf8');
 for(const marker of ['currentShiftId','add-route-batch','add-task-batch','save-log','copy-report','export-backup','import-file','toggle-check','routeCats','taskCats','checkCats','pick-theme','formatDateInput','installPrompt','preset','multiple','navigator.share','download-photos','save-category','edit-category','peak','reportMetrics','data-photo-input','save-report','parseDuration','reportLimits','reportSections','Pronto','Sem acesso']) assert.match(js,new RegExp(marker));
 assert.match(js,/\nlet state=load\(\)/);
@@ -18,7 +18,7 @@ for(const act of used) assert.ok(js.includes("a==='"+act+"'"),'Ação sem códig
 const css=await readFile(new URL('styles.css',root),'utf8');
 for(const marker of ['--mcd-red','--mcd-yellow','.compact-row.is-done','prefers-reduced-motion']) assert.match(css,new RegExp(marker.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')));
 const sw=await readFile(new URL('sw.js',root),'utf8');
-assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v43/);assert.match(sw,/seed-data\.js/);
+assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v44/);assert.match(sw,/seed-data\.js/);
 for(const file of ['styles.css','app.js','seed-data.js','sw.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/icon.svg']) await readFile(new URL(file,root));
 assert.match(js,/name=\"products-.*?name=\"people-/s,'Produtos devem vir antes de Pessoas no editor do plantão');
 assert.doesNotMatch(js,/Mostrar os 7 dias|Produtos por lote|routeFilter==='Todas'\?'Todos os itens'/,'Remover rótulos e filtro Todas da interface');
@@ -74,9 +74,9 @@ assert.doesNotMatch(js,/style="/,'Sem estilo inline (o CSP bloqueia)');assert.ma
 assert.match(js,/function orderBox/,'Ordenar rotas e check-list');assert.match(js,/a==='move-cat'/,'Ordenar categorias');assert.match(js,/a==='move-item'/,'Ordenar itens');
 assert.match(js,/function stampCanvas/,'Carimbo nas fotos');assert.match(js,/head\('Dados e backup'/,'Tela Dados e backup');assert.match(js,/const TONES=/,'Tons de cor');assert.match(css,/\[data-radius=reto\]/,'Cantos');assert.match(css,/\[data-density=compacta\]/,'Densidade');
 assert.match(js,/function remindTick/,'Lembretes');assert.match(js,/const TOUR=/,'Tour rápido');assert.match(js,/function feedback\(/,'Relatar problema');assert.match(css,/\[data-motion=off\]/,'Desligar animações');assert.match(sw,/notificationclick/,'Toque na notificação abre o app');
-assert.match(html,/styles\.css\?v=43/,'CSS com versão, para não ficar o visual antigo');assert.match(js,/FEEDBACK_WA='5587991180892'/,'Relato vai para o WhatsApp');assert.match(js,/amarelo:/,'Tom amarelo');
+assert.match(html,/styles\.css\?v=44/,'CSS com versão, para não ficar o visual antigo');assert.match(js,/FEEDBACK_WA='5587991180892'/,'Relato vai para o WhatsApp');assert.match(js,/amarelo:/,'Tom amarelo');
 assert.match(js,/function undoToast/,'Desfazer');assert.match(js,/start-shift-force/,'Aviso de plantão na mesma data');assert.match(js,/function hourCat/,'Agora conta a rota de hora em hora');assert.match(js,/navigator\.canShare\?\.\(\{files/,'Backup só conta quando salvo');assert.doesNotMatch(js,/preview-box/,'Sem prévia');assert.doesNotMatch(js,/await removePhotos\(ph\)/,'Limpar não apaga fotos');
-assert.match(js,/APP_BUILD=43/,'Número da versão no app bate com o cache');assert.match(js,/function checkUpdate/,'Procurar atualização');assert.match(js,/APP_VERSION='v0\.'\+APP_BUILD/,'Versão no formato v0.N');
+assert.match(js,/APP_BUILD=44/,'Número da versão no app bate com o cache');assert.match(js,/function checkUpdate/,'Procurar atualização');assert.match(js,/APP_VERSION='v0\.'\+APP_BUILD/,'Versão no formato v0.N');
 assert.match(js,/remindReport/,'Lembrete do relatório');
 assert.match(js,/isFreshInstall/,'Padrão só em instalação nova');
 assert.doesNotMatch(js,/role="tablist"/,'Filtros com papel de grupo');assert.match(js,/aria-pressed/,'Filtro selecionado anunciado');
@@ -93,4 +93,5 @@ assert.match(js,/class="check-hit"/,'Área de toque de 44 px para marcar');asser
 assert.doesNotMatch(js,/function missionCard/,'Quadro de missão retirado a pedido');assert.match(js,/'trash','missions'\]/,'Backup leva a missão');
 assert.match(js,/a==='move-task'/,'Ordenar tarefas');assert.match(js,/a==='move-task-cat'/,'Ordenar categorias de tarefas');
 assert.match(js,/function buzz\(p\)\{if\(state\.settings\.haptics===false/,'Vibração com liga/desliga');assert.match(js,/a==='test-haptics'/,'Testar vibração');assert.match(js,/renotify:true,vibrate:/,'Aviso vibra pelo Android');
-console.log('PWA, fluxos v43 e listas iniciais: OK');
+assert.match(js,/function doneCard\(lab,ctx\)/,'Aviso de lista completa');assert.doesNotMatch(js,/order-bar/,'Ordenar na barra de progresso');
+console.log('PWA, fluxos v44 e listas iniciais: OK');

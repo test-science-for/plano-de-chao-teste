@@ -394,7 +394,6 @@ main{padding:12px 14px 24px}
 .now-card .peak-now small{font-size:.64rem}
 .now-card .peak-now b{font-size:1.05rem}
 .now-card .peak-now span{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.order-bar{display:flex;justify-content:flex-end;margin:-4px 0 4px}
 .order-box{display:grid;gap:8px}
 .order-head{display:flex;justify-content:space-between;align-items:center}
 .order-box h3{margin:6px 0 0;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -526,3 +525,10 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .cat-pick summary small,.hero .kicker,.kicker{text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:800}
 [data-density=compacta] .hero h2{font-size:2.4rem}
 .qty-control .input{font-family:var(--sign);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;text-align:center}
+.progline .button.small{flex:none;min-height:36px;padding:6px 10px}
+.done-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:12px;border:1px solid var(--green);border-radius:var(--r);background:var(--surface)}
+.done-card b{display:block;color:var(--green)}
+.done-card small{display:block;color:var(--muted);font-size:.8rem}
+.done-actions{display:flex;gap:8px}
+.done-actions .button{min-height:44px}
+[data-motion=on] .done-card{animation:pop 260ms var(--ease-out)}
