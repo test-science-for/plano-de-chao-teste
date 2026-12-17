@@ -170,3 +170,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Atualizações** em Configurações: mostra a versão (agora no formato v0.27), procura versão nova sozinho ao abrir o app e com o botão Procurar. Quando tem versão nova, mostra o que muda e o botão "Atualizar agora". Quando está em dia, mostra "✓ Você está na versão mais recente".
 - Bolinha amarela no Mais quando há atualização.
 - A cada versão, as novidades ficam em `notes` no `version.json`, e `APP_BUILD` no app.js acompanha o número do cache.
+
+## v0.28
+
+- **Padrão novo para quem instala do zero**: as categorias e itens de Rotas (incluindo os Check-lists), os presets do Lançar e as tarefas vêm iguais ao backup do Vinicius de 17/12, na mesma ordem (`userDefaults` em `seed-data.js`).
+- Quem já usa o app não muda nada: o padrão só entra quando o aparelho não tem dados salvos.
