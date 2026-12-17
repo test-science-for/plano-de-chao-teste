@@ -163,3 +163,9 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - Prévia removida das Configurações.
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
+
+## v0.27
+
+- **Atualizações** em Configurações: mostra a versão (agora no formato v0.27), procura versão nova sozinho ao abrir o app e com o botão Procurar. Quando tem versão nova, mostra o que muda e o botão "Atualizar agora". Quando está em dia, mostra "✓ Você está na versão mais recente".
+- Bolinha amarela no Mais quando há atualização.
+- A cada versão, as novidades ficam em `notes` no `version.json`, e `APP_BUILD` no app.js acompanha o número do cache.

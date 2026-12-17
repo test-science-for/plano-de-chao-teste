@@ -210,3 +210,6 @@ main{padding:12px 14px 24px}
 .dup-note{margin-top:4px}.dup-note p{margin:4px 0 10px}
 #app .progline{position:sticky;top:var(--top-h,67px);z-index:4;margin-left:-4px;margin-right:-4px;padding:8px 4px;background:var(--bg)}.pl-cat{flex:0 1 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem}
 .now-tile small{text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+[data-upd-dot]{position:relative}.has-dot::after{content:"";position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#ffc72c;box-shadow:0 0 0 2px var(--surface)}.quick .has-dot,.quick i.has-dot{position:static}.quick i[data-upd-dot].has-dot{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#ffc72c}.quick i[data-upd-dot].has-dot::after{display:none}
+.upd-card .setting{border:0;padding-top:4px}.upd-ok{color:var(--green);font-weight:800}.upd-new{color:var(--text)}.upd-notes{margin:4px 0 12px;padding-left:18px;color:var(--muted);font-size:.85rem;line-height:1.45}.upd-details summary{cursor:pointer;font-size:.82rem;font-weight:800;color:var(--green);margin:4px 0}
+.upd-card+.card{margin-top:16px}
