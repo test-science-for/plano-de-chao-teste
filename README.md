@@ -108,3 +108,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - **Filtros sem rolar de lado**: em Lançar, Rotas e Check-list as categorias aparecem todas de uma vez, em botões lado a lado. Em Lançar, os botões substituem a caixa de seleção. Em Tarefas continua a fileira compacta.
 - **Padrões novos**: "Rota de Validade" não vem mais por padrão em Rotas. Para quem já usa o app, ela só sai se estiver vazia. Tarefas ganhou a categoria "Tarefas" e Lançar ganhou a categoria "Promoção". Nenhum dado é apagado.
+
+## v19
+
+- **Painel "Agora" no Plantão**: mostra o pico atual ou o próximo e quanto falta em Rotas, Check-list, Tarefas e Lançamentos. Tocar em uma linha abre a tela.
+- **Listas sem lixeira**: para excluir um item, toque no nome dele e use "Excluir item" (ou "Excluir tarefa") dentro da caixa de edição. Assim não se apaga nada sem querer.
+- **Barra de progresso fina** no lugar do texto "x de y marcados".
+- **Vibração curta** ao marcar um item (em celulares que suportam).
