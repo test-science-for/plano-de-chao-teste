@@ -182,6 +182,14 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - `npm run test:e2e`: abre o app num navegador do tamanho do Moto G34 (360 x 780) e usa as telas como o coordenador. Ele inicia o plantão, marca rotas, usa Limpar e Desfazer, lança quantidades, edita categorias, renomeia, preenche relatórios, restaura um backup com defeito e testa dados danificados. Precisa do Playwright (`npm install` e depois `npx playwright install chromium`).
 - No GitHub, os dois rodam sozinhos em cada PR (aba Actions). Um PR com X vermelho tem algo quebrado.
 
+## v0.35
+
+Etapa 5 do roteiro (design-system + simplify):
+
+- styles.css reorganizado: os blocos que cada versão empilhava por cima da anterior viraram uma regra só por elemento, com uma regra por linha (527 linhas). Saíram 64 regras de telas e componentes que não existem mais. O arquivo caiu de 46,6 KB para 38,9 KB.
+- Conferido pixel a pixel: 117 capturas (12 telas e o formulário do plantão, em claro, escuro, tons azul e amarelo, cantos retos e redondos, densidade compacta, contraste aumentado e sem animações) ficaram idênticas antes e depois.
+- Única mudança visível de propósito: as quantidades do Lançar agora usam a letra de letreiro, como os outros números.
+
 ## v0.34
 
 Etapa 4 do roteiro (tech-debt):
