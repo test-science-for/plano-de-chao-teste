@@ -1,10 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.38.0-beta",
-  "build": "pwa-v38-android",
+  "version": "0.39.0-beta",
+  "build": "pwa-v39-android",
   "language": "pt-BR",
   "notes": [
-    "A primeira abertura do app ficou cerca de 6 vezes mais rápida",
-    "Nada muda nas suas listas nem nos seus dados"
+    "Ficou mais fácil marcar itens: a área de toque da caixinha aumentou",
+    "Letras pequenas do Plantão e da barra de baixo ficaram maiores"
   ]
 }

@@ -187,6 +187,21 @@ await test('Com animações ligadas, tocar em + ou marcar não repete a animaç�
   assert.equal(await views(), 0, 'a tela piscou ao marcar');
 });
 
+await test('A área de toque para marcar tem 44 px e marca uma vez só', async page => {
+  for (const v of ['rotas', 'tarefas']) {
+    await nav(page, v);
+    const id = await page.locator('.compact-row .check').first().getAttribute('data-id');
+    const hit = page.locator(`.check-hit:has(.check[data-id="${id}"])`);
+    const box = await hit.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44, `área ${box.width}x${box.height}`);
+    await page.mouse.click(box.x + 3, box.y + 3);
+    assert.equal(await page.locator(`.check[data-id="${id}"]`).isChecked(), true, v + ': marcar pela borda');
+    const b2 = await hit.boundingBox();
+    await page.mouse.click(b2.x + b2.width - 3, b2.y + b2.height - 3);
+    assert.equal(await page.locator(`.check[data-id="${id}"]`).isChecked(), false, v + ': desmarcar pela borda');
+  }
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
