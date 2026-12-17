@@ -1,14 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.30.0-beta",
-  "build": "pwa-v30-android",
+  "version": "0.31.0-beta",
+  "build": "pwa-v31-android",
   "language": "pt-BR",
   "notes": [
-    "Plantão: painel Agora logo abaixo da data e aviso de backup numa linha",
-    "Rotas e Check-list: categoria escolhida num botão que abre a lista, e botões de foto mais finos",
-    "Limpar foi para o bloco Rodadas",
-    "Mesmo estilo verde para o que está selecionado",
-    "Relatórios em blocos que abrem e fecham",
-    "Textos longos e listas em maiúsculas mais fáceis de ler"
+    "Botão Mais agora com três pontinhos",
+    "Configurações com o ícone de engrenagem"
   ]
 }
