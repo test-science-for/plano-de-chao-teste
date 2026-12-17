@@ -180,6 +180,9 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - Botão Mais da barra de baixo com três pontinhos.
 - Configurações (dentro de Mais) com o ícone de engrenagem.
+- Letra de letreiro (Barlow Condensed, licença OFL, guardada em fonts/ para funcionar offline) nos títulos das telas e nos números: data do plantão, Semana −1, Agora, quantidades.
+- Cartão do plantão como comanda: Semana −1 separada por linha picotada.
+- Rótulos pequenos sem MAIÚSCULAS.
 
 ## v0.30
 

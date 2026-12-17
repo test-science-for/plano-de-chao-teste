@@ -82,4 +82,5 @@ assert.match(js,/isFreshInstall/,'Padrão só em instalação nova');
 assert.doesNotMatch(js,/role="tablist"/,'Filtros com papel de grupo');assert.match(js,/aria-pressed/,'Filtro selecionado anunciado');
 assert.match(js,/class=\\?"cat-pick/,'Categoria em caixa que abre');assert.match(js,/function nice\(/,'Nomes em maiúsculas mais legíveis');
 assert.match(html,/cx="19" cy="12"/,'Mais com três pontinhos');
+assert.match(css,/@font-face{font-family:Letreiro/,'Fonte de letreiro local');assert.match(sw,/barlow-condensed-700.woff2/,'Fonte no cache offline');
 console.log('PWA, fluxos v31 e listas iniciais: OK');
