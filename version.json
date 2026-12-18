@@ -1,18 +1,17 @@
 {
   "app": "Plano de Chão",
-  "version": "0.47.0-beta",
-  "build": "pwa-v47-android",
+  "version": "0.48.0-beta",
+  "build": "pwa-v48-android",
   "language": "pt-BR",
   "notes": [
-    "Plantão: os quadradinhos do Agora agora ficam embaixo, perto do dedo",
-    "Mais e Configurações organizados por assunto",
-    "Dados e backup: selos claros, permissões e opção de apagar dados",
-    "Lista completa: painel embaixo com Foto, Compartilhar e Salvar rodada",
-    "Limpar virou Salvar rodada",
-    "Horários escolhidos no relógio, em Tarefas e no pico do Plantão",
-    "Envios de fotos repetidos somam (enviado 2x) em vez de duplicar",
-    "Opção de mandar a legenda antes das fotos no WhatsApp",
-    "Lembrete do pico 15 minutos antes e minuto da rota da hora",
-    "Atalhos do ícone com desenho próprio e aviso depois de instalar"
+    "Pico do plantão: escolha só a hora cheia numa grade, e aparece 12 - 13",
+    "Agora mostra o último pico em vez de \"encerrados\"",
+    "Lançar com o mesmo menu de tipos das Rotas e produtos mais compactos",
+    "Ordenar mostra uma lista por vez: itens ou categorias",
+    "Horário da tarefa entra ao tocar em Definir",
+    "Configurações com caixas que abrem e fecham, e Permissões aqui",
+    "Backup: Mandar para Drive ou WhatsApp, ou Salvar no celular",
+    "Relatar problema vai para a lista do app no GitHub",
+    "Envios de fotos sempre em Mais › Fotos; legenda volta a ir junto das fotos"
   ]
 }

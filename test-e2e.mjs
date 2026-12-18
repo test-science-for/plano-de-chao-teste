@@ -152,6 +152,8 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
   const now = d.tasks.filter(t => !t.archived && (t.categories || []).includes(cat)).map(t => t.id);
   assert.deepEqual(now.slice(0, 2), [ids[1], ids[0]]);
   const c0 = d.taskCats[0], c1 = d.taskCats[1];
+  assert.equal(await page.locator('.order-row[data-cat]').count(), 0, 'uma lista por vez');
+  await page.locator('[data-action="order-tab"][data-v="cats"]').click();
   await page.locator(`.order-row[data-cat="${c0}"] .drag-h`).focus();
   await page.keyboard.press('ArrowDown');
   d = await data(page);
@@ -288,6 +290,8 @@ await test('Vibração: marcar e + vibram, e o botão em Configurações desliga
   await plus.click();
   assert.deepEqual(await v(), [60, 30]);
   await more(page, 'config');
+  assert.equal(await page.locator('[data-action="toggle-haptics"]').isVisible(), false, 'caixa começa fechada');
+  await page.locator('details[data-edit="cfg-tq"] summary').click();
   await page.locator('[data-action="toggle-haptics"]').click();
   assert.equal((await data(page)).settings.haptics, false);
   await nav(page, 'lancamentos');
@@ -378,12 +382,44 @@ await test('Erro do app entra no Relatar problema', async page => {
   assert.match(txt, /teste-erro/);
 });
 
-await test('Dados e backup mostra se os dados estão protegidos', async page => {
+await test('Dados e backup mostra se os dados estão protegidos; Permissões ficam em Configurações', async page => {
   await more(page, 'backup');
   await page.waitForFunction(() => /is-(ok|warn)/.test(document.querySelector('#persist-badge')?.className || ''));
   assert.match(await page.locator('#persist-title').textContent(), /protegidos/i);
+  assert.equal(await page.locator('.perm-row').count(), 0, 'Permissões saíram de Dados e backup');
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-pm"] summary').click();
   await page.waitForFunction(() => document.querySelector('[data-perm-state]')?.textContent !== '…');
-  assert.equal(await page.locator('.perm-row').count(), 2, 'Câmera e Notificações');
+  assert.equal(await page.locator('.perm-row').count(), 4, 'Câmera, Notificações, Downloads e Som');
+  await page.locator('[data-action="perm-help"][data-perm="sound"]').click();
+  assert.match(await page.locator('.modal h2').textContent(), /Som/);
+});
+
+await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async page => {
+  await nav(page, 'mais');
+  assert.equal(await page.locator('.mais-group[aria-label="Turno"] [data-view="relatorios"]').count(), 1);
+  assert.equal(await page.locator('.mais-group[aria-label="App"] a.quick[href="sobre.html"]').count(), 1, 'Sobre o app em Mais');
+  await page.locator('.quick[data-view="config"]').click();
+  assert.equal(await page.locator('[data-action="open-feedback"]').count(), 0, 'não repete em Configurações');
+  assert.equal(await page.locator('a[href="sobre.html"]').count(), 0, 'Sobre não repete em Configurações');
+  await nav(page, 'mais');
+  await page.locator('[data-action="open-feedback"]').click();
+  await page.locator('#fb-text').fill('Teste do relato');
+  await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
+  await page.locator('[data-action="fb-send"]').click();
+  const u = new URL(await page.evaluate(() => window.__open));
+  assert.equal(u.origin + u.pathname, 'https://github.com/test-science-for/plano-de-chao-teste/issues/new');
+  assert.equal(u.searchParams.get('title'), '[Problema] Teste do relato');
+});
+
+await test('Backup: botões dizem o destino e o selo avisa cópia só no celular', async page => {
+  await more(page, 'backup');
+  assert.equal((await page.locator('[data-action="export-backup"]').textContent()).trim(), 'Mandar para Drive ou WhatsApp');
+  const dl = page.waitForEvent('download');
+  await page.locator('[data-action="download-backup"]').click();
+  await dl;
+  assert.equal((await data(page)).settings.lastBackupWhere, 'celular');
+  assert.match(await page.locator('.badges .badge').first().textContent(), /Cópia só no celular/);
 });
 
 await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', async page => {
@@ -435,9 +471,8 @@ await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
   const id = await page.locator('[data-action="task-notes"]').first().getAttribute('data-id');
   await page.locator('[data-action="task-notes"]').first().click();
   await page.locator('[data-time-new]').fill('10:00');
-  await page.locator('[data-action="time-add"]').click();
   await page.locator('[data-time-new]').fill('15:30');
-  await page.locator('[data-action="time-add"]').click();
+  await page.locator('[data-time-new]').fill('15:30');
   assert.equal(await page.locator('.time-chip').count(), 2);
   await page.locator('.time-chip[data-t="10:00"]').click();
   await page.locator('[data-action="save-notes"]').click();
@@ -446,7 +481,11 @@ await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
 
 await test('Pico escolhido pela hora vira a faixa do Resumo', async page => {
   await page.locator('[data-action="edit-shift"]').click();
-  await page.locator('input[name="peak-Cozinha"]').fill('12:00');
+  await page.locator('[data-action="peak-pick"][data-area="Cozinha"]').click();
+  assert.equal(await page.locator('.hour-btn').count(), 24, 'só horas cheias');
+  assert.equal(await page.locator('.hour-btn').first().textContent(), '06', 'começa às 06h');
+  await page.locator('.hour-btn[data-h="12"]').click();
+  assert.equal(await page.locator('[data-action="peak-pick"][data-area="Cozinha"]').textContent(), '12 - 13');
   await page.locator('[data-action="save-shift"]').click();
   assert.equal((await data(page)).shifts[0].areas.Cozinha.peak, '12 - 13');
 });
@@ -475,19 +514,31 @@ await test('Apagar dados pede APAGAR e deixa o app como novo', async page => {
   assert.equal((await data(page)).shifts.length, 0);
 });
 
-await test('Legenda em mensagem separada: primeiro a legenda, depois as fotos', async page => {
-  await page.evaluate(() => { state.settings.capFirst = true; save(); });
+await test('Legenda vai junto do primeiro lote, sem opção separada', async page => {
   await nav(page, 'rotas');
   await page.locator('input.photo-capture').setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
   await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length === 1, KEY);
   await page.evaluate(() => { navigator.canShare = () => true; window.__shares = []; navigator.share = async d => { window.__shares.push(d); }; });
   await page.locator('.photo-bar [data-action="share-photos"]').click();
-  await page.locator('[data-action="share-caption"]').click();
-  await page.locator('[data-action="share-lot"]').first().click();
+  await page.waitForFunction(() => window.__shares.length === 1);
   const sh = await page.evaluate(() => window.__shares.map(d => ({ text: d.text || '', files: (d.files || []).length })));
-  assert.equal(sh.length, 2);
-  assert.ok(sh[0].text && !sh[0].files, 'legenda sozinha primeiro');
-  assert.ok(sh[1].files === 1 && !sh[1].text, 'fotos depois, sem legenda');
+  assert.ok(sh[0].text && sh[0].files === 1, 'legenda e foto no mesmo envio');
+  await more(page, 'config');
+  assert.equal(await page.locator('[data-action="toggle-capfirst"]').count(), 0);
+});
+
+await test('Agora mostra o último pico, nunca "encerrados"', async page => {
+  await page.evaluate(() => { const h = (new Date().getHours() + 23) % 24; if (h < 5 || h > 21) return; shift().areas.Cozinha.peak = String(h - 1).padStart(2, '0') + ' - ' + String(h).padStart(2, '0'); save(); render(); });
+  assert.doesNotMatch(await page.locator('.now-card').textContent(), /encerrad/);
+});
+
+await test('Lançar: menu de tipos e linhas compactas', async page => {
+  await nav(page, 'lancamentos');
+  await page.locator('details.cat-pick summary').click();
+  await page.locator('details.cat-pick [data-action="preset-filter"][data-filter="Breaks"]').click();
+  assert.equal((await page.locator('details.cat-pick summary b').textContent()).trim(), 'Breaks');
+  const h = (await page.locator('.preset-row').first().boundingBox()).height;
+  assert.ok(h <= 60, 'linha de produto com até 60 px (era ~110): ' + h);
 });
 
 await test('Todas as telas abrem sem erro', async page => {

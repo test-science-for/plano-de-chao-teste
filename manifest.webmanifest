@@ -85,5 +85,12 @@
         }
       ]
     }
-  }
+  },
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://test-science-for.github.io/plano-de-chao-teste/manifest.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false
 }
