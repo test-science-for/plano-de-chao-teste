@@ -1,17 +1,15 @@
 {
   "app": "Plano de Chão",
-  "version": "0.48.0-beta",
-  "build": "pwa-v48-android",
+  "version": "0.49.0-beta",
+  "build": "pwa-v49-android",
   "language": "pt-BR",
   "notes": [
-    "Pico do plantão: escolha só a hora cheia numa grade, e aparece 12 - 13",
-    "Agora mostra o último pico em vez de \"encerrados\"",
-    "Lançar com o mesmo menu de tipos das Rotas e produtos mais compactos",
-    "Ordenar mostra uma lista por vez: itens ou categorias",
-    "Horário da tarefa entra ao tocar em Definir",
-    "Configurações com caixas que abrem e fecham, e Permissões aqui",
-    "Backup: Mandar para Drive ou WhatsApp, ou Salvar no celular",
-    "Relatar problema vai para a lista do app no GitHub",
-    "Envios de fotos sempre em Mais › Fotos; legenda volta a ir junto das fotos"
+    "Pico: grade de 01 a 00, sem o botão Sem pico; toque de novo na hora marcada para apagar",
+    "Agora mostra a fila dos picos do dia: o próximo primeiro, depois os outros",
+    "Lançar: resumo por tipo e lotes começam fechados, numa linha cada",
+    "Backup: Mandar para Drive ou WhatsApp agora funciona no Android (vai como .txt); se o celular recusar, salva no celular",
+    "Relatar problema volta para o WhatsApp, sem precisar de conta",
+    "Tour rápido só aparece na primeira vez neste celular, mesmo depois de Apagar dados",
+    "Permissões: passos mais curtos; Som sem falar de vibração"
   ]
 }

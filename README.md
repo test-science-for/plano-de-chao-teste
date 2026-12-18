@@ -363,6 +363,18 @@ Correções pedidas pelos prints de 18/12:
 - **WhatsApp**: nova opção "Legenda em mensagem separada" (Configurações › Toque e fotos). Ela manda primeiro a legenda e depois as fotos. O app não escolhe em qual foto o WhatsApp põe a legenda; essa opção é o jeito de garantir a ordem.
 - **Atalhos do ícone** com desenho próprio (câmera, check, +) e aviso "App instalado" para abrir pelo ícone. A instrução de instalar não aparece mais por cima do botão.
 
+## v0.49
+
+Correções pedidas pelos prints de 18/12 (terceira rodada):
+
+- **Plantão › Editar › Pico**: grade de 01 a 00 (24 horas, sem o botão "Sem pico"). Para apagar o pico, toque de novo na hora marcada.
+- **Agora**: caixa com a fila dos picos do dia. O próximo vem primeiro ("Próximo"), o que está acontecendo fica verde ("Agora"), depois os outros em ordem. Áreas com o mesmo pico ficam na mesma linha. Os que já passaram ficam no fim, apagados, com ✓.
+- **Lançar**: o Resumo por produto mostra uma linha por tipo ("Breaks · 6 produtos · 9 un.") e abre ao tocar. Cada lote salvo também fica numa linha (tipo, hora e quantos itens) e abre ao tocar.
+- **Dados e backup**: "Mandar para Drive ou WhatsApp" falhava sempre porque o Chrome do Android não compartilha arquivo .json. Agora o backup vai como .txt (o conteúdo é o mesmo). Se o celular recusar mesmo assim, o app salva na pasta Downloads e o selo mostra "Cópia só no celular". "Restaurar backup" aceita .json e .txt.
+- **Relatar problema ou ideia**: volta para o WhatsApp. A lista do GitHub pedia conta no GitHub.
+- **Tour rápido**: aparece só na primeira vez neste celular. Depois de "Apagar dados deste celular" ele não volta; para ver de novo, use Configurações › Ver tour rápido.
+- **Permissões**: o site não consegue desligar uma permissão (só o Chrome). Os passos de "Como conferir" ficaram com 2 linhas. Som: "Para sons de páginas".
+
 ## v0.48
 
 Correções pedidas pelos prints de 18/12 (segunda rodada):
