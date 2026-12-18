@@ -710,7 +710,7 @@ await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
   assert.equal(await done(), 0, 'desfazer volta o item');
   await page.locator('#check-q').fill('QUEIJO');
   assert.equal(await page.locator('#check-box .compact-row').count(), 2, 'busca sem diferenciar maiúscula');
-  assert.match(await page.locator('#check-stat').textContent(), /^2 de 4 itens/);
+  assert.match(await page.locator('#check-stat').textContent(), /^2\s+de\s+4\s+itens/);
   assert.equal(await page.locator('#check-q').inputValue(), 'QUEIJO', 'o campo não perde o texto');
   await page.locator('#check-all').click();
   assert.equal(await done(), 2, 'marca só os que aparecem');
@@ -724,6 +724,25 @@ await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
   assert.equal(await page.locator('#check-box .compact-row').count(), 4);
   await page.locator('#check-q').fill('água');
   assert.equal(await page.locator('#check-box .compact-row').count(), 1, 'acento não atrapalha');
+});
+
+await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa de novo', async page => {
+  await page.evaluate(() => { const c = state.checkCats[0]; state.checks[c] = ['Leite integral', 'Queijo prato'].map((n, k) => ({ id: 'z' + k, name: n, date: '', done: false })); checkFilter = c; save(); });
+  await more(page, 'dupla');
+  const d = new Date(Date.now() + 10 * 864e5), br = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2);
+  await page.locator('[data-check-date][data-id="z0"]').fill(br);
+  await page.locator('[data-check-date][data-id="z0"]').press('Tab');
+  await page.locator('[data-action="toggle-check"][data-id="z0"]').check();
+  await page.reload();
+  await more(page, 'dupla');
+  assert.equal(await page.locator('[data-check-date][data-id="z0"]').inputValue(), br, 'a data continua depois de fechar o app');
+  assert.match(await page.locator('#check-box .compact-row').filter({ hasText: 'Leite integral' }).textContent(), /em 10 d/);
+  await page.locator('[data-action="check-clear"]').click();
+  const l = async () => { const s = await data(page); return s.checks[s.checkCats[0]]; };
+  assert.equal((await l()).length, 2, 'os itens continuam');
+  assert.ok((await l()).every(x => !x.date && !x.done), 'datas e marcas zeradas');
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal((await l())[0].date, br, 'desfazer traz as datas de volta');
 });
 
 await test('Todas as telas abrem sem erro', async page => {

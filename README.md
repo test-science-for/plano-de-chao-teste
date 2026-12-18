@@ -164,6 +164,18 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.54
+
+- Dupla checagem: cartão Nova checagem com Limpar datas (apaga datas e ✓ da lista, mantém os itens, com Desfazer). As datas continuam salvas entre os dias.
+- Plantão: linha do próximo pico destacada (barra verde e hora maior).
+- Ajustes finos visuais: texto das listas no mesmo tamanho, linhas em destaque alinhadas, Dupla checagem com caixinha de 44 px.
+- Resumo da operação com rótulos curtos (Pico, GCs, Prod., Pess.).
+- Tarefas sem repetir o nome da lista embaixo de cada tarefa.
+- Sem botão Voltar no topo (o voltar do Android e a aba Mais já fazem isso); Relatórios acende a aba Mais.
+- Fotos com o menu de categorias padrão; Histórico com selo "ativo" e "Aberto às".
+- Backup com os avisos lado a lado; Relatórios com o período do mês numa linha própria e o botão Salvar G.P. e G.A. à direita.
+- Toques de 44 px em Resumo do Lançar, Ordenar, Incluir no relatório, Proteger agora e datas; botão fechar com ícone.
+
 ## v0.53
 
 Dupla checagem (pedido de 18/12):
