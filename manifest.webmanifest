@@ -80,7 +80,11 @@
         {
           "name": "photos",
           "accept": [
-            "image/*"
+            "image/*",
+            "text/plain",
+            "application/json",
+            ".txt",
+            ".json"
           ]
         }
       ]
