@@ -1,20 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.52.0-beta",
-  "build": "pwa-v52-android",
+  "version": "0.53.0-beta",
+  "build": "pwa-v53-android",
   "language": "pt-BR",
   "notes": [
-    "Tarefas: a foto vai com o nome da última tarefa marcada",
-    "Relatório do mês: até o dia anterior (24 h fechadas), com as caixas já preenchidas",
-    "Indicadores comerciais agora se chama Informações; Salvar G.P. e G.A. numa linha só",
-    "Plantão: saiu o atalho do Check-list (está só em teste)",
-    "Menos negrito: títulos, botões e números se destacam; nomes de itens e rótulos ficam mais leves",
-    "Pico: saiu o texto \"Toque de novo na hora marcada para apagar\"",
-    "Permissões: Câmera, Notificações, Download e Som no mesmo molde; selo só quando o app sabe o estado de verdade",
-    "Dupla checagem: menu de listas igual ao de Rotas e Tarefas; texto do destaque mais claro",
-    "Relatórios: período do mês automático (do dia 1 até o dia do plantão), com campos Do dia e Até o dia",
-    "Aparência mais compacta",
-    "Botões de teste à direita; minuto dos lembretes junto da chave; a chave nunca cobre o texto",
-    "Backup: abrir direto do WhatsApp pelo Compartilhar e restaurar depois de confirmar"
+    "Dupla checagem: Desfazer aparece ao marcar ou desmarcar um item",
+    "Dupla checagem: campo Buscar item filtra a lista enquanto você digita",
+    "Dupla checagem: botão Marcar todos (ou Desmarcar todos) para os itens que aparecem"
   ]
 }
