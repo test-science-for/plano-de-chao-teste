@@ -398,8 +398,10 @@ await test('Dados e backup mostra se os dados estão protegidos; Permissões fic
 await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async page => {
   await nav(page, 'mais');
   assert.equal(await page.locator('.mais-group[aria-label="Turno"] [data-view="relatorios"]').count(), 1);
+  assert.equal(await page.locator('.mais-group[aria-label="App"] a.quick[href="sobre.html"]').count(), 1, 'Sobre o app em Mais');
   await page.locator('.quick[data-view="config"]').click();
   assert.equal(await page.locator('[data-action="open-feedback"]').count(), 0, 'não repete em Configurações');
+  assert.equal(await page.locator('a[href="sobre.html"]').count(), 0, 'Sobre não repete em Configurações');
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
   await page.locator('#fb-text').fill('Teste do relato');

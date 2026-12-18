@@ -617,3 +617,4 @@ a.button{text-decoration:none;color:inherit}
 .preset-row .qty-control button,.preset-row .qty-control .input{height:44px;min-height:44px;border-radius:11px}
 .preset-row .qty-control button{font-size:1.3rem}
 .preset-row .qty-control .input{font-size:1.15rem}
+a.quick{color:var(--text);text-decoration:none}

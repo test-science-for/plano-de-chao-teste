@@ -370,7 +370,7 @@ Correções pedidas pelos prints de 18/12 (segunda rodada):
 - **Plantão › Editar › Pico**: grade só com horas cheias (começando às 06h). Tocar em 12 mostra "12 - 13", o mesmo formato do relatório de tempos. Tem "Sem pico" para limpar.
 - **Agora**: o app não diz mais "encerrados". Depois do último pico, mostra "Último pico · 12 - 13 · Cozinha". O plantão só termina quando você abre outro.
 - **Mais**: Relatórios foi para Turno. "Relatar problema ou ideia" fica só em Mais › App.
-- **Configurações**: Aparência, Toque e fotos, Notificações e lembretes e Permissões abrem e fecham (começam fechadas). Atualizações numa linha com selo. Permissões saíram de Dados e backup e ganharam Downloads automáticos e Som (o Chrome não deixa o site ler essas duas, então o app ensina onde conferir). "Sobre o app" com ícone de informação.
+- **Configurações**: Aparência, Toque e fotos, Notificações e lembretes e Permissões abrem e fecham (começam fechadas). Atualizações numa linha com selo. Permissões saíram de Dados e backup e ganharam Downloads automáticos e Som (o Chrome não deixa o site ler essas duas, então o app ensina onde conferir). "Sobre o app" foi para Mais › App, com ícone de informação, e o texto novo (gerente de área, sem "Como instalar").
 - **Aplicativo**: no Chrome, com o app já instalado, aparece "Já instalado neste celular" no lugar do botão Instalar.
 - **Dados e backup**: botões dizem para onde vai a cópia: **Mandar para Drive ou WhatsApp** (fora do celular) ou **Salvar no celular** (pasta Downloads). O selo mostra "Cópia só no celular" quando a cópia não saiu do aparelho.
 - **Relatar problema**: abre a lista de relatos do app no GitHub com o texto pronto; você toca em Create. A lista é pública.
