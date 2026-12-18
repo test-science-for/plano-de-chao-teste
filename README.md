@@ -332,3 +332,17 @@ Comparação com apps de checklist (itens 1 e 4 escolhidos):
 ## v0.45
 
 - **Ordenar arrastando**, no jeito do Spotify: no ↕ Ordenar de Rotas, Check-list e Tarefas, cada linha tem uma alça ≡ à direita. Segure e arraste: a linha sobe acima das outras, as vizinhas abrem espaço e o celular dá um toque leve a cada troca de posição. Perto do topo ou do fim da tela, a lista rola sozinha. As setas ↑↓ saíram; no teclado, as setas continuam movendo pela alça.
+
+## v0.46
+
+Itens marcados no plano "de PWA a app de verdade":
+
+- **Hora em cada check**: rotas e check-lists mostram "✓ 14:32" no item marcado, e tarefas mostram a hora em que foram feitas.
+- **Tarefas com horário e rodadas**: na edição da tarefa, o campo **Horários** aceita "10:00, 15:00". Cada horário vira uma linha ("1ª rodada · 10:00"), a linha atrasada fica marcada e o painel Agora conta as atrasadas. Lembrete opcional "Tarefas com horário" em Configurações.
+- **Atalhos no ícone**: segurar o ícone mostra Foto (abre a câmera), Rotas e Lançar.
+- **Receber fotos da galeria**: o app instalado aparece no Compartilhar do Android; escolha onde guardar (Geral, uma rota, uma tarefa ou um produto).
+- **Envios de fotos**: em Fotos, a caixa "Envios de fotos" lista os últimos envios com **Reenviar** e **Baixar**.
+- **Dados protegidos**: Dados e backup diz se o Chrome aprovou guardar os dados de vez. O aviso de backup agora salva com 1 toque.
+- **Registro de erros**: erros do app ficam guardados no celular (os 20 últimos) e vão junto no Relatar problema.
+- **Correções**: pico que passa da meia-noite não aparece mais como encerrado; Desfazer não apaga o que você mudou depois; itens de uma categoria excluída voltam em "Sem categoria".
+- **Página de apresentação**: sobre.html, aberta por Configurações › Sobre o app.

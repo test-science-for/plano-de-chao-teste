@@ -326,6 +326,101 @@ await test('Ordenar arrastando: levar o 1º item da rota para 3º e voltar com o
   assert.deepEqual(now.slice(0, 3), ids.slice(0, 3));
 });
 
+await test('Desfazer não apaga o que foi mudado depois', async page => {
+  await nav(page, 'rotas');
+  await page.locator('.check[data-action="toggle-route"]').first().click();
+  await page.locator('[data-action="clear-rounds"]').click();
+  await page.locator('[data-action="confirm-clear"]').click();
+  await page.locator('.check[data-action="toggle-route"]').nth(1).click();
+  await page.locator('[data-action="undo"]').click();
+  assert.equal(await page.locator('.round-card').count(), 1, 'a rodada continua gravada');
+  assert.match(await lastToast(page), /Não deu para desfazer/);
+});
+
+await test('Cada check de rota guarda e mostra a hora', async page => {
+  await nav(page, 'rotas');
+  const first = page.locator('.check[data-action="toggle-route"]').first(), id = await first.getAttribute('data-id');
+  await first.click();
+  const r = (await data(page)).routes.find(x => x.id === id);
+  assert.ok(Object.values(r.checkedAt || {})[0], 'hora salva');
+  assert.match(await page.locator(`[data-id="${id}"]`).first().locator('xpath=ancestor::*[contains(@class,"compact-row")][1]').locator('.chk-time').textContent(), /✓ \d{2}:\d{2}/);
+});
+
+await test('Tarefa com horários vira uma linha por rodada e marca cada uma', async page => {
+  const id = await page.evaluate(() => { const t = state.tasks[0]; t.times = ['10:00', '15:00']; save(); render(); return t.id; });
+  await nav(page, 'tarefas');
+  const rows = page.locator(`.check[data-action="toggle-task"][data-id="${id}"]`);
+  assert.equal(await rows.count(), 2);
+  await page.locator(`.check[data-action="toggle-task"][data-id="${id}"][data-time="10:00"]`).click();
+  const t = (await data(page)).tasks.find(x => x.id === id);
+  assert.ok((t.doneBy || []).some(k => k.endsWith('@10:00')), 'rodada das 10:00 marcada');
+  assert.ok(!(t.doneBy || []).some(k => k.endsWith('@15:00')), 'a das 15:00 continua aberta');
+  assert.match(await page.locator('.task-time').first().textContent(), /1ª rodada · 10:00/);
+});
+
+await test('Pico que passa da meia-noite não aparece como encerrado', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
+  await page.evaluate(() => { Object.keys(shift().areas).forEach(a => shift().areas[a].peak = ''); shift().areas[Object.keys(shift().areas)[0]].peak = '01 - 02'; save(); render(); });
+  assert.ok(await page.locator('text=Próximo pico').count() > 0);
+}, );
+
+await test('Erro do app entra no Relatar problema', async page => {
+  await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'teste-erro' })));
+  const txt = await page.evaluate(() => { const f = document.createElement('form'); f.innerHTML = '<input name="tipo" value="problema"><input name="texto" value="x">'; return feedbackText(f); });
+  assert.match(txt, /Erros recentes/);
+  assert.match(txt, /teste-erro/);
+});
+
+await test('Dados e backup mostra se os dados estão protegidos', async page => {
+  await more(page, 'backup');
+  await page.waitForFunction(() => document.querySelector('#persist-state')?.textContent.trim().length > 0);
+  assert.ok(await page.locator('#persist-state').evaluate(e => e.classList.contains('is-ok') || e.classList.contains('is-warn')));
+});
+
+await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', async page => {
+  await nav(page, 'rotas');
+  await page.locator('.check[data-action="toggle-route"]').first().click();
+  await page.evaluate(() => { state.tasks.push({ ...state.tasks[0], id: 'do-backup', name: 'Tarefa do backup', doneBy: [], times: ['10:00'] }); save(); });
+  const before = await data(page);
+  await more(page, 'backup');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-backup"]').click()]);
+  const buffer = Buffer.from(await (await dl.createReadStream()).toArray().then(c => Buffer.concat(c)));
+  const other = await fresh();
+  try {
+    await more(other.page, 'backup');
+    await other.page.locator('#import-file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });
+    await other.page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Backup restaurado'));
+    const after = await data(other.page);
+    assert.deepEqual(after.routes.map(r => r.id), before.routes.map(r => r.id), 'mesmas rotas na mesma ordem');
+    assert.ok(after.tasks.some(t => t.name === 'Tarefa do backup' && t.times?.[0] === '10:00'), 'tarefa nova veio junto, com horário');
+    assert.equal(after.shifts.length >= 1, true);
+    assert.deepEqual(other.errors, []);
+  } finally { await other.ctx.close(); }
+});
+
+await test('Fotos recebidas da galeria vão para o lugar escolhido', async page => {
+  await page.evaluate(async b64 => { const c = await caches.open('plano-share'); const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)); await c.put('./shared/1-0', new Response(new Blob([bin], { type: 'image/jpeg' }), { headers: { 'content-type': 'image/jpeg', 'x-name': 'galeria.jpg' } })); }, JPEG.toString('base64'));
+  await page.goto(url + '?share=1');
+  await page.locator('#share-dest').waitFor();
+  const opt = await page.locator('#share-dest option').nth(1).getAttribute('value');
+  await page.locator('#share-dest').selectOption(opt);
+  await page.locator('[data-action="save-shared"]').click();
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length === 1, KEY);
+  const ph = (await data(page)).photos[0];
+  assert.equal(ph.category, opt.split('|').slice(1).join('|'));
+  assert.equal(await page.evaluate(async () => (await (await caches.open('plano-share')).keys()).length), 0, 'cache limpo');
+});
+
+await test('Envios de fotos ficam no histórico e dá para reenviar', async page => {
+  await addPhotos(page, 2);
+  await page.evaluate(() => { navigator.canShare = () => true; window.__sent = 0; navigator.share = async () => { window.__sent++; }; });
+  await page.locator('[data-action="fotos-share"]').click();
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).shareLog || []).length === 1, KEY);
+  await page.locator('details.share-log summary').click();
+  await page.locator('[data-action="share-again"]').first().click();
+  await page.waitForFunction(() => window.__sent >= 2);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
