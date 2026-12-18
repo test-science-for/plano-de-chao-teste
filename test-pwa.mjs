@@ -8,7 +8,7 @@ assert.equal(manifest.lang, 'pt-BR');
 assert.equal(manifest.display, 'standalone');
 assert.deepEqual(manifest.icons.map(x=>x.sizes), ['192x192','512x512','512x512']);
 const html=await readFile(new URL('index.html',root),'utf8');
-assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=48/);
+assert.match(html,/data-view="plantao"/);assert.match(html,/seed-data\.js/);assert.match(html,/manifest.webmanifest/);assert.match(html,/brand-mark/);assert.match(html,/app\.js\?v=49/);
 const js=await readFile(new URL('app.js',root),'utf8');
 for(const marker of ['currentShiftId','add-route-batch','add-task-batch','save-log','copy-report','export-backup','import-file','toggle-check','routeCats','taskCats','checkCats','pick-theme','formatDateInput','installPrompt','preset','multiple','navigator.share','download-photos','save-category','edit-category','peak','reportMetrics','data-photo-input','save-report','parseDuration','reportLimits','reportSections','Pronto','Sem acesso']) assert.match(js,new RegExp(marker));
 assert.match(js,/\nlet state=load\(\)/);
@@ -18,7 +18,7 @@ for(const act of used) assert.ok(js.includes("a==='"+act+"'"),'Ação sem códig
 const css=await readFile(new URL('styles.css',root),'utf8');
 for(const marker of ['--mcd-red','--mcd-yellow','.compact-row.is-done','prefers-reduced-motion']) assert.match(css,new RegExp(marker.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')));
 const sw=await readFile(new URL('sw.js',root),'utf8');
-assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v48/);assert.match(sw,/seed-data\.js/);
+assert.match(sw,/addEventListener\('install'/);assert.match(sw,/addEventListener\('activate'/);assert.match(sw,/addEventListener\('fetch'/);assert.match(sw,/plano-de-chao-v49/);assert.match(sw,/seed-data\.js/);
 for(const file of ['styles.css','app.js','seed-data.js','sw.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/icon.svg']) await readFile(new URL(file,root));
 assert.match(js,/name=\"products-.*?name=\"people-/s,'Produtos devem vir antes de Pessoas no editor do plantão');
 assert.doesNotMatch(js,/Mostrar os 7 dias|Produtos por lote|routeFilter==='Todas'\?'Todos os itens'/,'Remover rótulos e filtro Todas da interface');
@@ -74,9 +74,9 @@ assert.doesNotMatch(js,/style="/,'Sem estilo inline (o CSP bloqueia)');assert.ma
 assert.match(js,/function orderBox/,'Ordenar rotas e check-list');assert.match(js,/a==='move-cat'/,'Ordenar categorias');assert.match(js,/a==='move-item'/,'Ordenar itens');
 assert.match(js,/function stampCanvas/,'Carimbo nas fotos');assert.match(js,/head\('Dados e backup'/,'Tela Dados e backup');assert.match(js,/const TONES=/,'Tons de cor');assert.match(css,/\[data-radius=reto\]/,'Cantos');assert.match(css,/\[data-density=compacta\]/,'Densidade');
 assert.match(js,/function remindTick/,'Lembretes');assert.match(js,/const TOUR=/,'Tour rápido');assert.match(js,/function feedback\(/,'Relatar problema');assert.match(css,/\[data-motion=off\]/,'Desligar animações');assert.match(sw,/notificationclick/,'Toque na notificação abre o app');
-assert.match(html,/styles\.css\?v=48/,'CSS com versão, para não ficar o visual antigo');assert.match(js,/FEEDBACK_REPO='https:\/\/github\.com\/test-science-for\/plano-de-chao-teste'/,'Relato vai para a lista do GitHub');assert.doesNotMatch(js,/wa\.me|5587991180892/,'Sem número de WhatsApp no código');assert.match(js,/amarelo:/,'Tom amarelo');
+assert.match(html,/styles\.css\?v=49/,'CSS com versão, para não ficar o visual antigo');assert.match(js,/FEEDBACK_WA='5587991180892'/,'Relato vai para o WhatsApp');assert.doesNotMatch(js,/FEEDBACK_REPO|issues\/new/,'Relato sem GitHub (pede conta)');assert.match(js,/amarelo:/,'Tom amarelo');
 assert.match(js,/function undoToast/,'Desfazer');assert.match(js,/start-shift-force/,'Aviso de plantão na mesma data');assert.match(js,/function hourCat/,'Agora conta a rota de hora em hora');assert.match(js,/navigator\.canShare\?\.\(\{files/,'Backup só conta quando salvo');assert.doesNotMatch(js,/preview-box/,'Sem prévia');assert.doesNotMatch(js,/await removePhotos\(ph\)/,'Limpar não apaga fotos');
-assert.match(js,/APP_BUILD=48/,'Número da versão no app bate com o cache');assert.match(js,/function checkUpdate/,'Procurar atualização');assert.match(js,/APP_VERSION='v0\.'\+APP_BUILD/,'Versão no formato v0.N');
+assert.match(js,/APP_BUILD=49/,'Número da versão no app bate com o cache');assert.match(js,/function checkUpdate/,'Procurar atualização');assert.match(js,/APP_VERSION='v0\.'\+APP_BUILD/,'Versão no formato v0.N');
 assert.match(js,/remindReport/,'Lembrete do relatório');
 assert.match(js,/isFreshInstall/,'Padrão só em instalação nova');
 assert.doesNotMatch(js,/role="tablist"/,'Filtros com papel de grupo');assert.match(js,/aria-pressed/,'Filtro selecionado anunciado');
@@ -99,4 +99,4 @@ assert.deepEqual(manifest.shortcuts.map(x=>x.url),['./?go=foto','./?go=rotas','.
 assert.match(js,/function logError\(/,'Registro de erros');assert.match(js,/Erros recentes/,'Erros vão no Relatar problema');assert.match(js,/function taskRows\(/,'Tarefas com horário');assert.match(js,/class="chk-time"/,'Hora em cada check');assert.match(js,/function shareHistory\(/,'Histórico de envios');assert.match(js,/id="persist-state"/,'Selo de dados protegidos');assert.match(js,/getHours\(\)\+19\)%24/,'Pico depois da meia-noite');assert.match(js,/undoAfter/,'Desfazer não apaga mudanças novas');assert.match(js,/'Sem categoria'/,'Itens sem categoria aparecem');
 assert.deepEqual(manifest.shortcuts.map(x=>x.icons[0].src),['icons/atalho-foto.png','icons/atalho-rotas.png','icons/atalho-lancar.png'],'Ícone próprio em cada atalho');assert.match(sw,/atalho-foto\.png/,'Ícones dos atalhos offline');
 assert.match(js,/class=\"mais-group\"/,'Mais em grupos');assert.match(js,/Notificações e lembretes/,'Lembretes com título claro');assert.match(js,/15 minutos antes do pico/,'Pico com 15 min');assert.match(js,/remindHourlyMin/,'Minuto da rota da hora');assert.match(js,/appinstalled/,'Aviso depois de instalar');assert.match(js,/function permRows/,'Permissões');assert.match(js,/wipe-do/,'Apagar dados com confirmação');assert.match(js,/function timePicker/,'Seletor de horário');assert.match(js,/same\.times=/,'Envios repetidos somam');assert.match(js,/class=\"done-sheet/,'Painel Tudo feito embaixo');assert.doesNotMatch(js,/'<span>Limpar<\/span>'/,'Limpar virou Salvar');
-console.log('PWA, fluxos v48 e listas iniciais: OK');
+console.log('PWA, fluxos v49 e listas iniciais: OK');

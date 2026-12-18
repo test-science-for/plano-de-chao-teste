@@ -372,8 +372,9 @@ await test('Tarefa com horários vira uma linha por rodada e marca cada uma', as
 await test('Pico que passa da meia-noite não aparece como encerrado', async page => {
   await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
   await page.evaluate(() => { Object.keys(shift().areas).forEach(a => shift().areas[a].peak = ''); shift().areas[Object.keys(shift().areas)[0]].peak = '01 - 02'; save(); render(); });
-  assert.ok(await page.locator('text=Próximo pico').count() > 0);
-}, );
+  assert.match(await page.locator('.pq-row.is-next').textContent(), /Próximo01 - 02/);
+  assert.doesNotMatch(await page.locator('.now-card').textContent(), /encerrad/);
+});
 
 await test('Erro do app entra no Relatar problema', async page => {
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'teste-erro' })));
@@ -408,8 +409,8 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
   await page.locator('[data-action="fb-send"]').click();
   const u = new URL(await page.evaluate(() => window.__open));
-  assert.equal(u.origin + u.pathname, 'https://github.com/test-science-for/plano-de-chao-teste/issues/new');
-  assert.equal(u.searchParams.get('title'), '[Problema] Teste do relato');
+  assert.equal(u.origin + u.pathname, 'https://wa.me/5587991180892', 'vai para o WhatsApp, sem pedir conta');
+  assert.match(u.searchParams.get('text'), /Teste do relato/);
 });
 
 await test('Backup: botões dizem o destino e o selo avisa cópia só no celular', async page => {
@@ -482,12 +483,17 @@ await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
 await test('Pico escolhido pela hora vira a faixa do Resumo', async page => {
   await page.locator('[data-action="edit-shift"]').click();
   await page.locator('[data-action="peak-pick"][data-area="Cozinha"]').click();
-  assert.equal(await page.locator('.hour-btn').count(), 24, 'só horas cheias');
-  assert.equal(await page.locator('.hour-btn').first().textContent(), '06', 'começa às 06h');
+  assert.equal(await page.locator('.hour-btn').count(), 24, 'só horas cheias, sem botão Sem pico');
+  assert.deepEqual(await page.locator('.hour-btn').evaluateAll(b => [b[0].textContent, b[22].textContent, b[23].textContent]), ['01', '23', '00'], 'de 01 a 00');
   await page.locator('.hour-btn[data-h="12"]').click();
   assert.equal(await page.locator('[data-action="peak-pick"][data-area="Cozinha"]').textContent(), '12 - 13');
   await page.locator('[data-action="save-shift"]').click();
   assert.equal((await data(page)).shifts[0].areas.Cozinha.peak, '12 - 13');
+  await page.locator('[data-action="edit-shift"]').click();
+  await page.locator('[data-action="peak-pick"][data-area="Cozinha"]').click();
+  await page.locator('.hour-btn.is-on').click();
+  await page.locator('[data-action="save-shift"]').click();
+  assert.equal((await data(page)).shifts[0].areas.Cozinha.peak || '', '', 'tocar de novo na hora marcada apaga');
 });
 
 await test('Reenviar o mesmo lote soma no histórico em vez de duplicar', async page => {
@@ -510,7 +516,8 @@ await test('Apagar dados pede APAGAR e deixa o app como novo', async page => {
   assert.ok(await data(page), 'nada apagado sem confirmar');
   await page.locator('[data-wipe-input]').fill('apagar');
   await Promise.all([page.waitForNavigation(), page.locator('[data-action="wipe-do"]').click()]);
-  await page.locator('.modal [data-action="close"]').click();
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.modal .tour, .modal [data-action="tour-next"]').count(), 0, 'tour não volta: este celular já viu');
   assert.equal((await data(page)).shifts.length, 0);
 });
 
@@ -527,8 +534,14 @@ await test('Legenda vai junto do primeiro lote, sem opção separada', async pag
   assert.equal(await page.locator('[data-action="toggle-capfirst"]').count(), 0);
 });
 
-await test('Agora mostra o último pico, nunca "encerrados"', async page => {
-  await page.evaluate(() => { const h = (new Date().getHours() + 23) % 24; if (h < 5 || h > 21) return; shift().areas.Cozinha.peak = String(h - 1).padStart(2, '0') + ' - ' + String(h).padStart(2, '0'); save(); render(); });
+await test('Agora: caixa com a fila dos picos, próximo primeiro', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'));
+  await page.evaluate(() => { const a = shift().areas; a.Cozinha.peak = '12 - 13'; a.Balcão.peak = '13 - 14'; a.Drive.peak = '13 - 14'; a.Delivery.peak = '07 - 08'; save(); render(); });
+  const rows = await page.locator('.peak-queue .pq-row').evaluateAll(r => r.map(x => x.className + '|' + x.textContent));
+  assert.deepEqual(rows, ['pq-row is-next|Próximo12 - 13Cozinha', 'pq-row|13 - 14Balcão, Drive', 'pq-row is-past|✓07 - 08Delivery']);
+  await page.clock.setFixedTime(new Date('2026-12-18T12:20:00'));
+  await page.evaluate(() => render());
+  assert.match(await page.locator('.pq-row.is-live').textContent(), /Agora12 - 13Cozinha/);
   assert.doesNotMatch(await page.locator('.now-card').textContent(), /encerrad/);
 });
 
@@ -539,6 +552,59 @@ await test('Lançar: menu de tipos e linhas compactas', async page => {
   assert.equal((await page.locator('details.cat-pick summary b').textContent()).trim(), 'Breaks');
   const h = (await page.locator('.preset-row').first().boundingBox()).height;
   assert.ok(h <= 60, 'linha de produto com até 60 px (era ~110): ' + h);
+});
+
+await test('Lançar: resumo e lotes começam fechados, numa linha cada', async page => {
+  await page.evaluate(() => { const sh = shift(); for (let k = 0; k < 3; k++) state.logs.push({ id: 'L' + k, shiftId: sh.id, type: 'Breaks', at: new Date().toISOString(), items: [{ product: 'Coca ' + k, qty: 2 }, { product: 'Água ' + k, qty: 1 }] }); save(); });
+  await nav(page, 'lancamentos');
+  assert.equal(await page.locator('details.sum-type').count(), 1);
+  assert.match(await page.locator('details.sum-type summary').textContent(), /Breaks6 produtos · 9 un\./);
+  assert.equal(await page.locator('details.sum-type[open], details.lot-row[open]').count(), 0, 'tudo fechado');
+  assert.equal(await page.locator('.sum-row:visible, .lot-list:visible').count(), 0);
+  const lh = (await page.locator('details.lot-row').first().boundingBox()).height;
+  assert.ok(lh <= 64, 'lote fechado numa linha: ' + lh);
+  await page.locator('details.lot-row summary').first().click();
+  assert.match(await page.locator('details.lot-row[open] .lot-list').textContent(), /Coca \d · 2/);
+  await page.locator('[data-action="toggle-dashboard"]').first().click();
+  assert.equal(await page.locator('details.lot-row[open]').count(), 1, 'continua aberto depois de marcar');
+});
+
+await test('Backup: Mandar envia .txt; se o celular recusar, salva e o selo fica certo', async page => {
+  await more(page, 'backup');
+  await page.evaluate(() => { window.__sh = []; navigator.canShare = d => d.files.every(f => !/\.json$/.test(f.name)); navigator.share = async d => { window.__sh.push(d.files.map(f => f.name + '|' + f.type)); }; });
+  await page.locator('[data-action="export-backup"]').click();
+  await page.waitForFunction(() => window.__sh.length === 1);
+  assert.match((await page.evaluate(() => window.__sh[0][0])), /^plano-de-chao-backup-.*\.txt\|text\/plain$/);
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).settings.lastBackupWhere === 'fora', KEY);
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException('x', 'NotAllowedError'); }; });
+  const dl = page.waitForEvent('download');
+  await page.locator('[data-action="export-backup"]').click();
+  await dl;
+  assert.match(await lastToast(page), /salvo na pasta Downloads/);
+  assert.equal((await data(page)).settings.lastBackupWhere, 'celular');
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException('x', 'AbortError'); }; });
+  await page.locator('[data-action="export-backup"]').click();
+  await page.waitForFunction(() => /cancelado/.test(document.querySelector('#toast').textContent));
+  assert.equal(await page.locator('#import-file').getAttribute('accept'), 'application/json,text/plain,.json,.txt');
+});
+
+await test('Restaurar aceita o backup salvo como .txt', async page => {
+  await page.evaluate(() => { state.routes.push({ id: 'rx', name: 'Item do txt', categories: ['Rota cozinha'], checkedBy: [] }); save(); });
+  const bk = await page.evaluate(() => JSON.stringify({ format: 'plano-de-chao-backup', createdAt: new Date().toISOString(), data: state }));
+  const { page: p2, ctx } = await fresh();
+  await more(p2, 'backup');
+  await p2.locator('#import-file').setInputFiles([{ name: 'plano-de-chao-backup.txt', mimeType: 'text/plain', buffer: Buffer.from(bk) }]);
+  await p2.waitForFunction(() => /restaurado/.test(document.querySelector('#toast').textContent));
+  assert.ok((await data(p2)).routes.some(r => r.id === 'rx'));
+  await ctx.close();
+});
+
+await test('Permissões: passos curtos e Som sem falar de vibração', async page => {
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-pm"] summary').click();
+  assert.doesNotMatch(await page.locator('details[data-edit="cfg-pm"]').textContent(), /vibra/i);
+  await page.locator('[data-action="perm-help"][data-perm="sound"]').click();
+  assert.equal(await page.locator('.modal .steps-list li').count(), 2);
 });
 
 await test('Todas as telas abrem sem erro', async page => {
