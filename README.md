@@ -362,3 +362,20 @@ Correções pedidas pelos prints de 18/12:
 - **Envios de fotos**: mandar de novo o mesmo lote soma na mesma linha ("enviado 2x").
 - **WhatsApp**: nova opção "Legenda em mensagem separada" (Configurações › Toque e fotos). Ela manda primeiro a legenda e depois as fotos. O app não escolhe em qual foto o WhatsApp põe a legenda; essa opção é o jeito de garantir a ordem.
 - **Atalhos do ícone** com desenho próprio (câmera, check, +) e aviso "App instalado" para abrir pelo ícone. A instrução de instalar não aparece mais por cima do botão.
+
+## v0.48
+
+Correções pedidas pelos prints de 18/12 (segunda rodada):
+
+- **Plantão › Editar › Pico**: grade só com horas cheias (começando às 06h). Tocar em 12 mostra "12 - 13", o mesmo formato do relatório de tempos. Tem "Sem pico" para limpar.
+- **Agora**: o app não diz mais "encerrados". Depois do último pico, mostra "Último pico · 12 - 13 · Cozinha". O plantão só termina quando você abre outro.
+- **Mais**: Relatórios foi para Turno. "Relatar problema ou ideia" fica só em Mais › App.
+- **Configurações**: Aparência, Toque e fotos, Notificações e lembretes e Permissões abrem e fecham (começam fechadas). Atualizações numa linha com selo. Permissões saíram de Dados e backup e ganharam Downloads automáticos e Som (o Chrome não deixa o site ler essas duas, então o app ensina onde conferir). "Sobre o app" com ícone de informação.
+- **Aplicativo**: no Chrome, com o app já instalado, aparece "Já instalado neste celular" no lugar do botão Instalar.
+- **Dados e backup**: botões dizem para onde vai a cópia: **Mandar para Drive ou WhatsApp** (fora do celular) ou **Salvar no celular** (pasta Downloads). O selo mostra "Cópia só no celular" quando a cópia não saiu do aparelho.
+- **Relatar problema**: abre a lista de relatos do app no GitHub com o texto pronto; você toca em Create. A lista é pública.
+- **Ordenar**: uma lista por vez, com a chave "Itens de …" ou "Categorias", em linhas mais baixas.
+- **Lançar**: mesmo menu "Mostrando · Trocar" das Rotas e produtos com metade da altura.
+- **Tarefas**: o botão "+ Horário" abre o relógio e o horário entra ao tocar em Definir.
+- **Envios de fotos**: a caixa fica sempre em Mais › Fotos, mesmo antes do primeiro envio.
+- **WhatsApp**: a opção "Legenda em mensagem separada" saiu. A legenda volta a ir junto com o primeiro lote de fotos.
