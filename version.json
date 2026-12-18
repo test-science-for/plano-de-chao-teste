@@ -1,9 +1,14 @@
 {
   "app": "Plano de Chão",
-  "version": "0.45.0-beta",
-  "build": "pwa-v45-android",
+  "version": "0.46.0-beta",
+  "build": "pwa-v46-android",
   "language": "pt-BR",
   "notes": [
-    "Ordenar como no Spotify: segure o ≡ e arraste o item para o lugar"
+    "Hora em cada check de rota e de tarefa",
+    "Tarefas com horários: uma linha por rodada e aviso de atraso no Agora",
+    "Atalhos no ícone (Foto, Rotas, Lançar) e receber fotos da galeria",
+    "Envios de fotos com Reenviar e Baixar",
+    "Selo de dados protegidos e backup em 1 toque",
+    "Correções: pico depois da meia-noite, Desfazer e itens sem categoria"
   ]
 }

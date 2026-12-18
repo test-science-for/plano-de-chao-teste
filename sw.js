@@ -1,7 +1,12 @@
-const CACHE='plano-de-chao-v45';
-const SHELL=['./','./index.html','./styles.css?v=45','./seed-data.js?v=45','./app.js?v=45','./manifest.webmanifest','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
+const CACHE='plano-de-chao-v46';
+const SHELL=['./','./index.html','./styles.css?v=46','./seed-data.js?v=46','./app.js?v=46','./manifest.webmanifest','./sobre.html','./sobre.css?v=46','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+// Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.
+self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='POST'||u.origin!==location.origin||!u.pathname.endsWith('/share-target'))return;
+e.respondWith((async()=>{let n=0;try{const f=await r.formData(),files=f.getAll('photos').filter(x=>x&&x.size),c=await caches.open('plano-share'),ts=Date.now();
+for(const x of files){await c.put('./shared/'+ts+'-'+n,new Response(x,{headers:{'content-type':x.type||'image/jpeg','x-name':encodeURIComponent(x.name||'foto.jpg')}}));n++}}catch(err){}
+return Response.redirect(new URL('./?share='+n,self.location).href,303)})())});
 // Rede primeiro (até 3 s) para a versão nova aparecer logo; sem internet, usa o cache.
 self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('/version.json'))return;
 const nav=r.mode==='navigate',cached=()=>caches.match(r,{ignoreSearch:nav}).then(hit=>hit||(nav?caches.match('./index.html'):Response.error()));
