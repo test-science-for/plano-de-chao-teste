@@ -1,11 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.53.0-beta",
-  "build": "pwa-v53-android",
+  "version": "0.54.0-beta",
+  "build": "pwa-v54-android",
   "language": "pt-BR",
   "notes": [
-    "Dupla checagem: Desfazer aparece ao marcar ou desmarcar um item",
-    "Dupla checagem: campo Buscar item filtra a lista enquanto você digita",
-    "Dupla checagem: botão Marcar todos (ou Desmarcar todos) para os itens que aparecem"
+    "Ajustes finos: listas com o mesmo tamanho de texto e linhas alinhadas",
+    "Fotos com o mesmo menu de categorias das outras telas",
+    "Backup com os dois avisos lado a lado; botões maiores para o dedo"
   ]
 }

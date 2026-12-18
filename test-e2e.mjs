@@ -710,7 +710,7 @@ await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
   assert.equal(await done(), 0, 'desfazer volta o item');
   await page.locator('#check-q').fill('QUEIJO');
   assert.equal(await page.locator('#check-box .compact-row').count(), 2, 'busca sem diferenciar maiúscula');
-  assert.match(await page.locator('#check-stat').textContent(), /^2 de 4 itens/);
+  assert.match(await page.locator('#check-stat').textContent(), /^2\s+de\s+4\s+itens/);
   assert.equal(await page.locator('#check-q').inputValue(), 'QUEIJO', 'o campo não perde o texto');
   await page.locator('#check-all').click();
   assert.equal(await done(), 2, 'marca só os que aparecem');
