@@ -167,7 +167,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.55
 
 - Dupla checagem: Limpar (datas e ✓ da lista, com Desfazer) ao lado de Marcar todos; o cartão Nova checagem saiu.
-- Faixa amarela de 6 px só na lateral esquerda dos cartões e listas (também no Sobre, no lugar da faixa de cima).
+- Faixa na cor do app (muda com Cor do app e tema) por trás da lateral esquerda dos cartões e listas, sumindo nos cantos (também no Sobre, no lugar da faixa de cima).
 
 ## v0.54
 

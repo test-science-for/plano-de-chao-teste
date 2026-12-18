@@ -13,7 +13,7 @@ h1{margin:4px 0 14px;font-family:Letreiro,Inter,sans-serif;font-size:clamp(2.4re
 .cta:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 h2{margin:0 0 10px;font-size:1.1rem}
 .ticket{padding:20px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);}
-.ticket{border-left:6px solid var(--yellow)}
+.ticket{box-shadow:-10px 0 0 -4px var(--green)}
 .lines{margin:0;padding:0;list-style:none}
 .lines li{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .lines li:first-child{border-top:0}
