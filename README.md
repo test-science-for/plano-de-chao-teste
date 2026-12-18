@@ -164,6 +164,14 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.53
+
+Dupla checagem (pedido de 18/12):
+
+- **Desfazer**: ao marcar ou desmarcar um item aparece "Marcado: nome" com o botão Desfazer por 6 segundos.
+- **Buscar item**: campo acima da lista, filtra enquanto digita, sem diferenciar maiúscula nem acento. Mostra "2 de 4 itens". Trocar de lista limpa a busca.
+- **Marcar todos**: marca só os itens que aparecem (com a busca, só os achados). Com todos marcados o botão vira "Desmarcar todos". Também tem Desfazer.
+
 ## v0.27
 
 - **Lembrete do relatório** de hora em hora em Configurações › Lembretes, no minuto escolhido (:00, :05…). Tocar na notificação abre Relatórios.

@@ -699,6 +699,33 @@ await test('Dupla checagem: menu de listas igual ao de Rotas', async page => {
   assert.match(await page.locator('.ref-box summary').textContent(), /vence em até \d+ dias/);
 });
 
+await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
+  await page.evaluate(() => { const c = state.checkCats[0]; state.checks[c] = ['Leite integral', 'Queijo prato', 'Pão de queijo', 'Água'].map((n, k) => ({ id: 'q' + k, name: n, date: '', done: false })); checkFilter = c; save(); });
+  await more(page, 'dupla');
+  const done = async () => (await data(page)).checks[(await data(page)).checkCats[0]].filter(x => x.done).length;
+  await page.locator('[data-action="toggle-check"][data-id="q0"]').check();
+  assert.equal(await done(), 1);
+  assert.match(await page.locator('#toast').textContent(), /Marcado: Leite integral/);
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal(await done(), 0, 'desfazer volta o item');
+  await page.locator('#check-q').fill('QUEIJO');
+  assert.equal(await page.locator('#check-box .compact-row').count(), 2, 'busca sem diferenciar maiúscula');
+  assert.match(await page.locator('#check-stat').textContent(), /^2 de 4 itens/);
+  assert.equal(await page.locator('#check-q').inputValue(), 'QUEIJO', 'o campo não perde o texto');
+  await page.locator('#check-all').click();
+  assert.equal(await done(), 2, 'marca só os que aparecem');
+  assert.equal((await page.locator('#check-all').textContent()).trim(), 'Desmarcar todos');
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal(await done(), 0);
+  await page.locator('#check-q').fill('xyz');
+  assert.match(await page.locator('#check-box').textContent(), /Nada encontrado/);
+  assert.equal(await page.locator('#check-all').count(), 0, 'sem itens, sem botão');
+  await page.locator('#check-q').fill('');
+  assert.equal(await page.locator('#check-box .compact-row').count(), 4);
+  await page.locator('#check-q').fill('água');
+  assert.equal(await page.locator('#check-box .compact-row').count(), 1, 'acento não atrapalha');
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

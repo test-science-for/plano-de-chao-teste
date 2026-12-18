@@ -636,3 +636,6 @@ a.quick{color:var(--text);text-decoration:none}
 .filter-grid .chip:not(.is-active),.summary-head b,.rb-include,.report-grid label,.ref-grid label,.cat-pick>summary small,.now-tile small,.progline small{font-weight:600}
 .crew-save .button{flex:none;white-space:nowrap}
 .crew-save small{min-width:0}
+.check-q{margin:0 0 8px}
+.stat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.stat-row .list-stat{margin:0}
