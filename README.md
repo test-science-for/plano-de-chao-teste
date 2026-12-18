@@ -391,3 +391,22 @@ Correções pedidas pelos prints de 18/12 (segunda rodada):
 - **Tarefas**: o botão "+ Horário" abre o relógio e o horário entra ao tocar em Definir.
 - **Envios de fotos**: a caixa fica sempre em Mais › Fotos, mesmo antes do primeiro envio.
 - **WhatsApp**: a opção "Legenda em mensagem separada" saiu. A legenda volta a ir junto com o primeiro lote de fotos.
+
+## v0.50
+
+- **Permissões**: Câmera, Notificações, Download e Som no mesmo molde (nome em cima, estado embaixo). Só Câmera e Notificações têm selo, porque só delas o app lê o estado; Download e Som dizem "Ver no Chrome".
+- **Dupla checagem**: menu "Mostrando · Trocar" igual ao de Rotas e Tarefas. O destaque diz "Destaca o que vence em até 30 dias".
+- **Relatórios**: o mês não fica mais em 1 a 13. Com os campos vazios, vai do dia 1 até o dia do plantão; os campos "Do dia" e "Até o dia" ficam no mesmo grid dos tempos. Campos de tempo abrem o teclado numérico.
+- **Aparência** mais compacta (opções numa linha, cores só com a bolinha).
+- **Notificações e lembretes**: a chave nunca cobre o texto; "Avisar no minuto" fica logo abaixo da sua chave. Testar vibração e Testar aviso ficam à direita.
+- **Backup pelo Compartilhar**: no WhatsApp, segure o arquivo do backup › Compartilhar › Plano de Chão. O app mostra de quando é o backup e só junta depois de tocar em Restaurar. Não apaga nada.
+- **Sobre o app**: página nova no estilo landing page, com um só botão "Abrir o app".
+
+## v0.51
+
+- **Menos negrito**: títulos, botões, números e a categoria escolhida continuam fortes; nomes de itens, rótulos e opções não escolhidas ficam mais leves, para o olho achar primeiro o que importa.
+- **Pico**: saiu o texto "Toque de novo na hora marcada para apagar".
+- **Relatório do mês**: vai até o dia anterior ao plantão (24 h fechadas). As caixas já vêm com 1 e esse dia.
+- **Informações**: novo nome de Indicadores comerciais; "Salvar G.P. e G.A." numa linha só.
+- **Plantão**: saiu o atalho do Check-list no Agora (o Check-list está só em teste e continua em Mais).
+- **Tarefas**: ao compartilhar, a mensagem leva o nome da última tarefa marcada (e a rodada, quando tem mais de uma).

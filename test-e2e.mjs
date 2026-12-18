@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  if (path.endsWith('/')) path += 'index.html';
+  if (/[/\\]$/.test(path)) path += 'index.html'; // no Windows, normalize troca / por \
   try {
     const body = await readFile(join(root, path));
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }).end(body);
@@ -64,9 +64,17 @@ async function test(name, fn) {
 
 console.log('Testes de uso (360 x 780):');
 
+await test('Tarefas: a mensagem do Compartilhar é a da última tarefa marcada', async page => {
+  await nav(page, 'tarefas');
+  const first = page.locator('[data-action="toggle-task"]').first();
+  const name = (await first.getAttribute('aria-label')).replace(/ \d\d:\d\d$/, '');
+  await first.check();
+  assert.ok((await page.evaluate(() => savedMsg('Tarefas'))).startsWith(name));
+});
+
 await test('Abrir o plantão mostra a data, o Agora e o Resumo', async page => {
   await page.locator('.hero h2').waitFor();
-  assert.equal(await page.locator('.now-tile').count(), 4);
+  assert.equal(await page.locator('.now-tile').count(), 3, 'sem atalho do Check-list (em teste)');
   assert.ok(await page.locator('text=Resumo da operação').isVisible());
 });
 
@@ -605,6 +613,90 @@ await test('Permissões: passos curtos e Som sem falar de vibração', async pag
   assert.doesNotMatch(await page.locator('details[data-edit="cfg-pm"]').textContent(), /vibra/i);
   await page.locator('[data-action="perm-help"][data-perm="sound"]').click();
   assert.equal(await page.locator('.modal .steps-list li').count(), 2);
+});
+
+// v50 ------------------------------------------------------------------
+const putShared = (page, name, type, text) => page.evaluate(async ([name, type, text]) => {
+  const c = await caches.open('plano-share');
+  await c.put('./shared/9-0', new Response(new Blob([text], { type }), { headers: { 'content-type': type, 'x-name': encodeURIComponent(name) } }));
+}, [name, type, text]);
+
+await test('Backup aberto pelo Compartilhar (WhatsApp): pergunta, restaura e limpa', async page => {
+  await page.evaluate(() => { state.routes.push({ id: 'zap', name: 'Item do WhatsApp', categories: ['Rota cozinha'], checkedBy: [] }); save(); });
+  const bk = await page.evaluate(() => JSON.stringify({ format: 'plano-de-chao-backup', createdAt: new Date().toISOString(), data: state }));
+  const { page: p2, ctx } = await fresh();
+  await putShared(p2, 'plano-de-chao-backup-2026-12-18.txt', 'text/plain', bk);
+  await p2.goto(url + '?share=1');
+  await p2.locator('[data-action="shared-backup-ok"]').waitFor();
+  assert.match(await p2.locator('.modal').textContent(), /Backup recebido[\s\S]*Não apaga nada/);
+  assert.ok(!(await data(p2)).routes.some(r => r.id === 'zap'), 'não restaura antes do toque');
+  await p2.locator('[data-action="shared-backup-ok"]').click();
+  await p2.waitForFunction(() => /restaurado/.test(document.querySelector('#toast').textContent));
+  assert.ok((await data(p2)).routes.some(r => r.id === 'zap'));
+  assert.equal(await p2.evaluate(async () => (await (await caches.open('plano-share')).keys()).length), 0, 'cache limpo');
+  await ctx.close();
+});
+
+await test('Backup pelo Compartilhar: Agora não deixa tudo como está; arquivo errado avisa', async page => {
+  const before = JSON.stringify((await data(page)).routes);
+  await putShared(page, 'backup.json', 'application/json', JSON.stringify({ format: 'plano-de-chao-backup', createdAt: new Date().toISOString(), data: { routes: [{ id: 'nao', name: 'Não entra', categories: ['X'], checkedBy: [] }] } }));
+  await page.goto(url + '?share=1');
+  await page.locator('[data-action="shared-backup-skip"]').click();
+  assert.equal(JSON.stringify((await data(page)).routes), before);
+  assert.equal(await page.evaluate(async () => (await (await caches.open('plano-share')).keys()).length), 0);
+  await putShared(page, 'lista.txt', 'text/plain', 'só um texto');
+  await page.goto(url + '?share=1');
+  await page.waitForFunction(() => /não é um backup/.test(document.querySelector('#toast').textContent));
+  assert.equal(await page.locator('.modal').count(), 0);
+});
+
+await test('Relatório do mês: período automático até o dia anterior ao plantão (24 h fechadas); o 1 a 13 antigo sai', async page => {
+  await page.evaluate(() => { localStorage.setItem('plano-de-chao:data:v6', JSON.stringify({ ...JSON.parse(localStorage.getItem('plano-de-chao:data:v6')), reportMonth: { start: '1', end: '13' }, settings: { ...state.settings, monthAutoV50: undefined } })); });
+  await page.reload();
+  await more(page, 'relatorios');
+  const day = await page.evaluate(d => { const y = new Date(d + 'T12:00:00'); y.setDate(y.getDate() - 1); return String(y.getDate()); }, (await data(page)).shifts.at(-1).date);
+  assert.deepEqual(await page.evaluate(() => state.reportMonth), { start: '', end: '' }, 'padrão antigo virou automático');
+  await page.locator('details.rb-month summary').click();
+  assert.equal(await page.locator('[data-month="end"]').inputValue(), day, 'caixa já vem preenchida');assert.equal(await page.locator('[data-month="start"]').inputValue(), '1');
+  await page.locator('details.rb-month [data-report-section]').check();
+  await page.locator('details.rb-month [data-report-key="MFY"]').fill('49');
+  assert.match(await page.locator('#report-preview').textContent(), new RegExp('do mês 1 a ' + day + '\\*'));
+  await page.locator('[data-month="end"]').fill('10');
+  assert.match(await page.locator('#report-preview').textContent(), /do mês 1 a 10\*/);
+});
+
+await test('Permissões: quatro linhas iguais, Download, selo só quando o app sabe', async page => {
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-pm"] summary').click();
+  const box = page.locator('details[data-edit="cfg-pm"]');
+  assert.equal(await box.locator('.perm-row').count(), 4);
+  assert.equal(await box.locator('.perm-row .pill').count(), 2, 'selo só em Câmera e Notificações');
+  assert.doesNotMatch(await box.textContent(), /No Chrome|Downloads automáticos/);
+  assert.equal((await box.locator('.perm-row[data-perm="downloads"] b').textContent()).trim(), 'Download');
+  const rows = await box.locator('.perm-row').evaluateAll(l => l.map(r => { const a = r.getBoundingClientRect(), c = r.closest('details').getBoundingClientRect(); return { h: Math.round(a.height), fora: a.right > c.right + 0.5 }; }));
+  assert.ok(rows.every(r => !r.fora), 'nada sai do cartão');
+  assert.ok(Math.max(...rows.map(r => r.h)) - Math.min(...rows.map(r => r.h)) <= 4, 'mesma altura: ' + rows.map(r => r.h));
+});
+
+await test('Configurações: chave nunca cobre o texto, minuto junto da chave, testes à direita', async page => {
+  await page.evaluate(() => { Object.assign(state.settings, { remindHourly: true, remindReport: true }); save(); });
+  await more(page, 'config');
+  await page.evaluate(() => document.documentElement.style.setProperty('font-size', '130%'));
+  await page.evaluate(() => document.querySelectorAll('details.set-box').forEach(d => d.open = true));
+  const bad = await page.evaluate(() => [...document.querySelectorAll('.setting')].filter(r => { const s = r.querySelector('.switch'), t = r.firstElementChild; return s && t.getBoundingClientRect().right > s.getBoundingClientRect().left; }).map(r => r.innerText.slice(0, 20)));
+  assert.deepEqual(bad, []);
+  assert.equal(await page.locator('.setting + .remind-min').count(), 2, 'minuto logo abaixo da sua chave');
+  const right = await page.evaluate(() => ['test-haptics', 'test-notify'].map(a => { const b = document.querySelector('[data-action="' + a + '"]').getBoundingClientRect(), box = document.querySelector('[data-action="' + a + '"]').closest('details').getBoundingClientRect(); return box.right - b.right < 40; }));
+  assert.deepEqual(right, [true, true]);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem lateral');
+});
+
+await test('Dupla checagem: menu de listas igual ao de Rotas', async page => {
+  await more(page, 'dupla');
+  await page.locator('.cat-pick summary').click();
+  await page.locator('.cat-pick [data-action="check-filter"][data-filter="Câmara de congelados"]').click();
+  assert.match(await page.locator('.cat-pick summary').textContent(), /Câmara de congelados/);
+  assert.match(await page.locator('.ref-box summary').textContent(), /vence em até \d+ dias/);
 });
 
 await test('Todas as telas abrem sem erro', async page => {
