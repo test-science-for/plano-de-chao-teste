@@ -652,7 +652,6 @@ a.quick{color:var(--text);text-decoration:none}
 .badge .link-btn{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
 .modal-close svg{width:22px;height:22px}
 .pill{font-style:normal}
-:is(.card,.item-box){position:relative}
-:is(.card,.item-box):not(.hero)::before{content:"";position:absolute;left:-8px;top:14px;bottom:14px;width:6px;border-radius:3px 0 0 3px;background:repeating-linear-gradient(var(--yellow) 0 10px,#0000 0 16px)}
+:is(.card,.item-box):not(.hero){box-shadow:-6px 0 0 var(--yellow),var(--shadow)}
 .stat-row{flex-wrap:wrap;justify-content:flex-end}
 .stat-row .list-stat{flex:1 1 100%}

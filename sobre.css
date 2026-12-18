@@ -12,8 +12,8 @@ h1{margin:4px 0 14px;font-family:Letreiro,Inter,sans-serif;font-size:clamp(2.4re
 .cta{display:inline-block;padding:14px 22px;border-radius:14px;background:var(--green);color:#fff;font-weight:800;text-decoration:none;min-height:48px}
 .cta:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 h2{margin:0 0 10px;font-size:1.1rem}
-.ticket{padding:20px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);position:relative}
-.ticket::before{content:"";position:absolute;left:-8px;top:14px;bottom:14px;width:6px;border-radius:3px 0 0 3px;background:repeating-linear-gradient(var(--yellow) 0 10px,#0000 0 16px)}
+.ticket{padding:20px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);}
+.ticket{box-shadow:-6px 0 0 var(--yellow)}
 .lines{margin:0;padding:0;list-style:none}
 .lines li{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .lines li:first-child{border-top:0}
