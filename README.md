@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.55
+
+- Dupla checagem: Limpar (datas e ✓ da lista, com Desfazer) ao lado de Marcar todos; o cartão Nova checagem saiu.
+- Faixa amarela listrada na vertical, por trás da lateral esquerda dos cartões e listas (também no Sobre, no lugar da faixa de cima).
+
 ## v0.54
 
 - Dupla checagem: cartão Nova checagem com Limpar datas (apaga datas e ✓ da lista, mantém os itens, com Desfazer). As datas continuam salvas entre os dias.
