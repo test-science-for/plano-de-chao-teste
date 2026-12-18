@@ -4,8 +4,8 @@
   "build": "pwa-v54-android",
   "language": "pt-BR",
   "notes": [
-    "Ajustes finos: listas com o mesmo tamanho de texto e linhas alinhadas",
-    "Fotos com o mesmo menu de categorias das outras telas",
-    "Backup com os dois avisos lado a lado; botões maiores para o dedo"
+    "Dupla checagem: botão Limpar datas para começar uma nova checagem (com Desfazer)",
+    "Plantão: a linha do próximo pico fica destacada",
+    "Ajustes finos: listas alinhadas, Fotos com o menu padrão e botões maiores para o dedo"
   ]
 }

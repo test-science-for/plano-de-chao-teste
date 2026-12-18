@@ -166,6 +166,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.54
 
+- Dupla checagem: cartão Nova checagem com Limpar datas (apaga datas e ✓ da lista, mantém os itens, com Desfazer). As datas continuam salvas entre os dias.
+- Plantão: linha do próximo pico destacada (barra verde e hora maior).
 - Ajustes finos visuais: texto das listas no mesmo tamanho, linhas em destaque alinhadas, Dupla checagem com caixinha de 44 px.
 - Resumo da operação com rótulos curtos (Pico, GCs, Prod., Pess.).
 - Tarefas sem repetir o nome da lista embaixo de cada tarefa.
