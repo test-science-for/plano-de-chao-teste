@@ -42,7 +42,7 @@
       "url": "./?go=foto",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/atalho-foto.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -53,7 +53,7 @@
       "url": "./?go=rotas",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/atalho-rotas.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -64,7 +64,7 @@
       "url": "./?go=lancamentos",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/atalho-lancar.png",
           "sizes": "192x192",
           "type": "image/png"
         }

@@ -1,14 +1,18 @@
 {
   "app": "Plano de Chão",
-  "version": "0.46.0-beta",
-  "build": "pwa-v46-android",
+  "version": "0.47.0-beta",
+  "build": "pwa-v47-android",
   "language": "pt-BR",
   "notes": [
-    "Hora em cada check de rota e de tarefa",
-    "Tarefas com horários: uma linha por rodada e aviso de atraso no Agora",
-    "Atalhos no ícone (Foto, Rotas, Lançar) e receber fotos da galeria",
-    "Envios de fotos com Reenviar e Baixar",
-    "Selo de dados protegidos e backup em 1 toque",
-    "Correções: pico depois da meia-noite, Desfazer e itens sem categoria"
+    "Plantão: os quadradinhos do Agora agora ficam embaixo, perto do dedo",
+    "Mais e Configurações organizados por assunto",
+    "Dados e backup: selos claros, permissões e opção de apagar dados",
+    "Lista completa: painel embaixo com Foto, Compartilhar e Salvar rodada",
+    "Limpar virou Salvar rodada",
+    "Horários escolhidos no relógio, em Tarefas e no pico do Plantão",
+    "Envios de fotos repetidos somam (enviado 2x) em vez de duplicar",
+    "Opção de mandar a legenda antes das fotos no WhatsApp",
+    "Lembrete do pico 15 minutos antes e minuto da rota da hora",
+    "Atalhos do ícone com desenho próprio e aviso depois de instalar"
   ]
 }

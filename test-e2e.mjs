@@ -143,6 +143,7 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
   const of = c => d0.tasks.filter(t => !t.archived && (t.categories || []).includes(c)).map(t => t.id);
   const cat = d0.taskCats.find(c => of(c).length >= 2);
   assert.ok(cat, 'precisa de uma categoria com 2 tarefas');
+  await page.locator('details.cat-pick summary').click();
   await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).click();
   const ids = of(cat);
   await page.locator('.progline [data-action="order-toggle"]').click();
@@ -297,17 +298,23 @@ await test('Vibração: marcar e + vibram, e o botão em Configurações desliga
   assert.deepEqual((await v()).at(-1), [200, 100, 200], 'testar vibra mesmo desligado');
 });
 
-await test('Lista completa: aparece "Tudo feito" com Foto e Compartilhar, e o Ordenar fica na barra', async page => {
+await test('Lista completa: painel embaixo com Foto, Compartilhar e Salvar, que grava a rodada', async page => {
   await nav(page, 'rotas');
   assert.equal(await page.locator('.progline [data-action="order-toggle"]').count(), 1);
-  assert.equal(await page.locator('.done-card').count(), 0);
+  assert.equal(await page.locator('.done-sheet').count(), 0);
   const ids = await page.locator('[data-action="toggle-route"]').evaluateAll(l => l.map(e => e.dataset.id));
   for (const id of ids) await page.locator(`[data-action="toggle-route"][data-id="${id}"]`).click();
-  await page.locator('.done-card').waitFor();
-  assert.match(await page.locator('.done-card b').textContent(), /Tudo feito/);
-  assert.equal(await page.locator('.done-card [data-action="share-photos"][data-context="Rotas"]').count(), 1);
+  await page.locator('.done-sheet').waitFor();
+  const box = await page.locator('.done-sheet').boundingBox();
+  assert.ok(box.y > 400, 'painel fica embaixo, perto do dedo');
+  assert.equal(await page.locator('.done-sheet [data-action="share-photos"][data-context="Rotas"]').count(), 1);
   await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
-  assert.equal(await page.locator('.done-card').count(), 0, 'some ao desmarcar');
+  assert.equal(await page.locator('.done-sheet').count(), 0, 'some ao desmarcar');
+  await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
+  await page.locator('.done-sheet [data-action="save-round"]').click();
+  assert.equal(await page.locator('.round-card').count(), 1, 'rodada salva');
+  assert.equal(await page.locator('.check[data-action="toggle-route"]:checked').count(), 0, 'checks zerados');
+  assert.equal(await page.locator('.done-sheet').count(), 0);
 });
 
 await test('Ordenar arrastando: levar o 1º item da rota para 3º e voltar com o teclado', async page => {
@@ -373,8 +380,10 @@ await test('Erro do app entra no Relatar problema', async page => {
 
 await test('Dados e backup mostra se os dados estão protegidos', async page => {
   await more(page, 'backup');
-  await page.waitForFunction(() => document.querySelector('#persist-state')?.textContent.trim().length > 0);
-  assert.ok(await page.locator('#persist-state').evaluate(e => e.classList.contains('is-ok') || e.classList.contains('is-warn')));
+  await page.waitForFunction(() => /is-(ok|warn)/.test(document.querySelector('#persist-badge')?.className || ''));
+  assert.match(await page.locator('#persist-title').textContent(), /protegidos/i);
+  await page.waitForFunction(() => document.querySelector('[data-perm-state]')?.textContent !== '…');
+  assert.equal(await page.locator('.perm-row').count(), 2, 'Câmera e Notificações');
 });
 
 await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', async page => {
@@ -419,6 +428,66 @@ await test('Envios de fotos ficam no histórico e dá para reenviar', async page
   await page.locator('details.share-log summary').click();
   await page.locator('[data-action="share-again"]').first().click();
   await page.waitForFunction(() => window.__sent >= 2);
+});
+
+await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
+  await nav(page, 'tarefas');
+  const id = await page.locator('[data-action="task-notes"]').first().getAttribute('data-id');
+  await page.locator('[data-action="task-notes"]').first().click();
+  await page.locator('[data-time-new]').fill('10:00');
+  await page.locator('[data-action="time-add"]').click();
+  await page.locator('[data-time-new]').fill('15:30');
+  await page.locator('[data-action="time-add"]').click();
+  assert.equal(await page.locator('.time-chip').count(), 2);
+  await page.locator('.time-chip[data-t="10:00"]').click();
+  await page.locator('[data-action="save-notes"]').click();
+  assert.deepEqual((await data(page)).tasks.find(t => t.id === id).times, ['15:30']);
+});
+
+await test('Pico escolhido pela hora vira a faixa do Resumo', async page => {
+  await page.locator('[data-action="edit-shift"]').click();
+  await page.locator('input[name="peak-Cozinha"]').fill('12:00');
+  await page.locator('[data-action="save-shift"]').click();
+  assert.equal((await data(page)).shifts[0].areas.Cozinha.peak, '12 - 13');
+});
+
+await test('Reenviar o mesmo lote soma no histórico em vez de duplicar', async page => {
+  await addPhotos(page, 2);
+  await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async () => {}; });
+  await page.locator('[data-action="fotos-share"]').click();
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).shareLog || []).length === 1, KEY);
+  await page.locator('details.share-log summary').click();
+  await page.locator('[data-action="share-again"]').first().click();
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).shareLog || [])[0]?.times === 2, KEY);
+  assert.equal((await data(page)).shareLog.length, 1);
+  assert.match(await page.locator('.share-log .log-row small').first().textContent(), /enviado 2x/);
+});
+
+await test('Apagar dados pede APAGAR e deixa o app como novo', async page => {
+  await more(page, 'backup');
+  await page.locator('[data-action="wipe-ask"]').click();
+  await page.locator('[data-action="wipe-do"]').click();
+  assert.match(await lastToast(page), /APAGAR/);
+  assert.ok(await data(page), 'nada apagado sem confirmar');
+  await page.locator('[data-wipe-input]').fill('apagar');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-action="wipe-do"]').click()]);
+  await page.locator('.modal [data-action="close"]').click();
+  assert.equal((await data(page)).shifts.length, 0);
+});
+
+await test('Legenda em mensagem separada: primeiro a legenda, depois as fotos', async page => {
+  await page.evaluate(() => { state.settings.capFirst = true; save(); });
+  await nav(page, 'rotas');
+  await page.locator('input.photo-capture').setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length === 1, KEY);
+  await page.evaluate(() => { navigator.canShare = () => true; window.__shares = []; navigator.share = async d => { window.__shares.push(d); }; });
+  await page.locator('.photo-bar [data-action="share-photos"]').click();
+  await page.locator('[data-action="share-caption"]').click();
+  await page.locator('[data-action="share-lot"]').first().click();
+  const sh = await page.evaluate(() => window.__shares.map(d => ({ text: d.text || '', files: (d.files || []).length })));
+  assert.equal(sh.length, 2);
+  assert.ok(sh[0].text && !sh[0].files, 'legenda sozinha primeiro');
+  assert.ok(sh[1].files === 1 && !sh[1].text, 'fotos depois, sem legenda');
 });
 
 await test('Todas as telas abrem sem erro', async page => {

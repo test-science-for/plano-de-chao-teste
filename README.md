@@ -346,3 +346,19 @@ Itens marcados no plano "de PWA a app de verdade":
 - **Registro de erros**: erros do app ficam guardados no celular (os 20 últimos) e vão junto no Relatar problema.
 - **Correções**: pico que passa da meia-noite não aparece mais como encerrado; Desfazer não apaga o que você mudou depois; itens de uma categoria excluída voltam em "Sem categoria".
 - **Página de apresentação**: sobre.html, aberta por Configurações › Sobre o app.
+
+## v0.47
+
+Correções pedidas pelos prints de 18/12:
+
+- **Plantão**: os quadradinhos do Agora (Rota hora, Check-list, Tarefas, Lotes) ficam embaixo do Resumo, perto do polegar.
+- **Mais**: três grupos (Turno, Registros, App), em linhas mais baixas, e tudo cabe sem rolar.
+- **Configurações**: um cartão por assunto: Atualizações (status numa linha só), Aparência, Toque e fotos (o Testar vibração fica logo abaixo da Vibração), Notificações e lembretes, Aplicativo, Ajuda e sobre.
+- **Notificações e lembretes**: o aviso do pico agora vem 15 minutos antes. O grupo "De hora em hora" tem Rota da hora e Relatório da hora, cada um com o seu minuto.
+- **Dados e backup**: selos no topo (Backup em dia ou atrasado, Dados protegidos ou não). Em seguida vêm "Guardar uma cópia" e "Trazer de volta", os números deste celular com o espaço usado, as Permissões (Câmera e Notificações: mostra o status e deixa ativar; para desativar, ensina o caminho no Chrome) e **Apagar dados deste celular**, que pede para escrever APAGAR e oferece o backup antes.
+- **Rotas**: "Limpar" virou **Salvar rodada**. Quando a lista fica completa, sobe um painel embaixo com Foto, Compartilhar e Salvar.
+- **Tarefas**: mesmo seletor de categoria de Rotas ("Mostrando … · Trocar"). Os horários são escolhidos no relógio do celular e aparecem como etiquetas que dá para tirar.
+- **Plantão › Editar**: o pico é escolhido pela hora de início (relógio), sem a lista enorme.
+- **Envios de fotos**: mandar de novo o mesmo lote soma na mesma linha ("enviado 2x").
+- **WhatsApp**: nova opção "Legenda em mensagem separada" (Configurações › Toque e fotos). Ela manda primeiro a legenda e depois as fotos. O app não escolhe em qual foto o WhatsApp põe a legenda; essa opção é o jeito de garantir a ordem.
+- **Atalhos do ícone** com desenho próprio (câmera, check, +) e aviso "App instalado" para abrir pelo ícone. A instrução de instalar não aparece mais por cima do botão.
