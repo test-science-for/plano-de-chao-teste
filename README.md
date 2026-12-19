@@ -168,6 +168,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - Dupla checagem: Limpar (datas e ✓ da lista, com Desfazer) ao lado de Marcar todos; o cartão Nova checagem saiu.
 - Faixa na cor do app (muda com Cor do app e tema) por trás da lateral esquerda dos cartões e listas, sumindo nos cantos (também no Sobre, no lugar da faixa de cima).
+- Estilo Papel (opcional): Configurações › Aparência › Estilo › Papel. Fundo de papel, contorno de tinta, limão só no botão principal e na aba ativa, cores cheias só para status (amarelo = atenção, coral = vencido). Claro, escuro e contraste aumentado. Fica em `papel.css`, ligado por `html[data-skin=papel]` (`settings.skin`); no Papel a Cor do app não aparece. O estilo Atual não muda.
 
 ## v0.54
 
