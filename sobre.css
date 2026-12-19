@@ -4,10 +4,6 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;--bg:#161614;--surface:#1F1F1C;--text:#ECEAE3;--muted:#A3A197;--line:#34332F;--green:#C8F560;--green-dark:#DDF99A;--edge:#4D4C46;--stripe:#5F5E58;--hard:1px 1px 0 #000,2px 2px 0 #000,3px 3px 0 #000}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161614;--surface:#1F1F1C;--text:#ECEAE3;--muted:#A3A197;--line:#34332F;--green:#C8F560;--green-dark:#DDF99A;--edge:#4D4C46;--stripe:#5F5E58;--hard:1px 1px 0 #000,2px 2px 0 #000,3px 3px 0 #000}}
-/* Estilo Clássico (verde antigo) */
-:root[data-skin=classico]{--bg:#f4f7f4;--surface:#fff;--text:#142018;--muted:#55655d;--line:#d6e2d8;--green:#087443;--green-dark:#07542f;--yellow:#ffc72c;--on-green:#fff}
-:root[data-skin=classico][data-theme=dark]{--bg:#0f1712;--surface:#16211a;--text:#e8f0ea;--muted:#a9b8ae;--line:#2a3a30;--green:#4cc488;--green-dark:#8fe0b5;--on-green:#06210f}
-@media (prefers-color-scheme:dark){:root[data-skin=classico]:not([data-theme=light]){--bg:#0f1712;--surface:#16211a;--text:#e8f0ea;--muted:#a9b8ae;--line:#2a3a30;--green:#4cc488;--green-dark:#8fe0b5;--on-green:#06210f}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.55}
 .sobre{max-width:680px;margin:auto;padding:28px 20px 48px}
@@ -36,11 +32,5 @@ h2{margin:0 0 10px;font-size:1.1rem}
 .lock::before{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A18' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/16px no-repeat}
 .cta:active{transform:translate(2px,2px);box-shadow:none}
 html{touch-action:manipulation}
-[data-skin=classico] .cta{background:var(--green);color:var(--on-green);border:0;box-shadow:none}
-[data-skin=classico] .cta:active{transform:none}
-[data-skin=classico] .ticket{border:1px solid var(--line);border-radius:18px;box-shadow:-10px 0 0 -4px var(--green)}
-[data-skin=classico] .data{border:1px solid var(--line)}
-[data-skin=classico] :is(.checks li,.lines b)::before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
-[data-skin=classico] .lock::before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/16px no-repeat}
 [data-kit=capsula] .cta{border-radius:999px;border-color:transparent;box-shadow:none}
 [data-kit=capsula] .cta:active{transform:scale(.97)}

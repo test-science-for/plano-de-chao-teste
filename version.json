@@ -1,15 +1,16 @@
 {
   "app": "Plano de Chão",
-  "version": "0.58.0-beta",
-  "build": "pwa-v58-android",
+  "version": "0.59.0-beta",
+  "build": "pwa-v59-android",
   "language": "pt-BR",
   "notes": [
-    "Três estilos em Aparência: Carimbo (padrão), Cápsula e Clássico",
-    "Carimbo: caixinha, chave, filtros e botões com contorno e sombra; o que está marcado afunda",
-    "Cápsula: o mesmo papel com peças redondas e o escolhido numa cápsula limão",
-    "Sombra das caixas contínua no canto, sem a forma de coração",
-    "Sobre o app segue o Estilo, o Tema e a Cor do app",
-    "Sem zoom de pinça ou de dois toques",
-    "Verde certo do Papel no tema Claro"
+    "Dois estilos em Aparência: Carimbo (padrão) e Cápsula; o Clássico saiu",
+    "Caixinha de marcar no lado direito, para a mão direita",
+    "Dupla checagem: digitou uma data válida, o item já fica marcado e vai para o próximo",
+    "Carimbo das fotos novo, maior e no meio de baixo da foto",
+    "Cantos mais suaves e mais cor (limão e verde) nas telas",
+    "Agora em limão no Plantão; categorias para marcar no mesmo molde em todas as telas",
+    "Aviso no Mais quando o backup está atrasado",
+    "Letras pequenas maiores e sem seleção de texto sem querer"
   ]
 }
