@@ -164,6 +164,17 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.58
+
+- Papel: a sombra dura passou a ser contínua (camadas de 1 px até 4 px), ligando a caixa à sombra em 45°. Antes, no canto de baixo à esquerda, a curva da caixa e a curva da sombra formavam um "coração". Vale para caixas (`--drop`), botões (`--hard`), logo do topo e o cartão do Sobre.
+- Aparência › Estilo agora tem três opções: **Carimbo** (padrão, `settings.skin` `'papel'`), **Cápsula** (`'capsula'`) e **Clássico** (`'classico'`). Carimbo e Cápsula usam a mesma pele Papel (`html[data-skin=papel]`: cores, fonte, cartões e sombra); o `applyTheme` põe `data-kit=carimbo|capsula` e o `papel.css` muda só as peças. Cada estilo é puro, sem misturar peças (pedido dele). Prévias em `feedback/identidade-papel/v58-tres-estilos-*.png`.
+  - Carimbo: caixinha quadrada com contorno e sombra, limão com ✓ de tinta quando marcada; chave retangular; filtros, seletores e botões com sombra de 2 px; o que está escolhido ou marcado afunda (sem sombra, deslocado 2 px; na caixinha com `translate`, para somar com a animação do toque). Campos com contorno de 2 px. Aviso de Desfazer em tinta com o botão limão.
+  - Cápsula: caixinha redonda, chave de cápsula, botões e filtros em cápsula, seletores num trilho com o escolhido em destaque, campos preenchidos, aba ativa com cápsula limão no ícone.
+  - A cor do contorno das peças é `--box` (tinta no claro, cinza claro no escuro, sempre 3:1 ou mais sobre o fundo).
+- Sobre o app segue o Estilo (Carimbo, Cápsula ou Clássico), o Tema (Automático, Claro ou Escuro) e a Cor do app do Clássico. `sobre.js` lê os ajustes salvos (`plano-de-chao:data:v6`) antes de desenhar a página. As cores de `TONS` em `sobre.js` precisam ficar iguais às de `TONES` no `app.js` (o teste confere).
+- Sem zoom: `maximum-scale=1, user-scalable=no` no app e no Sobre, e `touch-action:manipulation` para o toque duplo. Quem precisar de zoom ainda pode ligar "Forçar zoom" na acessibilidade do Android.
+- Correção: no Papel com tema Claro (ou Automático com o celular no claro), o verde e o cinza de texto vinham do Clássico (`#08703f`/`#55655d`). Agora são os do Papel (`#3F6E0E`/`#5E5C55`).
+
 ## v0.57
 
 - Papel: a faixa da lateral esquerda saiu. Cartões, listas, caixa de categoria, aviso da Dupla, selos do Backup, data do plantão, fila de picos e painel Tudo feito têm a mesma sombra dura embaixo e à direita, como o quadro limão do logo (`--drop: 4px 4px 0 var(--stripe)`: Tinta no claro, cinza no escuro, mais forte no contraste aumentado). Sobre igual. O Clássico continua como era.
