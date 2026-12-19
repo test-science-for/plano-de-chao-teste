@@ -164,6 +164,14 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.56
+
+- Identidade Papel completa: o estilo Papel é o padrão para todo mundo (quem já usava passa para ele também). O visual verde antigo continua em Configurações › Aparência › Estilo › **Clássico** (`settings.skin='classico'`; o valor antigo `atual` vira Papel).
+- Ícone novo (Papel, fundo claro, último quadro em limão com sombra dura) no app, nos atalhos, no ícone da aba e na tela de abertura (`background_color`/`theme_color` #FBFAF7). No Android o ícone da tela inicial troca quando o Chrome atualiza o app (pode levar até um dia; reinstalar troca na hora).
+- Ícone pequeno das notificações (`icons/badge-96.png`), só o desenho em branco, como o Android pede.
+- Página Sobre no Papel (claro e escuro).
+- Foco do teclado com contorno de 2,5 px em Tinta em todas as telas do Papel.
+
 ## v0.55
 
 - Dupla checagem: Limpar (datas e ✓ da lista, com Desfazer) ao lado de Marcar todos; o cartão Nova checagem saiu.

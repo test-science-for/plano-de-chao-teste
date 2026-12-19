@@ -28,6 +28,7 @@
 [data-skin=papel] :is(.chip,.seg-btn){border:1.5px solid var(--edge);background:var(--surface);color:var(--text)}
 [data-skin=papel] :is(.chip.is-active,.seg-btn.is-active,.tone-dot.is-active){background:var(--text);color:var(--bg);border-color:var(--text)}
 [data-skin=papel] :is(.input,.select,.textarea){border:1.5px solid var(--edge);background:var(--surface)}
+[data-skin=papel] :focus-visible{outline-color:var(--text)!important;outline-width:2.5px!important}
 [data-skin=papel] :is(.input,.select,.textarea,.button,.chip):focus-visible{outline:2.5px solid var(--text);outline-offset:2px}
 /* status: só aqui entra cor cheia, sempre com texto junto */
 [data-skin=papel] .compact-row.is-done{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
@@ -60,3 +61,4 @@
 [data-skin=papel] .quick-icon{background:var(--surface-2);color:var(--text);border:1.5px solid var(--edge)}
 [data-skin=papel] .nav-item.is-active span{background:none!important}
 [data-skin=papel][data-contrast=high] :is(.card,.item-box,.cat-pick,.button,.chip,.input,.select,.seg-btn,.quick){border-width:2px!important}
+[data-skin=papel] .tour-dots i.on{background:var(--bar)}

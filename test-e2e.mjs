@@ -745,31 +745,40 @@ await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa 
   assert.equal((await l())[0].date, br, 'desfazer traz as datas de volta');
 });
 
-await test('Estilo Papel: liga, troca as cores e volta ao atual', async page => {
+await test('Estilo Papel é o padrão; Clássico volta ao verde e Papel volta de novo', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const skin = () => page.evaluate(() => document.documentElement.dataset.skin);
+  assert.equal(await skin(), 'papel', 'app novo já abre no Papel');
+  assert.equal(await bg(), 'rgb(251, 250, 247)', 'fundo papel no claro');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] summary').click();
-  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const before = await bg();
-  assert.equal(await page.locator('.tone-row').count(), 1, 'Cor do app aparece no estilo atual');
-  await page.locator('[data-action="pick-skin"][data-v="papel"]').click();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
-  assert.equal(await bg(), 'rgb(251, 250, 247)', 'fundo papel no claro');
+  assert.equal(await page.locator('[data-action="pick-skin"][data-v="papel"]').getAttribute('aria-checked'), 'true');
   assert.equal(await page.locator('.tone-row').count(), 0, 'Cor do app some no Papel');
-  assert.equal((await data(page)).settings.skin, 'papel', 'fica salvo');
-  assert.equal(await page.locator('details[data-edit="cfg-ap"]').getAttribute('open'), '', 'a caixa continua aberta');
   await page.locator('[data-action="pick-theme"][data-v="dark"]').click();
   assert.equal(await bg(), 'rgb(22, 22, 20)', 'fundo carvão no escuro');
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#161614');
+  await page.locator('[data-action="pick-theme"][data-v="light"]').click();
+  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
+  assert.equal(await skin(), 'atual');
+  assert.equal((await data(page)).settings.skin, 'classico', 'fica salvo');
+  assert.notEqual(await bg(), 'rgb(251, 250, 247)', 'Clássico sai do papel');
+  assert.equal(await page.locator('.tone-row').count(), 1, 'Cor do app volta no Clássico');
+  assert.equal(await page.locator('details[data-edit="cfg-ap"]').getAttribute('open'), '', 'a caixa continua aberta');
   await page.reload();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel', 'continua depois de fechar o app');
+  assert.equal(await skin(), 'atual', 'Clássico continua depois de fechar o app');
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] summary').click();
-  await page.locator('[data-action="pick-theme"][data-v="light"]').click();
-  await page.locator('[data-action="pick-skin"][data-v="atual"]').click();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'atual');
-  assert.equal(await bg(), before, 'volta às cores de antes');
-  assert.equal(await page.locator('.tone-row').count(), 1);
+  await page.locator('[data-action="pick-skin"][data-v="papel"]').click();
+  assert.equal(await skin(), 'papel');
+  assert.equal(await bg(), 'rgb(251, 250, 247)');
+});
+
+await test('Quem escolheu Atual na v0.55 passa para o Papel', async page => {
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.settings.skin = 'atual'; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await page.reload();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
 });
 
 await test('Todas as telas abrem sem erro', async page => {
