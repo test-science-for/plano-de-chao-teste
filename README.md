@@ -164,6 +164,19 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.59
+
+- Aparência: dois estilos, Carimbo (padrão) e Cápsula. O Clássico saiu; quem usava passa para o Carimbo. Estilo e Tema ficam em cima e o resto em "Mais ajustes".
+- Cantos suaves (cartões de 22 px, fundo #F2F0E9) quando Cantos = Médios. Retos e Redondos continuam.
+- Caixinha de marcar no lado direito em Rotas, Check-list, Tarefas e lotes; o lápis da tarefa fica antes do nome.
+- Dupla checagem sem caixinha: data válida (dd/mm/aa) marca o item e pula para o próximo, com Desfazer.
+- Carimbo das fotos novo: cartão escuro no meio de baixo, área em branco e data/hora em limão.
+- Compartilhar: se o Android recusar a parte com legenda, manda só as fotos e copia a legenda.
+- Fotos: contagem e tamanho no filtro "Mostrando". Ordenar sem a frase de ajuda, com o acabamento das caixas.
+- Plantão: linha "Agora" em limão. Categorias para marcar no mesmo molde em todas as telas.
+- Mais cor (limão e verde) em títulos, números e ícones. Pontinho no Mais quando o backup está atrasado.
+- Letras de no mínimo 13 px; botão Ordenar e aviso de backup com 44 px; sem seleção de texto fora dos campos.
+
 ## v0.58
 
 - Papel: a sombra dura passou a ser contínua (camadas de 1 px até 4 px), ligando a caixa à sombra em 45°. Antes, no canto de baixo à esquerda, a curva da caixa e a curva da sombra formavam um "coração". Vale para caixas (`--drop`), botões (`--hard`), logo do topo e o cartão do Sobre.
