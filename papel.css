@@ -2,6 +2,7 @@
 :root[data-skin=papel]{color-scheme:light;--bg:#FBFAF7;--surface:#FFFFFF;--surface-2:#F1EFE8;--text:#1A1A18;--muted:#5E5C55;--line:#DDD9CE;--edge:#1A1A18;--ink:#1A1A18;--paper:#FBFAF7;--green:#3F6E0E;--green-dark:#33590B;--accent:#C8F560;--on-accent:#1A1A18;--sun:#FFD84D;--coral:#FF6A5C;--sky:#7CC7FF;--red:#B3392D;--yellow:#8A6400;--blue:#1F5F94;--hero:#1A1A18;--hero-ink:#FBFAF7;--bar:#1A1A18;--hard:3px 3px 0 #1A1A18;--stripe:#1A1A18;--shadow:none;--r:14px}
 :root[data-skin=papel][data-theme=dark]{color-scheme:dark;--bg:#161614;--surface:#1F1F1C;--surface-2:#2A2A26;--text:#ECEAE3;--muted:#A3A197;--line:#34332F;--edge:#4D4C46;--paper:#ECEAE3;--green:#C8F560;--green-dark:#DDF99A;--red:#FF8A7E;--yellow:#FFD84D;--blue:#7CC7FF;--hero:#2A2A26;--hero-ink:#ECEAE3;--bar:#C8F560;--hard:3px 3px 0 #000;--stripe:#5F5E58}
 @media (prefers-color-scheme:dark){:root[data-skin=papel][data-theme=system]{color-scheme:dark;--bg:#161614;--surface:#1F1F1C;--surface-2:#2A2A26;--text:#ECEAE3;--muted:#A3A197;--line:#34332F;--edge:#4D4C46;--paper:#ECEAE3;--green:#C8F560;--green-dark:#DDF99A;--red:#FF8A7E;--yellow:#FFD84D;--blue:#7CC7FF;--hero:#2A2A26;--hero-ink:#ECEAE3;--bar:#C8F560;--hard:3px 3px 0 #000;--stripe:#5F5E58}}
+[data-skin=papel]{--drop:4px 4px 0 var(--stripe)}
 /* Contraste aumentado */
 :root[data-skin=papel][data-contrast=high]{--text:#000000;--muted:#33322E;--line:#8C887D;--edge:#000000;--stripe:#000000}
 :root[data-skin=papel][data-contrast=high][data-theme=dark]{--text:#FFFFFF;--muted:#DAD8D0;--line:#6E6C65;--edge:#A8A69D;--stripe:#8A887F}
@@ -9,13 +10,13 @@
 [data-skin=papel] body{background:var(--bg);color:var(--text)}
 /* superfícies: contorno de tinta, sem sombra macia */
 [data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.now-tile,.badge,.quick,.list-row,.tone-dot,.data-counts div){border:1.5px solid var(--edge)!important;box-shadow:none!important;border-radius:var(--r)}
-[data-skin=papel] :is(.card,.item-box):not(.hero){box-shadow:-10px 0 0 -4px var(--stripe)!important}
+[data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge):not(.hero){box-shadow:var(--drop)!important}
 [data-skin=papel] .compact-row+.compact-row,[data-skin=papel] .summary-row{border-color:var(--line)}
 /* destaque forte: só data do plantão, fila de picos e folhas */
-[data-skin=papel] .hero{background:var(--hero)!important;border:1.5px solid var(--ink)!important;box-shadow:var(--hard)!important}
+[data-skin=papel] .hero{background:var(--hero)!important;border:1.5px solid var(--ink)!important;box-shadow:var(--drop)!important}
 [data-skin=papel] .hero,[data-skin=papel] .hero *{color:var(--hero-ink)!important}
 [data-skin=papel] .hero .kicker::before{background:var(--accent)}
-[data-skin=papel] .peak-queue{border:1.5px solid var(--edge);box-shadow:var(--hard);background:var(--surface)}
+[data-skin=papel] .peak-queue{border:1.5px solid var(--edge);box-shadow:var(--drop);background:var(--surface)}
 [data-skin=papel] .pq-row.is-live,[data-skin=papel] .pq-row.is-next{background:var(--surface-2)}
 [data-skin=papel] .pq-row.is-next{box-shadow:inset 5px 0 0 var(--bar)}
 [data-skin=papel] .pq-row.is-next :is(i,b),[data-skin=papel] .pq-row.is-live i{color:var(--text)}
@@ -57,8 +58,12 @@
 [data-skin=papel] .toast{background:var(--text);color:var(--bg);box-shadow:var(--hard)}
 [data-skin=papel] .modal{border-top:1.5px solid var(--edge);border-radius:20px 20px 0 0}
 [data-skin=papel] .modal-backdrop{background:#1A1A18b3}
-[data-skin=papel] .done-sheet{border:1.5px solid var(--edge);box-shadow:var(--hard)}
+[data-skin=papel] .done-sheet{border:1.5px solid var(--edge);box-shadow:var(--drop)}
 [data-skin=papel] .quick-icon{background:var(--surface-2);color:var(--text);border:1.5px solid var(--edge)}
 [data-skin=papel] .nav-item.is-active span{background:none!important}
 [data-skin=papel][data-contrast=high] :is(.card,.item-box,.cat-pick,.button,.chip,.input,.select,.seg-btn,.quick){border-width:2px!important}
 [data-skin=papel] .tour-dots i.on{background:var(--bar)}
+/* Mais: lista agrupada com um só contorno, linhas finas entre os itens */
+[data-skin=papel] .quick-list{border:1.5px solid var(--edge);box-shadow:var(--drop)}
+[data-skin=papel] .quick-list .quick{border:0!important;border-radius:0!important;box-shadow:none!important}
+[data-skin=papel] .quick-list .quick+.quick{border-top:1px solid var(--line)!important}

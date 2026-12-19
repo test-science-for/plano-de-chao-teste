@@ -751,6 +751,7 @@ await test('Estilo Papel é o padrão; Clássico volta ao verde e Papel volta de
   const skin = () => page.evaluate(() => document.documentElement.dataset.skin);
   assert.equal(await skin(), 'papel', 'app novo já abre no Papel');
   assert.equal(await bg(), 'rgb(251, 250, 247)', 'fundo papel no claro');
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).boxShadow), /^rgb\(26, 26, 24\) 4px 4px 0px/, 'sombra dura embaixo e à direita, como no logo');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] summary').click();
   assert.equal(await page.locator('[data-action="pick-skin"][data-v="papel"]').getAttribute('aria-checked'), 'true');

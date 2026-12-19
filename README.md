@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.57
+
+- Papel: a faixa da lateral esquerda saiu. Cartões, listas, caixa de categoria, aviso da Dupla, selos do Backup, data do plantão, fila de picos e painel Tudo feito têm a mesma sombra dura embaixo e à direita, como o quadro limão do logo (`--drop: 4px 4px 0 var(--stripe)`: Tinta no claro, cinza no escuro, mais forte no contraste aumentado). Sobre igual. O Clássico continua como era.
+- Papel: a lista da tela Mais tinha um traço duplo nas laterais (cada item ganhava contorno próprio dentro do grupo). Agora o grupo tem um contorno só, com sombra, e linhas finas entre os itens.
+
 ## v0.56
 
 - Identidade Papel completa: o estilo Papel é o padrão para todo mundo (quem já usava passa para ele também). O visual verde antigo continua em Configurações › Aparência › Estilo › **Clássico** (`settings.skin='classico'`; o valor antigo `atual` vira Papel).
