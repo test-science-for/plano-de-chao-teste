@@ -4,6 +4,7 @@
   "build": "pwa-v57-android",
   "language": "pt-BR",
   "notes": [
-    "Caixas com sombra dura embaixo e à direita, como no logo (a faixa da esquerda saiu)"
+    "Caixas com sombra dura embaixo e à direita, como no logo (a faixa da esquerda saiu)",
+    "Tela Mais sem o traço nas laterais"
   ]
 }

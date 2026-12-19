@@ -167,6 +167,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.57
 
 - Papel: a faixa da lateral esquerda saiu. Cartões, listas, caixa de categoria, aviso da Dupla, selos do Backup, data do plantão, fila de picos e painel Tudo feito têm a mesma sombra dura embaixo e à direita, como o quadro limão do logo (`--drop: 4px 4px 0 var(--stripe)`: Tinta no claro, cinza no escuro, mais forte no contraste aumentado). Sobre igual. O Clássico continua como era.
+- Papel: a lista da tela Mais tinha um traço duplo nas laterais (cada item ganhava contorno próprio dentro do grupo). Agora o grupo tem um contorno só, com sombra, e linhas finas entre os itens.
 
 ## v0.56
 

@@ -63,3 +63,7 @@
 [data-skin=papel] .nav-item.is-active span{background:none!important}
 [data-skin=papel][data-contrast=high] :is(.card,.item-box,.cat-pick,.button,.chip,.input,.select,.seg-btn,.quick){border-width:2px!important}
 [data-skin=papel] .tour-dots i.on{background:var(--bar)}
+/* Mais: lista agrupada com um só contorno, linhas finas entre os itens */
+[data-skin=papel] .quick-list{border:1.5px solid var(--edge);box-shadow:var(--drop)}
+[data-skin=papel] .quick-list .quick{border:0!important;border-radius:0!important;box-shadow:none!important}
+[data-skin=papel] .quick-list .quick+.quick{border-top:1px solid var(--line)!important}
