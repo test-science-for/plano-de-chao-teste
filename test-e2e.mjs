@@ -751,7 +751,7 @@ await test('Estilo Papel é o padrão; Clássico volta ao verde e Papel volta de
   const skin = () => page.evaluate(() => document.documentElement.dataset.skin);
   assert.equal(await skin(), 'papel', 'app novo já abre no Papel');
   assert.equal(await bg(), 'rgb(251, 250, 247)', 'fundo papel no claro');
-  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).boxShadow), /^rgb\(26, 26, 24\) 4px 4px 0px/, 'sombra dura embaixo e à direita, como no logo');
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).boxShadow), /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita, como no logo');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] summary').click();
   assert.equal(await page.locator('[data-action="pick-skin"][data-v="papel"]').getAttribute('aria-checked'), 'true');
@@ -774,6 +774,98 @@ await test('Estilo Papel é o padrão; Clássico volta ao verde e Papel volta de
   await page.locator('[data-action="pick-skin"][data-v="papel"]').click();
   assert.equal(await skin(), 'papel');
   assert.equal(await bg(), 'rgb(251, 250, 247)');
+});
+
+await test('Três estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda, Clássico continua verde', async page => {
+  await page.evaluate(() => { state.settings.theme = 'light'; save(); });
+  await nav(page, 'rotas');
+  const id = await page.locator('.compact-row:not(.is-done) .check').first().getAttribute('data-id');
+  const box = () => page.locator(`.check[data-id="${id}"]`);
+  const look = () => box().evaluate(e => { const c = getComputedStyle(e); return { ap: c.appearance, bg: c.backgroundColor, tf: c.translate, sh: c.boxShadow, r: c.borderRadius }; });
+  let c = await look();
+  assert.equal(c.ap, 'none', 'caixinha desenhada pelo app');
+  assert.equal(c.bg, 'rgb(255, 255, 255)', 'caixinha vazia no papel');
+  assert.match(c.sh, /2px 2px 0px/, 'caixinha com sombra dura');
+  await box().check();
+  c = await look();
+  assert.equal(c.bg, 'rgb(200, 245, 96)', 'marcada fica limão');
+  assert.equal(c.tf, '2px 2px', 'marcada afunda');
+  assert.equal(c.sh, 'none');
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  const opts = await page.locator('[data-action="pick-skin"]').allTextContents();
+  assert.deepEqual(opts, ['Carimbo', 'Cápsula', 'Clássico'], 'três estilos');
+  const seg = () => page.locator('[data-action="pick-skin"].is-active').evaluate(e => { const c = getComputedStyle(e), t = getComputedStyle(e.parentElement); return { bg: c.backgroundColor, tf: c.transform, track: t.borderRadius }; });
+  let sg = await seg();
+  assert.equal(sg.bg, 'rgb(26, 26, 24)', 'Carimbo: escolhido em tinta');
+  assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'Carimbo: escolhido afunda');
+  assert.notEqual(sg.track, '20px', 'Carimbo sem trilho de cápsula');
+  await page.locator('[data-action="pick-skin"][data-v="capsula"]').click();
+  assert.equal((await data(page)).settings.skin, 'capsula', 'fica salvo');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel', 'Cápsula usa o papel e as cores do Carimbo');
+  sg = await seg();
+  assert.equal(sg.track, '20px', 'Cápsula: seletor num trilho');
+  assert.equal(sg.bg, 'rgb(255, 255, 255)', 'Cápsula: escolhido em destaque claro');
+  assert.equal(sg.tf, 'none');
+  await nav(page, 'rotas');
+  c = await look();
+  assert.equal(c.r, '50%', 'Cápsula: caixinha redonda');
+  assert.equal(c.tf, 'none', 'Cápsula: marcada não afunda');
+  await page.reload();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula', 'Cápsula continua depois de fechar o app');
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'atual', 'Clássico');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'carimbo');
+});
+
+await test('Sobre o app segue o Estilo, o Tema e a Cor do app escolhidos', async page => {
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const cta = () => page.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor);
+  const sobre = async () => { await page.goto(url + 'sobre.html'); await page.waitForLoadState(); };
+  await page.evaluate(() => { state.settings.theme = 'light'; save(); });
+  await sobre();
+  assert.equal(await bg(), 'rgb(251, 250, 247)', 'Papel claro');
+  assert.equal(await cta(), 'rgb(200, 245, 96)', 'botão limão do Papel');
+  await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'capsula'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
+  await sobre();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '999px', 'Sobre no Cápsula: botão em cápsula');
+  await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'papel'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
+  await page.goto(url);
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('[data-action="pick-theme"][data-v="dark"]').click();
+  await sobre();
+  assert.equal(await bg(), 'rgb(22, 22, 20)', 'Papel escuro mesmo com o celular no claro');
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#161614');
+  await page.goto(url);
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
+  await sobre();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'classico');
+  assert.equal(await bg(), 'rgb(15, 23, 18)', 'Clássico escuro');
+  assert.equal(await cta(), 'rgb(76, 196, 136)', 'botão verde do Clássico');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ticket')).boxShadow), 'rgb(76, 196, 136) -10px 0px 0px -4px', 'faixa do Clássico');
+  await page.goto(url);
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('[data-action="pick-theme"][data-v="light"]').click();
+  await page.locator('[data-action="pick-tone"][data-v="azul"]').click();
+  await sobre();
+  assert.equal(await bg(), 'rgb(244, 247, 244)', 'Clássico claro');
+  assert.equal(await cta(), 'rgb(31, 95, 174)', 'Cor do app azul também no Sobre');
+});
+
+await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async page => {
+  const vp = () => page.evaluate(() => document.querySelector('meta[name=viewport]').content);
+  assert.match(await vp(), /maximum-scale=1, user-scalable=no/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
+  await page.goto(url + 'sobre.html');
+  assert.match(await vp(), /maximum-scale=1, user-scalable=no/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
 });
 
 await test('Quem escolheu Atual na v0.55 passa para o Papel', async page => {

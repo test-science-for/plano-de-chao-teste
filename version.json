@@ -1,10 +1,15 @@
 {
   "app": "Plano de Chão",
-  "version": "0.57.0-beta",
-  "build": "pwa-v57-android",
+  "version": "0.58.0-beta",
+  "build": "pwa-v58-android",
   "language": "pt-BR",
   "notes": [
-    "Caixas com sombra dura embaixo e à direita, como no logo (a faixa da esquerda saiu)",
-    "Tela Mais sem o traço nas laterais"
+    "Três estilos em Aparência: Carimbo (padrão), Cápsula e Clássico",
+    "Carimbo: caixinha, chave, filtros e botões com contorno e sombra; o que está marcado afunda",
+    "Cápsula: o mesmo papel com peças redondas e o escolhido numa cápsula limão",
+    "Sombra das caixas contínua no canto, sem a forma de coração",
+    "Sobre o app segue o Estilo, o Tema e a Cor do app",
+    "Sem zoom de pinça ou de dois toques",
+    "Verde certo do Papel no tema Claro"
   ]
 }
