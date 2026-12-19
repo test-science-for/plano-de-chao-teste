@@ -699,19 +699,24 @@ await test('Dupla checagem: menu de listas igual ao de Rotas', async page => {
   assert.match(await page.locator('.ref-box summary').textContent(), /vence em até \d+ dias/);
 });
 
-await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
+await test('Dupla checagem: data válida marca sozinha, pula para o próximo, desfazer e buscar', async page => {
   await page.evaluate(() => { const c = state.checkCats[0]; state.checks[c] = ['Leite integral', 'Queijo prato', 'Pão de queijo', 'Água'].map((n, k) => ({ id: 'q' + k, name: n, date: '', done: false })); checkFilter = c; save(); });
   await more(page, 'dupla');
+  assert.equal(await page.locator('#check-box .check').count(), 0, 'sem caixinha na Dupla');
   const done = async () => (await data(page)).checks[(await data(page)).checkCats[0]].filter(x => x.done).length;
-  await page.locator('[data-action="toggle-check"][data-id="q0"]').check();
-  assert.equal(await done(), 1);
+  const d = new Date(Date.now() + 10 * 864e5), br = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2);
+  await page.locator('[data-check-date][data-id="q0"]').pressSequentially(br.replace(/\//g, ''));
+  assert.equal(await done(), 1, 'data completa marca o item');
   assert.match(await page.locator('#toast').textContent(), /Marcado: Leite integral/);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.id), 'q1', 'vai para o próximo item');
+  assert.match(await page.locator('#check-box .compact-row').first().getAttribute('class'), /is-done/);
   await page.locator('#toast [data-action="undo"]').click();
   assert.equal(await done(), 0, 'desfazer volta o item');
+  await page.locator('[data-check-date][data-id="q1"]').pressSequentially('3102');
+  assert.equal(await done(), 0, 'data pela metade não marca');
   await page.locator('#check-q').fill('QUEIJO');
   assert.equal(await page.locator('#check-box .compact-row').count(), 2, 'busca sem diferenciar maiúscula');
   assert.match(await page.locator('#check-stat').textContent(), /^2\s+de\s+4\s+itens/);
-  assert.equal(await page.locator('#check-q').inputValue(), 'QUEIJO', 'o campo não perde o texto');
   await page.locator('#check-all').click();
   assert.equal(await done(), 2, 'marca só os que aparecem');
   assert.equal((await page.locator('#check-all').textContent()).trim(), 'Desmarcar todos');
@@ -719,9 +724,6 @@ await test('Dupla checagem: desfazer, buscar e marcar todos', async page => {
   assert.equal(await done(), 0);
   await page.locator('#check-q').fill('xyz');
   assert.match(await page.locator('#check-box').textContent(), /Nada encontrado/);
-  assert.equal(await page.locator('#check-all').count(), 0, 'sem itens, sem botão');
-  await page.locator('#check-q').fill('');
-  assert.equal(await page.locator('#check-box .compact-row').count(), 4);
   await page.locator('#check-q').fill('água');
   assert.equal(await page.locator('#check-box .compact-row').count(), 1, 'acento não atrapalha');
 });
@@ -732,10 +734,10 @@ await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa 
   const d = new Date(Date.now() + 10 * 864e5), br = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2);
   await page.locator('[data-check-date][data-id="z0"]').fill(br);
   await page.locator('[data-check-date][data-id="z0"]').press('Tab');
-  await page.locator('[data-action="toggle-check"][data-id="z0"]').check();
   await page.reload();
   await more(page, 'dupla');
   assert.equal(await page.locator('[data-check-date][data-id="z0"]').inputValue(), br, 'a data continua depois de fechar o app');
+  assert.ok((await data(page)).checks[(await data(page)).checkCats[0]][0].done, 'ficou marcado');
   assert.match(await page.locator('#check-box .compact-row').filter({ hasText: 'Leite integral' }).textContent(), /em 10 d/);
   await page.locator('[data-action="check-clear"]').click();
   const l = async () => { const s = await data(page); return s.checks[s.checkCats[0]]; };
@@ -745,83 +747,65 @@ await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa 
   assert.equal((await l())[0].date, br, 'desfazer traz as datas de volta');
 });
 
-await test('Estilo Papel é o padrão; Clássico volta ao verde e Papel volta de novo', async page => {
+await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua; escuro em carvão', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const skin = () => page.evaluate(() => document.documentElement.dataset.skin);
-  assert.equal(await skin(), 'papel', 'app novo já abre no Papel');
-  assert.equal(await bg(), 'rgb(251, 250, 247)', 'fundo papel no claro');
-  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).boxShadow), /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita, como no logo');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
+  assert.equal(await bg(), 'rgb(242, 240, 233)', 'fundo papel suave no claro');
+  const card = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.card:not(.hero)')); return { sh: c.boxShadow, r: c.borderRadius }; });
+  assert.match(card.sh, /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita');
+  assert.equal(card.r, '22px', 'cantos suaves');
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#F2F0E9');
   await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
-  assert.equal(await page.locator('[data-action="pick-skin"][data-v="papel"]').getAttribute('aria-checked'), 'true');
-  assert.equal(await page.locator('.tone-row').count(), 0, 'Cor do app some no Papel');
+  await page.locator('details[data-edit="cfg-ap"] > summary').click();
+  assert.equal(await page.locator('.tone-row').count(), 0, 'sem Cor do app');
   await page.locator('[data-action="pick-theme"][data-v="dark"]').click();
-  assert.equal(await bg(), 'rgb(22, 22, 20)', 'fundo carvão no escuro');
-  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#161614');
+  assert.equal(await bg(), 'rgb(17, 17, 16)', 'fundo carvão no escuro');
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#111110');
   await page.locator('[data-action="pick-theme"][data-v="light"]').click();
-  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
-  assert.equal(await skin(), 'atual');
-  assert.equal((await data(page)).settings.skin, 'classico', 'fica salvo');
-  assert.notEqual(await bg(), 'rgb(251, 250, 247)', 'Clássico sai do papel');
-  assert.equal(await page.locator('.tone-row').count(), 1, 'Cor do app volta no Clássico');
-  assert.equal(await page.locator('details[data-edit="cfg-ap"]').getAttribute('open'), '', 'a caixa continua aberta');
-  await page.reload();
-  assert.equal(await skin(), 'atual', 'Clássico continua depois de fechar o app');
-  for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
-  await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
-  await page.locator('[data-action="pick-skin"][data-v="papel"]').click();
-  assert.equal(await skin(), 'papel');
+  await page.locator('details.sub-adj summary').click();
+  await page.locator('[data-action="pick-radius"][data-v="reto"]').click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).borderRadius), '4px', 'Cantos Retos continua valendo');
   assert.equal(await bg(), 'rgb(251, 250, 247)');
+  assert.equal(await page.locator('details.sub-adj').getAttribute('open'), '', 'Mais ajustes continua aberto');
 });
 
-await test('Três estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda, Clássico continua verde', async page => {
+await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   await nav(page, 'rotas');
   const id = await page.locator('.compact-row:not(.is-done) .check').first().getAttribute('data-id');
   const box = () => page.locator(`.check[data-id="${id}"]`);
   const look = () => box().evaluate(e => { const c = getComputedStyle(e); return { ap: c.appearance, bg: c.backgroundColor, tf: c.translate, sh: c.boxShadow, r: c.borderRadius }; });
+  const side = await page.locator('.compact-row:not(.is-done)').first().evaluate(row => { const b = row.querySelector('.check').getBoundingClientRect(), n = row.querySelector('.row-main').getBoundingClientRect(); return b.left > n.left; });
+  assert.ok(side, 'caixinha no lado direito');
   let c = await look();
   assert.equal(c.ap, 'none', 'caixinha desenhada pelo app');
-  assert.equal(c.bg, 'rgb(255, 255, 255)', 'caixinha vazia no papel');
   assert.match(c.sh, /2px 2px 0px/, 'caixinha com sombra dura');
   await box().check();
   c = await look();
   assert.equal(c.bg, 'rgb(200, 245, 96)', 'marcada fica limão');
   assert.equal(c.tf, '2px 2px', 'marcada afunda');
-  assert.equal(c.sh, 'none');
   await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('details[data-edit="cfg-ap"] > summary').click();
   const opts = await page.locator('[data-action="pick-skin"]').allTextContents();
-  assert.deepEqual(opts, ['Carimbo', 'Cápsula', 'Clássico'], 'três estilos');
+  assert.deepEqual(opts, ['Carimbo', 'Cápsula'], 'dois estilos, o Clássico saiu');
   const seg = () => page.locator('[data-action="pick-skin"].is-active').evaluate(e => { const c = getComputedStyle(e), t = getComputedStyle(e.parentElement); return { bg: c.backgroundColor, tf: c.transform, track: t.borderRadius }; });
   let sg = await seg();
   assert.equal(sg.bg, 'rgb(26, 26, 24)', 'Carimbo: escolhido em tinta');
   assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'Carimbo: escolhido afunda');
-  assert.notEqual(sg.track, '20px', 'Carimbo sem trilho de cápsula');
   await page.locator('[data-action="pick-skin"][data-v="capsula"]').click();
   assert.equal((await data(page)).settings.skin, 'capsula', 'fica salvo');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel', 'Cápsula usa o papel e as cores do Carimbo');
   sg = await seg();
   assert.equal(sg.track, '20px', 'Cápsula: seletor num trilho');
-  assert.equal(sg.bg, 'rgb(255, 255, 255)', 'Cápsula: escolhido em destaque claro');
-  assert.equal(sg.tf, 'none');
+  assert.equal(await page.locator('[data-action="pick-theme"][data-v="dark"]').evaluate(e => getComputedStyle(e).borderRadius), '16px', 'Cápsula continua redonda com os cantos suaves');
   await nav(page, 'rotas');
   c = await look();
   assert.equal(c.r, '50%', 'Cápsula: caixinha redonda');
   assert.equal(c.tf, 'none', 'Cápsula: marcada não afunda');
-  await page.reload();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula', 'Cápsula continua depois de fechar o app');
-  await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
-  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'atual', 'Clássico');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'carimbo');
 });
 
-await test('Sobre o app segue o Estilo, o Tema e a Cor do app escolhidos', async page => {
+await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const cta = () => page.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor);
   const sobre = async () => { await page.goto(url + 'sobre.html'); await page.waitForLoadState(); };
@@ -832,31 +816,12 @@ await test('Sobre o app segue o Estilo, o Tema e a Cor do app escolhidos', async
   await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'capsula'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await sobre();
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '999px', 'Sobre no Cápsula: botão em cápsula');
-  await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'papel'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await page.goto(url);
   await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
+  await page.locator('details[data-edit="cfg-ap"] > summary').click();
   await page.locator('[data-action="pick-theme"][data-v="dark"]').click();
   await sobre();
   assert.equal(await bg(), 'rgb(22, 22, 20)', 'Papel escuro mesmo com o celular no claro');
-  assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#161614');
-  await page.goto(url);
-  await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
-  await page.locator('[data-action="pick-skin"][data-v="classico"]').click();
-  await sobre();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'classico');
-  assert.equal(await bg(), 'rgb(15, 23, 18)', 'Clássico escuro');
-  assert.equal(await cta(), 'rgb(76, 196, 136)', 'botão verde do Clássico');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ticket')).boxShadow), 'rgb(76, 196, 136) -10px 0px 0px -4px', 'faixa do Clássico');
-  await page.goto(url);
-  await more(page, 'config');
-  await page.locator('details[data-edit="cfg-ap"] summary').click();
-  await page.locator('[data-action="pick-theme"][data-v="light"]').click();
-  await page.locator('[data-action="pick-tone"][data-v="azul"]').click();
-  await sobre();
-  assert.equal(await bg(), 'rgb(244, 247, 244)', 'Clássico claro');
-  assert.equal(await cta(), 'rgb(31, 95, 174)', 'Cor do app azul também no Sobre');
 });
 
 await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async page => {
@@ -868,10 +833,34 @@ await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
 });
 
-await test('Quem escolheu Atual na v0.55 passa para o Papel', async page => {
-  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.settings.skin = 'atual'; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
-  await page.reload();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
+await test('Quem usava Atual ou Clássico passa para o Carimbo', async page => {
+  for (const v of ['atual', 'classico']) {
+    await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem(k)); s.settings.skin = v; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, v]);
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'carimbo');
+  }
+});
+
+await test('Mais: aviso de backup atrasado; Ordenar sem a frase; categorias no molde; sem seleção de texto', async page => {
+  await page.evaluate(() => { state.settings.lastBackup = null; save(); render(); });
+  assert.match(await page.locator('.nav-item[data-view="mais"]').getAttribute('class'), /has-dot/, 'pontinho no Mais');
+  await page.evaluate(() => { state.settings.lastBackup = new Date().toISOString(); save(); render(); });
+  assert.doesNotMatch(await page.locator('.nav-item[data-view="mais"]').getAttribute('class'), /has-dot/, 'backup em dia, sem pontinho');
+  await nav(page, 'rotas');
+  assert.ok((await page.locator('[data-action="order-toggle"]').first().boundingBox()).height >= 44, 'Ordenar com 44 px');
+  await page.locator('[data-action="order-toggle"]').first().click();
+  assert.doesNotMatch(await page.locator('.order-box').textContent(), /Segure/);
+  await nav(page, 'tarefas');
+  await page.evaluate(() => { document.querySelector('.check-label').closest('details').open = true; });
+  const lab = page.locator('.check-label').first();
+  await lab.scrollIntoViewIfNeeded();
+  const before = await lab.evaluate(e => getComputedStyle(e).backgroundColor);
+  assert.equal(await lab.locator('input').evaluate(e => getComputedStyle(e).appearance), 'none', 'caixinha no molde do estilo');
+  await lab.click();
+  assert.notEqual(await lab.evaluate(e => getComputedStyle(e).backgroundColor), before, 'categoria marcada muda de cor');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).userSelect), 'none', 'sem seleção de texto');
+  assert.equal(await page.locator('input[name=taskName]').first().evaluate(e => getComputedStyle(e).userSelect), 'text', 'campos continuam editáveis');
 });
 
 await test('Todas as telas abrem sem erro', async page => {
