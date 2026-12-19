@@ -1,11 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.56.0-beta",
-  "build": "pwa-v56-android",
+  "version": "0.57.0-beta",
+  "build": "pwa-v57-android",
   "language": "pt-BR",
   "notes": [
-    "Visual novo Papel em todo o app: fundo de papel, contorno de tinta e limão só no que importa",
-    "Ícone novo na tela inicial e nos atalhos",
-    "O visual antigo continua em Configurações › Aparência › Estilo › Clássico"
+    "Caixas com sombra dura embaixo e à direita, como no logo (a faixa da esquerda saiu)"
   ]
 }
