@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.68.0-beta",
-  "build": "pwa-v68-android",
+  "version": "0.69.0-beta",
+  "build": "pwa-v69-android",
   "language": "pt-BR",
   "notes": [
-    "Nova tela Novidades em Mais"
+    "Excluídos nos últimos 7 dias sempre visível em Dados e backup"
   ]
 }

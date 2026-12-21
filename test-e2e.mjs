@@ -1015,9 +1015,9 @@ await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e
   await page.locator('[data-action="restore-trash"][data-id="velho"]').click();
   const d = await data(page);
   assert.ok(d.shifts.some(s => s.id === 'velho' && !s.trashKind), 'restaurado');
-  assert.equal(await page.locator('.trash-box').count(), 0);
+  assert.match(await page.locator('.trash-box').textContent(), /Nada excluído/);
   await page.evaluate(() => { state.trash.push({ id: 'antigo', name: 'x', trashKind: 'task', trashedAt: new Date(Date.now() - 8 * 864e5).toISOString() }); save(); render(); });
-  assert.equal(await page.locator('.trash-box').count(), 0, 'mais de 7 dias não aparece');
+  assert.match(await page.locator('.trash-box').textContent(), /Nada excluído/, 'mais de 7 dias não aparece');
 });
 
 await test('Relatórios: Delivery com teclado de números e dois-pontos sozinho', async page => {
