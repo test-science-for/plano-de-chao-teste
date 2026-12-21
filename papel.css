@@ -20,8 +20,8 @@
 [data-skin=papel] .hero .kicker::before{background:var(--accent)}
 [data-skin=papel] .peak-queue{border:1.5px solid var(--edge);box-shadow:var(--drop);background:var(--surface)}
 [data-skin=papel] .pq-row.is-live{background:var(--surface-2)}
-[data-skin=papel] .pq-row.is-next{background:color-mix(in srgb,var(--green) 14%,var(--surface));box-shadow:none}
-[data-skin=papel] .pq-row.is-next :is(i,b){color:var(--green)}
+[data-skin=papel] .pq-row.is-next{background:var(--accent);box-shadow:none}
+[data-skin=papel] .pq-row.is-next *{color:#1A1A18!important}
 [data-skin=papel] .pq-row.is-live i{color:var(--text)}
 /* botões: contorno; principal em limão com sombra dura que afunda ao tocar */
 [data-skin=papel] :is(.button,.icon-button){border:1.5px solid var(--edge);background:var(--surface);color:var(--text);box-shadow:none}
