@@ -1,10 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.65.0-beta",
-  "build": "pwa-v65-android",
+  "version": "0.66.0-beta",
+  "build": "pwa-v66-android",
   "language": "pt-BR",
   "notes": [
-    "Sobre: Abrir o app leva para o Plantão",
-    "Mais: Fotos em Registros"
+    "Botão de cima troca claro e escuro (sol e lua)"
   ]
 }
