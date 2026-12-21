@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.74
+
+- Fotos: ao desmarcar a última foto selecionada, ou tocar em "Desmarcar todas", a tela sai da seleção e volta ao normal (antes ficava em "0 selecionadas").
+- Fotos: "Marcar todas" e "Cancelar" agora ficam lado a lado, com espaço abaixo de "Envios de fotos" e no mesmo formato da fileira "Selecionar | Apagar todas".
+- Plantão sem turno aberto: "Ver histórico" ganhou espaço e fica centralizado abaixo de "Iniciar plantão" (antes encostava na sombra do botão).
+
 ## v0.73
 
 - Fotos: segurar o dedo numa foto não abre mais o menu do navegador (Copiar/Baixar/Compartilhar imagem). Agora entra no modo de seleção com a foto marcada.

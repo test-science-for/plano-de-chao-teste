@@ -1,11 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.73.0-beta",
-  "build": "pwa-v73-android",
+  "version": "0.74.0-beta",
+  "build": "pwa-v74-android",
   "language": "pt-BR",
   "notes": [
-    "Fotos: segurar uma foto seleciona, sem o menu do navegador.",
-    "Selecionar várias fotos para baixar, compartilhar ou apagar.",
-    "Hora da foto em cima, na altura da lixeira."
+    "Fotos: desmarcar a última foto ou tocar em Desmarcar todas encerra a seleção.",
+    "Fotos: Marcar todas e Cancelar alinhados, no mesmo formato dos outros botões.",
+    "Plantão: Ver histórico afastado do Iniciar plantão."
   ]
 }

@@ -717,8 +717,9 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sel-row{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
 .sel-row .button{white-space:nowrap;padding-inline:8px}
 .is-selecting{padding-bottom:110px}
-.sel-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sel-top{grid-template-columns:1fr 1fr}
 .sel-bar{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;padding:10px;border-radius:var(--r);background:var(--surface);box-shadow:0 -2px 12px #0003}
 .sel-bar b{display:block;margin-bottom:6px}
 .sel-bar .photo-bar{margin:0}
 .sel-bar .button{flex-direction:column;gap:2px;min-width:0;padding-inline:4px;font-size:.8125rem}
+.hist-row{justify-content:center;margin-top:18px}
