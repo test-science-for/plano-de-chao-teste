@@ -164,6 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.60
+
+- Plantão: o pico "Próximo" fica em verde clarinho, sem o bloco preto na esquerda. Quadradinhos na ordem Lançamentos | Tarefas | Rota hora a hora, com nome, número e "Faltam", com cara de botão.
+- Sem o quadradinho limão depois do título das telas e sem o aviso "Salvo neste aparelho" no topo.
+- Lançar: resumo e lotes num quadro só, com caixinha por produto (marca todas as unidades daquele produto no plantão; se entrar mais, volta a faltar). Saíram "Todos os lotes" e "Falta lançar". Linhas de produto mais baixas. "Outro produto" abre uma linha nova sempre que a última é usada.
+- Lançar, Rotas e Tarefas: botões na ordem Baixar | Compartilhar | Foto.
+- Editar (Lançar, Rotas e Tarefas): categoria escolhida no topo com o mesmo menu da tela, um campo de nome que vai abrindo outro, listas de itens e de categorias fechadas, toque no nome para renomear ou excluir (sem lápis e lixeira).
+- Relatórios: sem o botão Salvar relatório; o que é digitado fica salvo sozinho.
+- Cantos Retos e Redondos voltam a valer na tela Mais (e em outros cartões que usavam o canto padrão).
+
 ## v0.59
 
 - Aparência: dois estilos, Carimbo (padrão) e Cápsula. O Clássico saiu; quem usava passa para o Carimbo. Estilo e Tema ficam em cima e o resto em "Mais ajustes".
