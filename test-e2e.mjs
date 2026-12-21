@@ -942,6 +942,8 @@ await test('Relatórios: Limpar tempos apaga só os tempos e dá para desfazer',
   await more(page, 'relatorios');
   await page.locator('details.rb-last summary').click();
   await page.locator('details.rb-last [data-report-section]').check();
+  const cb = await page.locator('details.rb-last [data-report-section]').boundingBox(), lb = await page.locator('details.rb-last .rb-include').boundingBox();
+  assert.ok(cb.x + cb.width > lb.x + lb.width - 4, 'caixinha na direita');
   await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
   await page.locator('[data-action="clear-report"]').click();
   let d = await data(page);
@@ -982,6 +984,11 @@ await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio 
   assert.match(await tiles.nth(1).textContent(), /1 atrasada/);
   await nav(page, 'tarefas');
   assert.ok(await page.locator('.compact-row.is-late').first().isVisible());
+  await page.evaluate(() => { state.tasks[0].doneBy = [shift().id]; save(); render(); });
+  const box = sel => page.locator(sel).first().boundingBox();
+  const [late, done] = [await box('.compact-row.is-late'), await box('.compact-row.is-done')];
+  assert.equal(Math.round(late.x), Math.round(done.x), 'atrasada começa onde a feita começa');
+  assert.equal(Math.round(late.width), Math.round(done.width), 'mesma largura da feita');
 });
 
 await test('Fotos: Baixar | Compartilhar | Câmera | Galeria', async page => {

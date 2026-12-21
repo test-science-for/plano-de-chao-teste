@@ -1,12 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.62.0-beta",
-  "build": "pwa-v62-android",
+  "version": "0.63.0-beta",
+  "build": "pwa-v63-android",
   "language": "pt-BR",
   "notes": [
-    "Lançar: Salvar lote fixo embaixo, com quantos produtos",
-    "Tarefas atrasadas em destaque",
-    "Excluídos nos últimos 7 dias em Dados e backup",
-    "Delivery com teclado de números e dois-pontos sozinho"
+    "Tarefa atrasada com o mesmo formato da linha feita",
+    "Relatórios: Incluir no relatório com a caixinha na direita"
   ]
 }
