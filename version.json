@@ -1,11 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.71.0-beta",
-  "build": "pwa-v71-android",
+  "version": "0.72.0-beta",
+  "build": "pwa-v72-android",
   "language": "pt-BR",
   "notes": [
-    "Foto do relatório preenche pico, GCs e produtos no Editar plantão.",
-    "Pessoas por área calculadas pela tabela de cada área (editável em Configurações).",
-    "Plantão diurno ou noturno."
+    "Leitura do relatório por foto mais precisa e mais rápida.",
+    "Botões de leitura abrem a câmera direto.",
+    "Horas que não deu para conferir aparecem com \"?\"."
   ]
 }

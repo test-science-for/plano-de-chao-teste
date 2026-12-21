@@ -707,3 +707,5 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ocr-hours .is-peak small{color:inherit}
 .labor-grid{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px 8px;align-items:center;margin-bottom:8px}
 .labor-up{display:flex;align-items:center;gap:6px;font-weight:700}
+.ocr-hours .is-unsure{box-shadow:inset 0 0 0 1.5px var(--line)}
+.ocr-hours .is-unsure:not(.is-peak){background:transparent}

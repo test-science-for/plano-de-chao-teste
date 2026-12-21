@@ -1099,7 +1099,8 @@ await test('Leitura do relatório: acha o pico só nas horas do plantão', async
     const vendas = 'Hora TCs Vendas TM ACUMU\n00:00 19 1086.20 57.17 1086.20\n12:00 17 923.94 54.35 4784.43\n13:00 10 496.19 49.62 5280.62\n19:00 50 3268.61 65.37 13322.75\n20:00 58 3077.49 58.07 16400.24\n21:00 35 1945.62 55.59 18345.86\nTotal 383 21887.05 57.15 21887.05';
     const mfy = '12:00-13:00 27 52 1.93 20 8 4\n13:00-14:00 26 49 1.88 42 6 10\n19:00-20:00 121 272 2.25 23 17 26\n20:00-21:00 145 298 2.06 37 29 46\n21:00-22:00 120 251 2.09 44 22 40';
     const v = OCR.parseVendas(vendas), m = OCR.parseMFY(mfy);
-    return { v20: v.find(x => x.h === 20).gc, noite: OCR.pickPeak(v, 'Delivery', 'noite').best.h, dia: OCR.pickPeak(v, 'Delivery', 'dia').best.h, coz: OCR.pickPeak(m, 'Cozinha', 'noite').best };
+    const c = OCR.pickPeak(m, 'Cozinha', 'noite').best;
+    return { v20: v.find(x => x.h === 20).gc, noite: OCR.pickPeak(v, 'Delivery', 'noite').best.h, dia: OCR.pickPeak(v, 'Delivery', 'dia').best.h, coz: { h: c.h, gc: c.gc, products: c.products } };
   });
   assert.equal(r.v20, 53, 'Vendas ÷ TM corrige o dígito lido errado');
   assert.equal(r.noite, 20);
@@ -1107,11 +1108,34 @@ await test('Leitura do relatório: acha o pico só nas horas do plantão', async
   assert.deepEqual(r.coz, { h: 20, gc: 145, products: 298 }, 'Cozinha pelo maior número de produtos');
 });
 
+await test('Leitura do relatório: hora fora de ordem, número cortado, coluna apagada e votação', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  for (const a of ['Cozinha', 'Balcão', 'Delivery', 'Drive'])
+    assert.equal(await page.locator('.modal [data-ocr="' + a + '"]').getAttribute('capture'), 'environment', 'botão abre a câmera: ' + a);
+  await page.evaluate(() => loadOcr());
+  const r = await page.evaluate(() => {
+    const vendas = 'Hora TCs Vendas TM ACUMU\n18:00 32 2163.23 67.60 10054.14\n19:00 50 3268.61 05.37 13322.75\n20:00 53 3077.49 58.07 16400.24\n2:00 35 1945.62 55.59 18345.86\n22:00 39 2231.40 57.23 20577.26\n23:00 3M. 1309.39\nTotal 383';
+    const mfy = '08:00-09:00 9 20 2.22 16 2 0\n09:00-10 30 29 2:90 26 0 2\n10:00-11:00 30 2.00 17 0 2\n11:00-12:60 24 8 0 0\n12:00-13:00 27 52 1.93 20 8 4';
+    const v = OCR.parseVendas(vendas), m = OCR.parseMFY(mfy);
+    const h = (rows, n) => rows.find(x => x.h === n);
+    const vote = OCR.combine([[{ h: 16, gc: 32, ok: 0 }], [{ h: 16, gc: 34, ok: 0 }], [{ h: 16, gc: 34, ok: 0 }]], true);
+    return { v19: h(v, 19)?.gc, v21: h(v, 21)?.gc, v23: h(v, 23), m9: h(m, 9), m10: h(m, 10)?.products, m11: h(m, 11)?.products, vote: vote[0].gc };
+  });
+  assert.equal(r.v19, 50, 'TM lido errado não troca o TCs certo');
+  assert.equal(r.v21, 35, '"2:00" entre 20h e 22h é 21h');
+  assert.equal(r.v23, undefined, 'número grudado em letra (3M) fica de fora');
+  assert.equal(r.m9.gc, 10, 'G/C conferido pela média'); assert.equal(r.m9.products, 29);
+  assert.equal(r.m10, 30, 'G/C apagado: o número que sobrou é o de produtos');
+  assert.equal(r.m11, 24, 'produtos nunca menor que pedidos');
+  assert.equal(r.vote, 34, 'entre leituras diferentes, vence o número que mais apareceu');
+});
+
 await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
   await more(page, 'config');
-  await page.locator('details[data-edit="cfg-lb"] > summary').click();
-  await page.waitForTimeout(400);
-  await page.locator('details[data-edit="cfg-lb-Delivery"] > summary').click();
+  // Abre a caixa (e confere que abriu: um toque durante a animação pode fechar de novo).
+  const open = async sel => { for (let k = 0; k < 4 && !(await page.locator(sel).evaluate(d => d.open)); k++) { await page.locator(sel + ' > summary').click(); await page.waitForTimeout(400) } };
+  await open('details[data-edit="cfg-lb"]');
+  await open('details[data-edit="cfg-lb-Delivery"]');
   const p = page.locator('[data-labor="Delivery"][data-i="5"][data-f="1"]');
   await p.fill('7'); await p.press('Enter'); await p.blur();
   assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '7');
