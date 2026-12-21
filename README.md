@@ -167,6 +167,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.63
 
 - Tarefas: a linha atrasada (vermelha) ocupa a mesma largura e tem os mesmos cantos da linha feita (verde).
+- Relatórios: a caixinha "Incluir no relatório" fica na direita, como nas listas.
 
 ## v0.62
 

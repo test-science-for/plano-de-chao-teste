@@ -942,6 +942,8 @@ await test('Relatórios: Limpar tempos apaga só os tempos e dá para desfazer',
   await more(page, 'relatorios');
   await page.locator('details.rb-last summary').click();
   await page.locator('details.rb-last [data-report-section]').check();
+  const cb = await page.locator('details.rb-last [data-report-section]').boundingBox(), lb = await page.locator('details.rb-last .rb-include').boundingBox();
+  assert.ok(cb.x + cb.width > lb.x + lb.width - 4, 'caixinha na direita');
   await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
   await page.locator('[data-action="clear-report"]').click();
   let d = await data(page);

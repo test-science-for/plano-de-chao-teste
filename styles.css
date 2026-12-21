@@ -479,7 +479,7 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .rb-include{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:.85rem;font-weight:700}
 .rb-include input{width:20px;height:20px;accent-color:var(--green)}
 .report-block label.rb-include{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;margin:0 14px 10px;font-size:.85rem}
-.report-block label.rb-include input{width:24px;height:24px;margin:0;flex:0 0 auto}
+.report-block label.rb-include input{width:24px;height:24px;margin:0 0 0 auto;flex:0 0 auto;order:2}
 @font-face{font-family:Letreiro;src:url(fonts/barlow-condensed-700.woff2)format("woff2");font-weight:700;font-style:normal;font-display:swap}
 :root{--sign:Letreiro,"Barlow Condensed","Arial Narrow",sans-serif}
 .data-counts b,.hero h2,.now-tile b,.week-prev b{font-family:var(--sign);font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
