@@ -638,7 +638,7 @@ await test('Editar: categoria no topo, listas fechadas, toque no nome edita', as
 await test('Visual v0.60: sem quadradinho no título, sem Salvo neste aparelho, botões e pico', async page => {
   assert.equal(await page.locator('.page-head h1').first().evaluate(e => getComputedStyle(e, '::after').content), 'none');
   assert.equal(await page.locator('#save-status').count(), 0);
-  assert.deepEqual(await page.locator('.now-tile small').allTextContents().then(l => l.map(x => x.trim())), ['Lançamentos', 'Tarefas', 'Rota hora a hora']);
+  assert.deepEqual(await page.locator('.now-tile small').allTextContents().then(l => l.map(x => x.trim())), ['Lançamentos', 'Tarefas', 'Rotas']);
   for (const v of ['lancamentos', 'rotas', 'tarefas']) {
     await nav(page, v);
     assert.deepEqual(await page.locator('.photo-bar .button').allTextContents().then(l => l.map(x => x.trim())), ['Baixar', 'Compartilhar', 'Foto']);

@@ -166,7 +166,8 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.60
 
-- Plantão: o pico "Próximo" fica em verde clarinho, sem o bloco preto na esquerda. Quadradinhos na ordem Lançamentos | Tarefas | Rota hora a hora, com nome, número e "Faltam", com cara de botão.
+- Plantão: a linha do pico "Próximo" fica em limão, sem o bloco preto na esquerda. Quadradinhos na ordem Lançamentos | Tarefas | Rotas, com nome, número e "Faltam", brancos com sombra como os outros botões.
+- Tema claro sem o verde escuro: o que era verde nas letras fica preto (app em preto, branco e limão).
 - Sem o quadradinho limão depois do título das telas e sem o aviso "Salvo neste aparelho" no topo.
 - Lançar: resumo e lotes num quadro só, com caixinha por produto (marca todas as unidades daquele produto no plantão; se entrar mais, volta a faltar). Saíram "Todos os lotes" e "Falta lançar". Linhas de produto mais baixas. "Outro produto" abre uma linha nova sempre que a última é usada.
 - Lançar, Rotas e Tarefas: botões na ordem Baixar | Compartilhar | Foto.
