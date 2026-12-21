@@ -90,11 +90,11 @@ await test('Marcar um item de rota avança a barra e fica salvo', async page => 
 
 await test('Trocar de categoria nas Rotas pela caixa que abre', async page => {
   await nav(page, 'rotas');
-  await page.locator('details.cat-pick summary').click();
+  await page.locator('details.cat-pick summary').first().click();
   const chip = page.locator('details.cat-pick .chip:not(.is-active)').first();
   const name = await chip.textContent();
   await chip.click();
-  assert.equal((await page.locator('details.cat-pick summary b').textContent()).trim(), name.trim());
+  assert.equal((await page.locator('details.cat-pick summary b').first().textContent()).trim(), name.trim());
 });
 
 await test('Limpar grava a rodada, zera os checks e dá para desfazer', async page => {
@@ -121,7 +121,8 @@ await test('Lançar: quantidade com + e digitada entram no lote', async page => 
 await test('Editar categoria e salvar o mesmo nome não apaga nada', async page => {
   await nav(page, 'lancamentos');
   const before = Object.values((await data(page)).presets)[0].length;
-  await page.locator('details[data-edit="Editar lançamentos"] summary').click();
+  await page.locator('details[data-edit="Editar lançamentos"] > summary').click();
+  await page.locator('details[data-edit="Editar lançamentos-cats"] > summary').click();
   await page.locator('[data-action="edit-log-category"]').first().click();
   await page.locator('[data-action="rename-category"]').click();
   assert.equal(Object.values((await data(page)).presets)[0].length, before);
@@ -132,7 +133,7 @@ await test('Renomear item de rota pelo nome', async page => {
   await page.locator('[data-action="rename-item"]').first().click();
   await page.locator('#modal-root input[name=name]').fill('Item renomeado no teste');
   await page.locator('[data-action="save-rename"]').click();
-  assert.ok(await page.locator('text=Item renomeado no teste').isVisible());
+  assert.ok(await page.locator('text=Item renomeado no teste').first().isVisible());
 });
 
 await test('Excluir tarefa e desfazer', async page => {
@@ -151,8 +152,8 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
   const of = c => d0.tasks.filter(t => !t.archived && (t.categories || []).includes(c)).map(t => t.id);
   const cat = d0.taskCats.find(c => of(c).length >= 2);
   assert.ok(cat, 'precisa de uma categoria com 2 tarefas');
-  await page.locator('details.cat-pick summary').click();
-  await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).click();
+  await page.locator('details.cat-pick summary').first().click();
+  await page.locator(`[data-action="task-filter"][data-filter="${cat}"]`).first().click();
   const ids = of(cat);
   await page.locator('.progline [data-action="order-toggle"]').click();
   await dragRow(page, `.order-row[data-id="${ids[0]}"]`, 1);
@@ -205,11 +206,14 @@ await test('Dados danificados ganham uma cópia antes de recomeçar', async page
 await test('Remover categoria de rota leva os itens dela e dá para desfazer', async page => {
   page.on('dialog', d => d.accept());
   await nav(page, 'rotas');
-  await page.locator('details[data-edit="Editar rotas"] summary').click();
-  const cat = await page.locator('[data-action="delete-category"][data-type="route"]').first().getAttribute('data-category');
+  await page.locator('details[data-edit="Editar rotas"] > summary').click();
+  await page.locator('details[data-edit="Editar rotas-cats"] > summary').click();
+  await page.locator('[data-action="edit-route-category"]').first().click();
+  const cat = await page.locator('.modal [data-action="delete-category"][data-type="route"]').getAttribute('data-category');
   const before = await data(page);
   const only = before.routes.filter(r => r.categories.length === 1 && r.categories[0] === cat).length;
-  await page.locator('[data-action="delete-category"][data-type="route"]').first().click();
+  await page.locator('.modal [data-action="delete-category"][data-type="route"]').click();
+  assert.equal(await page.locator('.modal').count(), 0, 'janela fecha');
   const after = await data(page);
   assert.ok(!after.routeCats.includes(cat));
   assert.equal(after.routes.length, before.routes.length - only);
@@ -555,26 +559,103 @@ await test('Agora: caixa com a fila dos picos, próximo primeiro', async page =>
 
 await test('Lançar: menu de tipos e linhas compactas', async page => {
   await nav(page, 'lancamentos');
-  await page.locator('details.cat-pick summary').click();
-  await page.locator('details.cat-pick [data-action="preset-filter"][data-filter="Breaks"]').click();
-  assert.equal((await page.locator('details.cat-pick summary b').textContent()).trim(), 'Breaks');
+  await page.locator('details.cat-pick summary').first().click();
+  await page.locator('details.cat-pick [data-action="preset-filter"][data-filter="Breaks"]').first().click();
+  assert.equal((await page.locator('details.cat-pick summary b').first().textContent()).trim(), 'Breaks');
   const h = (await page.locator('.preset-row').first().boundingBox()).height;
   assert.ok(h <= 60, 'linha de produto com até 60 px (era ~110): ' + h);
 });
 
-await test('Lançar: resumo e lotes começam fechados, numa linha cada', async page => {
-  await page.evaluate(() => { const sh = shift(); for (let k = 0; k < 3; k++) state.logs.push({ id: 'L' + k, shiftId: sh.id, type: 'Breaks', at: new Date().toISOString(), items: [{ product: 'Coca ' + k, qty: 2 }, { product: 'Água ' + k, qty: 1 }] }); save(); });
+await test('Lançar: resumo com caixinha por produto, sem lista de lotes; Plantão conta o que falta', async page => {
+  await page.evaluate(() => { const sh = shift(); for (let k = 0; k < 2; k++) state.logs.push({ id: 'L' + k, shiftId: sh.id, type: 'Breaks', at: new Date().toISOString(), dashboard: false, items: [{ product: 'Coca', qty: 2 }, { product: 'Água ' + k, qty: 1 }] }); save(); render(); });
+  const tile = () => page.locator('.now-tile').first().textContent();
+  assert.match(await tile(), /Lançar\s*3\s*Faltam/);
   await nav(page, 'lancamentos');
+  assert.equal(await page.locator('details.lot-row, [data-action="pick-sum"]').count(), 0, 'sem lista de lotes nem Todos/Falta lançar');
   assert.equal(await page.locator('details.sum-type').count(), 1);
-  assert.match(await page.locator('details.sum-type summary').textContent(), /Breaks6 produtos · 9 un\./);
-  assert.equal(await page.locator('details.sum-type[open], details.lot-row[open]').count(), 0, 'tudo fechado');
-  assert.equal(await page.locator('.sum-row:visible, .lot-list:visible').count(), 0);
-  const lh = (await page.locator('details.lot-row').first().boundingBox()).height;
-  assert.ok(lh <= 64, 'lote fechado numa linha: ' + lh);
-  await page.locator('details.lot-row summary').first().click();
-  assert.match(await page.locator('details.lot-row[open] .lot-list').textContent(), /Coca \d · 2/);
-  await page.locator('[data-action="toggle-dashboard"]').first().click();
-  assert.equal(await page.locator('details.lot-row[open]').count(), 1, 'continua aberto depois de marcar');
+  assert.match(await page.locator('details.sum-type summary').textContent(), /Breaksfaltam 3 · 6 un\./);
+  assert.equal(await page.locator('details.sum-type[open]').count(), 0, 'começa fechado');
+  await page.locator('details.sum-type summary').click();
+  await page.locator('[data-action="toggle-dashboard"][data-product="Coca"]').click();
+  let d = await data(page);
+  assert.ok(d.logs.every(l => l.items.find(i => i.product === 'Coca').dash), 'Coca marcada nos dois lotes');
+  assert.equal(await page.locator('details.sum-type[open]').count(), 1, 'continua aberto depois de marcar');
+  await page.locator('[data-action="toggle-dashboard"][data-product="Água 0"]').click();
+  await page.locator('[data-action="toggle-dashboard"][data-product="Água 1"]').click();
+  d = await data(page);
+  assert.ok(d.logs.every(l => l.dashboard), 'lote todo marcado conta como lançado');
+  await page.evaluate(() => { state.logs.push({ id: 'L9', shiftId: shift().id, type: 'Breaks', at: new Date().toISOString(), dashboard: false, items: [{ product: 'Coca', qty: 1 }] }); save(); render(); });
+  assert.match(await page.locator('[data-action="toggle-dashboard"][data-product="Coca"]').locator('xpath=ancestor::div[contains(@class,"sum-row")]').textContent(), /falta 1/);
+  await nav(page, 'plantao');
+  assert.match(await tile(), /Lançar\s*1\s*Faltam/);
+});
+
+await test('Lançar: Outro produto sempre abre outra linha e salva todos', async page => {
+  await nav(page, 'lancamentos');
+  await page.locator('[name=product]').nth(0).fill('Molho');
+  assert.equal(await page.locator('[name=product]').count(), 2, 'surgiu linha nova');
+  await page.locator('[name=product]').nth(1).fill('Sachê');
+  await page.locator('[data-action="qty-plus"][data-i="1"]').click();
+  assert.equal(await page.locator('[name=product]').count(), 3);
+  assert.equal(await page.locator('[name=product]').nth(1).inputValue(), 'Sachê', 'o + não apaga o que foi digitado');
+  await page.locator('[data-action="save-log"]').click();
+  const items = (await data(page)).logs.at(-1).items;
+  assert.deepEqual(items.map(i => i.product + ':' + i.qty), ['Molho:1', 'Sachê:2']);
+  assert.equal(await page.locator('[name=product]').count(), 1, 'depois de salvar volta a uma linha');
+});
+
+await test('Editar: categoria no topo, listas fechadas, toque no nome edita', async page => {
+  await nav(page, 'lancamentos');
+  await page.locator('details.edit-box > summary').click();
+  const box = page.locator('details.edit-box');
+  assert.match(await box.locator('.cat-pick summary').textContent(), /Categoria/);
+  assert.equal(await box.locator('details.edit-list[open]').count(), 0, 'listas fechadas');
+  assert.equal(await box.locator('.icon-button, .check-label').count(), 0, 'sem lápis, lixeira e caixinhas de categoria');
+  assert.doesNotMatch(await box.textContent(), /Produtos salvos|Mensagem ao compartilhar ·/);
+  assert.equal(await box.locator('input[name=presetName]').count(), 1);
+  await box.locator('input[name=presetName]').fill('Teste A');
+  assert.equal(await box.locator('input[name=presetName]').count(), 2, 'surge outro campo');
+  await box.locator('[data-action="add-preset-batch"]').click();
+  const cat = await page.evaluate(() => presetCategory);
+  assert.ok((await data(page)).presets[cat].includes('Teste A'), 'salvou na categoria do topo');
+  await page.locator('details.edit-box details.edit-list summary').first().click();
+  await page.locator('.edit-line', { hasText: 'Teste A' }).click();
+  await page.locator('.modal [data-action="delete-preset"]').click();
+  assert.ok(!(await data(page)).presets[cat].includes('Teste A'), 'excluiu');
+  assert.equal(await page.locator('.modal').count(), 0, 'fechou a janela');
+  for (const v of ['rotas', 'tarefas']) {
+    await nav(page, v);
+    await page.locator('details.edit-box > summary').click();
+    assert.equal(await page.locator('details.edit-box details.edit-list[open]').count(), 0);
+    assert.equal(await page.locator('details.edit-box .icon-button').count(), 0);
+  }
+  await page.locator('details.edit-box input[name=taskName]').fill('Tarefa nova');
+  await page.locator('[data-action="add-task-batch"]').click();
+  const tf = await page.evaluate(() => taskFilter);
+  assert.deepEqual((await data(page)).tasks.find(t => t.name === 'Tarefa nova').categories, [tf]);
+});
+
+await test('Visual v0.60: sem quadradinho no título, sem Salvo neste aparelho, botões e pico', async page => {
+  assert.equal(await page.locator('.page-head h1').first().evaluate(e => getComputedStyle(e, '::after').content), 'none');
+  assert.equal(await page.locator('#save-status').count(), 0);
+  assert.deepEqual(await page.locator('.now-tile small').allTextContents().then(l => l.map(x => x.trim())), ['Lançar', 'Tarefas', 'Rotas']);
+  for (const v of ['lancamentos', 'rotas', 'tarefas']) {
+    await nav(page, v);
+    assert.deepEqual(await page.locator('.photo-bar .button').allTextContents().then(l => l.map(x => x.trim())), ['Baixar', 'Compartilhar', 'Foto']);
+  }
+  await page.evaluate(() => { state.settings.radius = 'reto'; save(); render(); });
+  await nav(page, 'mais');
+  assert.equal(await page.locator('.quick-list').first().evaluate(e => getComputedStyle(e).borderTopLeftRadius), '4px', 'Cantos Retos valem no Mais');
+  await page.evaluate(() => { state.settings.radius = 'redondo'; save(); render(); });
+  assert.equal(await page.locator('.quick-list').first().evaluate(e => getComputedStyle(e).borderTopLeftRadius), '26px', 'Cantos Redondos valem no Mais');
+});
+
+await test('Relatórios: sem botão Salvar, o que digita fica salvo', async page => {
+  await more(page, 'relatorios');
+  assert.equal(await page.locator('[data-action="save-report"]').count(), 0);
+  await page.locator('details.rb-last summary').click();
+  await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).reportMetrics?.last?.MFY === '45', KEY);
 });
 
 await test('Backup: Mandar envia .txt; se o celular recusar, salva e o selo fica certo', async page => {
@@ -842,7 +923,7 @@ await test('Quem usava Atual ou Clássico passa para o Carimbo', async page => {
   }
 });
 
-await test('Mais: aviso de backup atrasado; Ordenar sem a frase; categorias no molde; sem seleção de texto', async page => {
+await test('Mais: aviso de backup atrasado; Ordenar sem a frase; sem seleção de texto', async page => {
   await page.evaluate(() => { state.settings.lastBackup = null; save(); render(); });
   assert.match(await page.locator('.nav-item[data-view="mais"]').getAttribute('class'), /has-dot/, 'pontinho no Mais');
   await page.evaluate(() => { state.settings.lastBackup = new Date().toISOString(); save(); render(); });
@@ -852,13 +933,7 @@ await test('Mais: aviso de backup atrasado; Ordenar sem a frase; categorias no m
   await page.locator('[data-action="order-toggle"]').first().click();
   assert.doesNotMatch(await page.locator('.order-box').textContent(), /Segure/);
   await nav(page, 'tarefas');
-  await page.evaluate(() => { document.querySelector('.check-label').closest('details').open = true; });
-  const lab = page.locator('.check-label').first();
-  await lab.scrollIntoViewIfNeeded();
-  const before = await lab.evaluate(e => getComputedStyle(e).backgroundColor);
-  assert.equal(await lab.locator('input').evaluate(e => getComputedStyle(e).appearance), 'none', 'caixinha no molde do estilo');
-  await lab.click();
-  assert.notEqual(await lab.evaluate(e => getComputedStyle(e).backgroundColor), before, 'categoria marcada muda de cor');
+  await page.evaluate(() => { document.querySelector('details.edit-box').open = true; });
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).userSelect), 'none', 'sem seleção de texto');
   assert.equal(await page.locator('input[name=taskName]').first().evaluate(e => getComputedStyle(e).userSelect), 'text', 'campos continuam editáveis');
 });

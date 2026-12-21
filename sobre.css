@@ -1,5 +1,5 @@
 @font-face{font-family:Letreiro;src:url(fonts/barlow-condensed-700.woff2)format("woff2");font-weight:700;font-style:normal;font-display:swap}
-:root{--bg:#FBFAF7;--surface:#fff;--text:#1A1A18;--muted:#5E5C55;--line:#DDD9CE;--green:#3F6E0E;--green-dark:#33590B;--yellow:#FFD84D;--accent:#C8F560;--ink:#1A1A18;--edge:#1A1A18;--stripe:#1A1A18;--hard:1px 1px 0 #1A1A18,2px 2px 0 #1A1A18,3px 3px 0 #1A1A18;color-scheme:light dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--bg:#FBFAF7;--surface:#fff;--text:#1A1A18;--muted:#5E5C55;--line:#DDD9CE;--green:#1A1A18;--green-dark:#1A1A18;--yellow:#FFD84D;--accent:#C8F560;--ink:#1A1A18;--edge:#1A1A18;--stripe:#1A1A18;--hard:1px 1px 0 #1A1A18,2px 2px 0 #1A1A18,3px 3px 0 #1A1A18;color-scheme:light dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 /* tema escolhido no app (sobre.js põe data-theme e data-skin), senão o do celular */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;--bg:#161614;--surface:#1F1F1C;--text:#ECEAE3;--muted:#A3A197;--line:#34332F;--green:#C8F560;--green-dark:#DDF99A;--edge:#4D4C46;--stripe:#5F5E58;--hard:1px 1px 0 #000,2px 2px 0 #000,3px 3px 0 #000}

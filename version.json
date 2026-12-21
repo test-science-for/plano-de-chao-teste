@@ -1,16 +1,14 @@
 {
   "app": "Plano de Chão",
-  "version": "0.59.0-beta",
-  "build": "pwa-v59-android",
+  "version": "0.60.0-beta",
+  "build": "pwa-v60-android",
   "language": "pt-BR",
   "notes": [
-    "Dois estilos em Aparência: Carimbo (padrão) e Cápsula; o Clássico saiu",
-    "Caixinha de marcar no lado direito, para a mão direita",
-    "Dupla checagem: digitou uma data válida, o item já fica marcado e vai para o próximo",
-    "Carimbo das fotos novo, maior e no meio de baixo da foto",
-    "Cantos mais suaves e mais cor (limão e verde) nas telas",
-    "Agora em limão no Plantão; categorias para marcar no mesmo molde em todas as telas",
-    "Aviso no Mais quando o backup está atrasado",
-    "Letras pequenas maiores e sem seleção de texto sem querer"
+    "Plantão: pico Próximo em verde e quadradinhos Lançamentos, Tarefas e Rota hora a hora",
+    "Lançar: resumo com caixinha por produto, lista mais compacta e Outro produto sempre com linha nova",
+    "Baixar, Compartilhar e Foto nessa ordem",
+    "Editar mais curto: categoria no topo, listas fechadas, toque no nome para editar",
+    "Relatórios salvam sozinhos; sem aviso Salvo neste aparelho",
+    "Cantos Retos e Redondos valem na tela Mais"
   ]
 }
