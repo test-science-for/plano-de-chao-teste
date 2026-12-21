@@ -1,9 +1,10 @@
 {
   "app": "Plano de Chão",
-  "version": "0.64.0-beta",
-  "build": "pwa-v64-android",
+  "version": "0.65.0-beta",
+  "build": "pwa-v65-android",
   "language": "pt-BR",
   "notes": [
-    "Delivery: dois-pontos já no primeiro número (4 vira 0:04)"
+    "Sobre: Abrir o app leva para o Plantão",
+    "Mais: Fotos em Registros"
   ]
 }

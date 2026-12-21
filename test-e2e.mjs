@@ -411,6 +411,7 @@ await test('Dados e backup mostra se os dados estão protegidos; Permissões fic
 await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async page => {
   await nav(page, 'mais');
   assert.equal(await page.locator('.mais-group[aria-label="Turno"] [data-view="relatorios"]').count(), 1);
+  assert.equal(await page.locator('.mais-group[aria-label="Registros"] [data-view="fotos"]').count(), 1, 'Fotos em Registros');
   assert.equal(await page.locator('.mais-group[aria-label="App"] a.quick[href="sobre.html"]').count(), 1, 'Sobre o app em Mais');
   await page.locator('.quick[data-view="config"]').click();
   assert.equal(await page.locator('[data-action="open-feedback"]').count(), 0, 'não repete em Configurações');
@@ -957,6 +958,10 @@ await test('Sobre: Abrir o app no final e blocos surgem ao descer', async page =
   await page.goto(url + 'sobre.html');
   assert.equal(await page.locator('.hero .cta').count(), 0, 'sem botão no topo');
   assert.equal(await page.locator('main > :last-child .cta').count(), 1, 'botão no final');
+  await page.evaluate(() => sessionStorage.setItem('plano-current-view', 'mais'));
+  await page.locator('main > :last-child .cta').click();
+  await page.waitForSelector('nav [data-view="plantao"].is-active');
+  await page.goto(url + 'sobre.html');
   assert.ok(await page.locator('.backup-tip').isVisible());
   const end = page.locator('.end-cta');
   assert.match(await end.getAttribute('class'), /reveal/);
