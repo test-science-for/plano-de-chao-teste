@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.70
+
+- Campo de texto em foco: contorno por dentro da caixa, sem invadir os botões ao lado (Lançar).
+
 ## v0.69
 
 - Dados e backup: "Excluídos nos últimos 7 dias" aparece sempre, com aviso quando está vazio (antes só aparecia depois de excluir algo).

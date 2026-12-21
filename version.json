@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.69.0-beta",
-  "build": "pwa-v69-android",
+  "version": "0.70.0-beta",
+  "build": "pwa-v70-android",
   "language": "pt-BR",
   "notes": [
-    "Excluídos nos últimos 7 dias sempre visível em Dados e backup"
+    "Campo de texto em foco com contorno por dentro, sem invadir os botões ao lado."
   ]
 }
