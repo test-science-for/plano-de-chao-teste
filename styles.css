@@ -674,3 +674,6 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sum-card .sum-row .row-main{flex:1;min-width:0}
 .sum-card .sum-row .row-main small{color:var(--muted);font-size:.8125rem}
 .sum-card .sum-q{font-size:1.05rem;min-width:2ch;text-align:right}
+.report-clear{display:flex;justify-content:flex-end}
+.report-clear .button{gap:6px}
+.report-clear .ic{width:18px;height:18px}
