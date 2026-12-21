@@ -1,10 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.63.0-beta",
-  "build": "pwa-v63-android",
+  "version": "0.64.0-beta",
+  "build": "pwa-v64-android",
   "language": "pt-BR",
   "notes": [
-    "Tarefa atrasada com o mesmo formato da linha feita",
-    "Relatórios: Incluir no relatório com a caixinha na direita"
+    "Delivery: dois-pontos já no primeiro número (4 vira 0:04)"
   ]
 }
