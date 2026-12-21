@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.68
+
+- Mais › Novidades: linha do tempo com as principais mudanças de cada versão. A cada versão com mudança visível, entra um cartão novo no topo (o teste confere).
+
 ## v0.67
 
 - Plantão: GCs, Produtos e Pessoas aceitam só números, até 4 dígitos.

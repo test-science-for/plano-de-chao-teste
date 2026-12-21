@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.67.0-beta",
-  "build": "pwa-v67-android",
+  "version": "0.68.0-beta",
+  "build": "pwa-v68-android",
   "language": "pt-BR",
   "notes": [
-    "GCs, Produtos e Pessoas com até 4 números"
+    "Nova tela Novidades em Mais"
   ]
 }
