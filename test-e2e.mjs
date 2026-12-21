@@ -569,7 +569,7 @@ await test('Lançar: menu de tipos e linhas compactas', async page => {
 await test('Lançar: resumo com caixinha por produto, sem lista de lotes; Plantão conta o que falta', async page => {
   await page.evaluate(() => { const sh = shift(); for (let k = 0; k < 2; k++) state.logs.push({ id: 'L' + k, shiftId: sh.id, type: 'Breaks', at: new Date().toISOString(), dashboard: false, items: [{ product: 'Coca', qty: 2 }, { product: 'Água ' + k, qty: 1 }] }); save(); render(); });
   const tile = () => page.locator('.now-tile').first().textContent();
-  assert.match(await tile(), /Lançamentos\s*3\s*Faltam/);
+  assert.match(await tile(), /Lançar\s*3\s*Faltam/);
   await nav(page, 'lancamentos');
   assert.equal(await page.locator('details.lot-row, [data-action="pick-sum"]').count(), 0, 'sem lista de lotes nem Todos/Falta lançar');
   assert.equal(await page.locator('details.sum-type').count(), 1);
@@ -587,7 +587,7 @@ await test('Lançar: resumo com caixinha por produto, sem lista de lotes; Plant�
   await page.evaluate(() => { state.logs.push({ id: 'L9', shiftId: shift().id, type: 'Breaks', at: new Date().toISOString(), dashboard: false, items: [{ product: 'Coca', qty: 1 }] }); save(); render(); });
   assert.match(await page.locator('[data-action="toggle-dashboard"][data-product="Coca"]').locator('xpath=ancestor::div[contains(@class,"sum-row")]').textContent(), /falta 1/);
   await nav(page, 'plantao');
-  assert.match(await tile(), /Lançamentos\s*1\s*Faltam/);
+  assert.match(await tile(), /Lançar\s*1\s*Faltam/);
 });
 
 await test('Lançar: Outro produto sempre abre outra linha e salva todos', async page => {
@@ -638,7 +638,7 @@ await test('Editar: categoria no topo, listas fechadas, toque no nome edita', as
 await test('Visual v0.60: sem quadradinho no título, sem Salvo neste aparelho, botões e pico', async page => {
   assert.equal(await page.locator('.page-head h1').first().evaluate(e => getComputedStyle(e, '::after').content), 'none');
   assert.equal(await page.locator('#save-status').count(), 0);
-  assert.deepEqual(await page.locator('.now-tile small').allTextContents().then(l => l.map(x => x.trim())), ['Lançamentos', 'Tarefas', 'Rotas']);
+  assert.deepEqual(await page.locator('.now-tile small').allTextContents().then(l => l.map(x => x.trim())), ['Lançar', 'Tarefas', 'Rotas']);
   for (const v of ['lancamentos', 'rotas', 'tarefas']) {
     await nav(page, v);
     assert.deepEqual(await page.locator('.photo-bar .button').allTextContents().then(l => l.map(x => x.trim())), ['Baixar', 'Compartilhar', 'Foto']);
