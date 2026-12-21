@@ -153,3 +153,4 @@
 /* v0.62: atrasadas em destaque, sem faixa na lateral */
 [data-skin=papel] .now-tiles .now-tile i.is-late{color:var(--red);font-weight:800}
 [data-skin=papel] .compact-row.is-late .late{font-weight:800}
+[data-skin=papel] .news-card{border-color:var(--edge);box-shadow:var(--drop)}

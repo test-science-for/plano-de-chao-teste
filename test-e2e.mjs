@@ -1069,9 +1069,17 @@ await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page =
   assert.equal(a.people, '1234');
 });
 
+await test('Mais › Novidades: linha do tempo com a versão atual no topo', async page => {
+  await more(page, 'novidades');
+  const first = page.locator('.news-card').first();
+  assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
+  assert.equal(await first.locator('footer b').textContent(), await page.evaluate(() => APP_VERSION));
+  assert.ok(await page.locator('.news-card').count() >= 10);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
-  for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
+  for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
 });
 
 await browser.close();
