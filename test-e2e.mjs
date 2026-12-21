@@ -1002,6 +1002,31 @@ await test('Fotos: Baixar | Compartilhar | Câmera | Galeria', async page => {
   assert.deepEqual(l.map(x => x.trim()), ['Baixar', 'Compartilhar', 'Câmera', 'Galeria']);
 });
 
+await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora em cima', async page => {
+  await addPhotos(page, 3);
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length >= 3, KEY);
+  await page.evaluate(() => { state.photos.forEach((p, i) => { p.name = 'Rota Salão ' + (i + 1) + ' · 05:4' + i }); save(); render(); });
+  const fig = page.locator('.photo').first();
+  assert.match(await fig.locator('.photo-time').textContent(), /^05:4\d$/, 'hora em cima');
+  assert.match(await fig.locator('figcaption').textContent(), /^Rota Salão \d$/, 'embaixo só o nome');
+  const blocked = await fig.locator('img').evaluate(img => !img.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  assert.ok(blocked, 'segurar não abre o menu do navegador');
+  assert.equal((await page.locator('.sel-bar b').textContent()).trim(), '1 selecionada');
+  await page.locator('.photo').nth(1).locator('.photo-open').click();
+  assert.equal((await page.locator('.sel-bar b').textContent()).trim(), '2 selecionadas');
+  assert.deepEqual((await page.locator('.sel-bar .button').allTextContents()).map(x => x.trim()), ['Baixar', 'Compartilhar', 'Apagar']);
+  await page.locator('[data-action="sel-all"]').click();
+  assert.equal((await page.locator('.sel-bar b').textContent()).trim(), '3 selecionadas');
+  await page.locator('[data-action="sel-cancel"]').click();
+  assert.equal(await page.locator('.sel-bar').count(), 0);
+  await page.locator('[data-action="sel-start"]').click();
+  await page.locator('.photo').first().locator('.photo-open').click();
+  page.once('dialog', d => d.accept());
+  await page.locator('[data-action="sel-delete"]').click();
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).photos.length === 2, KEY);
+  assert.equal(await page.locator('.sel-bar').count(), 0, 'sai da seleção depois de apagar');
+});
+
 await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e backup', async page => {
   await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); save(); render(); });
   await more(page, 'historico');
