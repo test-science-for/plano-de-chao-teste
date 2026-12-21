@@ -962,6 +962,70 @@ await test('Sobre: Abrir o app no final e blocos surgem ao descer', async page =
   await page.waitForFunction(() => document.querySelector('.end-cta').classList.contains('is-in'));
 });
 
+await test('Lançar: Salvar lote fixo embaixo diz quantos produtos vão', async page => {
+  await nav(page, 'lancamentos');
+  const b = page.locator('#lot-save-btn');
+  assert.equal((await b.textContent()).trim(), 'Salvar lote');
+  await page.locator('[data-action="pq-plus"]').first().click();
+  assert.equal((await b.textContent()).trim(), 'Salvar lote · 1 produto');
+  await page.locator('[name=product]').first().fill('Molho');
+  await page.locator('[name=qty]').first().fill('2');
+  await page.waitForFunction(() => document.querySelector('#lot-save-btn').textContent.includes('2 produtos'));
+  assert.equal(await page.locator('.lot-save').evaluate(e => getComputedStyle(e).position), 'sticky');
+});
+
+await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio diz Nada ainda', async page => {
+  await page.evaluate(() => { state.tasks.push({ id: 'atr', name: 'Tarefa atrasada', categories: [state.taskCats[0]], times: ['00:00'] }); save(); render(); });
+  const tiles = page.locator('.now-tile');
+  assert.match(await tiles.nth(0).textContent(), /Lançar\s*—\s*Nada ainda/);
+  assert.equal(await tiles.nth(0).locator('i.is-late').count(), 0, 'Nada ainda não fica vermelho');
+  assert.match(await tiles.nth(1).textContent(), /1 atrasada/);
+  await nav(page, 'tarefas');
+  assert.ok(await page.locator('.compact-row.is-late').first().isVisible());
+});
+
+await test('Fotos: Baixar | Compartilhar | Câmera | Galeria', async page => {
+  await more(page, 'fotos');
+  const l = await page.locator('.photo-bar.pb-2 .button').allTextContents();
+  assert.deepEqual(l.map(x => x.trim()), ['Baixar', 'Compartilhar', 'Câmera', 'Galeria']);
+});
+
+await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e backup', async page => {
+  await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); save(); render(); });
+  await more(page, 'historico');
+  await page.locator('[data-action="delete-shift"][data-id="velho"]').click();
+  assert.ok(!(await data(page)).shifts.some(s => s.id === 'velho'));
+  await page.locator('[data-action="undo"]').click();
+  assert.ok((await data(page)).shifts.some(s => s.id === 'velho'), 'Desfazer volta');
+  await page.locator('[data-action="delete-shift"][data-id="velho"]').click();
+  await more(page, 'backup');
+  assert.match(await page.locator('.trash-box').textContent(), /Plantão de 01\/12/);
+  await page.locator('[data-action="restore-trash"][data-id="velho"]').click();
+  const d = await data(page);
+  assert.ok(d.shifts.some(s => s.id === 'velho' && !s.trashKind), 'restaurado');
+  assert.equal(await page.locator('.trash-box').count(), 0);
+  await page.evaluate(() => { state.trash.push({ id: 'antigo', name: 'x', trashKind: 'task', trashedAt: new Date(Date.now() - 8 * 864e5).toISOString() }); save(); render(); });
+  assert.equal(await page.locator('.trash-box').count(), 0, 'mais de 7 dias não aparece');
+});
+
+await test('Relatórios: Delivery com teclado de números e dois-pontos sozinho', async page => {
+  await more(page, 'relatorios');
+  const f = page.locator('[data-report-key="Delivery"]').first();
+  await f.locator('xpath=ancestor::details').locator('summary').first().click();
+  assert.equal(await f.getAttribute('inputmode'), 'numeric');
+  await f.pressSequentially('418');
+  assert.equal(await f.inputValue(), '4:18');
+  await f.fill(''); await f.pressSequentially('1205');
+  assert.equal(await f.inputValue(), '12:05');
+});
+
+await test('Resumo da operação vazio mostra Preencher picos', async page => {
+  await page.evaluate(() => { const s = shift(); for (const a of Object.keys(s.areas || {})) s.areas[a] = {}; save(); render(); });
+  assert.equal(await page.locator('.shift-summary').count(), 0);
+  await page.locator('.summary-empty [data-action="edit-shift"]').click();
+  assert.ok(await page.locator('.modal [data-shift-form]').isVisible());
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

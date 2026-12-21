@@ -1,11 +1,12 @@
 {
   "app": "Plano de Chão",
-  "version": "0.61.0-beta",
-  "build": "pwa-v61-android",
+  "version": "0.62.0-beta",
+  "build": "pwa-v62-android",
   "language": "pt-BR",
   "notes": [
-    "Linha Agora do Plantão sem contorno grosso",
-    "Relatórios: botão Limpar tempos, com Desfazer",
-    "Sobre: blocos surgem ao descer e Abrir o app no final"
+    "Lançar: Salvar lote fixo embaixo, com quantos produtos",
+    "Tarefas atrasadas em destaque",
+    "Excluídos nos últimos 7 dias em Dados e backup",
+    "Delivery com teclado de números e dois-pontos sozinho"
   ]
 }

@@ -164,6 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.62
+
+- Lançar: "Salvar lote" fica fixo embaixo e mostra quantos produtos vão no lote.
+- Tarefas atrasadas em destaque na tela Tarefas; o quadradinho Tarefas do Plantão diz quantas estão atrasadas.
+- Quadradinho Lançar sem nada lançado mostra "—" e "Nada ainda".
+- Fotos: botões na ordem Baixar | Compartilhar | Câmera | Galeria.
+- Excluir plantão no Histórico tem Desfazer; plantões, tarefas e itens de rota excluídos ficam 7 dias em Mais › Dados e backup › "Excluídos nos últimos 7 dias", com Restaurar.
+- Relatórios: Delivery abre o teclado de números e põe os dois-pontos sozinho (418 vira 4:18).
+- Resumo da operação vazio mostra o botão "Preencher picos" no lugar da tabela de traços.
+
 ## v0.61
 
 - Plantão: a linha "Agora" (pico acontecendo) em limão sem o contorno preto grosso.
