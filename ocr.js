@@ -6,8 +6,10 @@
   // Teste de SIMD do WebAssembly (o mesmo do wasm-feature-detect).
   const SIMD = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
   const WHITELIST = '0123456789:.,-HoraTCsVendasMACUGSNTotl/ ';
-  let worker = null;
-  let onStep = null;
+  // Dois leitores trabalhando juntos quando o aparelho tem núcleos sobrando (quase todo celular).
+  const POOL = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
+  const workers = [];
+  const onStep = [];
 
   function loadLib() {
     if (window.Tesseract) return Promise.resolve();
@@ -20,99 +22,340 @@
     });
   }
 
-  async function getWorker() {
-    if (worker) return worker;
-    await loadLib();
+  function makeWorker(i) {
     const simd = WebAssembly.validate(SIMD);
-    worker = await window.Tesseract.createWorker('eng', 1, {
+    return loadLib().then(() => window.Tesseract.createWorker('eng', 1, {
       workerPath: BASE + 'worker.min.js',
       corePath: BASE + (simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
       langPath: BASE.replace(/\/$/, ''),
       gzip: true,
       workerBlobURL: false,
-      logger: m => onStep && onStep(m),
+      logger: m => onStep[i] && onStep[i](m),
+    })).then(async w => {
+      await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: WHITELIST, tessedit_do_invert: '0' });
+      return w;
     });
-    await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: WHITELIST });
-    return worker;
+  }
+  // Abre os leitores uma vez só (também quando "warm" e "read" pedem ao mesmo tempo).
+  let idle = 0;
+  function getWorkers(n = POOL) {
+    clearTimeout(idle);
+    for (let i = 0; i < n; i++) if (!workers[i]) workers[i] = makeWorker(i).catch(e => { workers[i] = null; throw e });
+    return Promise.all(workers.slice(0, n));
+  }
+  // Parados por 2 minutos, os leitores são fechados para devolver a memória ao celular.
+  function rest() {
+    clearTimeout(idle);
+    idle = setTimeout(() => workers.splice(0).forEach(p => p && p.then(w => w.terminate()).catch(() => {})), 120000);
   }
 
-  // Gira, reduz e tira a sombra do papel: sobra texto preto em fundo branco.
-  async function prep(file, rot) {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const sc = Math.min(1, 2600 / Math.max(bmp.width, bmp.height));
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
+  const ctx2d = c => c.getContext('2d', { willReadFrequently: true });
+
+  // 1) Tira a sombra: compara cada ponto com o fundo em volta (em proporção, para valer
+  //    também na parte escura da foto) e separa o que é tinta do que é papel.
+  function binarize(bmp, maxSide, k = 0.2) {
+    const sc = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
-    const cw = rot % 180 ? h : w, ch = rot % 180 ? w : h;
-    const c = document.createElement('canvas');
-    c.width = cw; c.height = ch;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    x.translate(cw / 2, ch / 2); x.rotate(rot * Math.PI / 180); x.drawImage(bmp, -w / 2, -h / 2, w, h);
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    bmp.close?.();
-    const b = document.createElement('canvas');
-    b.width = cw; b.height = ch;
-    const bx = b.getContext('2d', { willReadFrequently: true });
-    bx.filter = 'blur(28px)'; bx.drawImage(c, 0, 0);
-    const img = x.getImageData(0, 0, cw, ch), bg = bx.getImageData(0, 0, cw, ch).data, d = img.data;
-    const diff = new Uint8Array(cw * ch), hist = new Uint32Array(256);
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-      const g = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10, gb = (bg[i] * 3 + bg[i + 1] * 6 + bg[i + 2]) / 10;
-      const v = gb > g ? Math.min(255, Math.round(gb - g)) : 0;
-      diff[p] = v; hist[v]++;
+    const c = canvas(w, h), x = ctx2d(c);
+    x.drawImage(bmp, 0, 0, w, h);
+    const sw = Math.max(1, w >> 3), sh = Math.max(1, h >> 3), small = canvas(sw, sh), sx = ctx2d(small);
+    sx.drawImage(c, 0, 0, sw, sh);
+    // Fundo = maior brilho perto (papel), depois suavizado.
+    const sd = sx.getImageData(0, 0, sw, sh), sp = sd.data, tmp = new Uint8ClampedArray(sp.length);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) {
+        let m = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const X = Math.min(sw - 1, Math.max(0, xx + dx)), Y = Math.min(sh - 1, Math.max(0, yy + dy)), k = (Y * sw + X) * 4;
+          const g = sp[k] * .3 + sp[k + 1] * .59 + sp[k + 2] * .11; if (g > m) m = g;
+        }
+        const k = (yy * sw + xx) * 4; tmp[k] = tmp[k + 1] = tmp[k + 2] = m; tmp[k + 3] = 255;
+      }
+      sp.set(tmp);
+    }
+    sx.putImageData(sd, 0, 0);
+    const bgc = canvas(w, h), bx = ctx2d(bgc);
+    bx.filter = 'blur(' + Math.max(2, Math.round(Math.max(w, h) / 200)) + 'px)';
+    bx.drawImage(small, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, bg = bx.getImageData(0, 0, w, h).data;
+    const n = w * h, v = new Uint8Array(n), hist = new Uint32Array(256);
+    for (let i = 0, p = 0; p < n; i += 4, p++) {
+      const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, b = Math.max(bg[i], g, 24);
+      const r = Math.min(255, Math.round((b - g) / b * 420));
+      v[p] = r; hist[r]++;
     }
     let acc = 0, p99 = 255;
-    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= diff.length * 0.01) { p99 = v; break } }
-    const t = Math.max(12, p99 / 3);
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) { const o = diff[p] >= t ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = o; d[i + 3] = 255 }
-    x.putImageData(img, 0, 0);
+    for (let k = 255; k >= 0; k--) { acc += hist[k]; if (acc >= n * 0.01) { p99 = k; break } }
+    const t = Math.max(24, p99 * k), bin = new Uint8Array(n);
+    for (let p = 0; p < n; p++) bin[p] = v[p] >= t ? 1 : 0;
+    return { w, h, bin, v, p99 };
+  }
+
+  // 2) Acha as letras (manchas do tamanho de um número) e joga fora o resto (granito, sombra, borda).
+  function components(w, h, bin) {
+    const lab = new Int32Array(w * h), parent = [0];
+    const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a] } return a };
+    let next = 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x; if (!bin[p]) continue;
+      const l = x ? lab[p - 1] : 0, u = y ? lab[p - w] : 0;
+      if (l && u) { const a = find(l), b = find(u); lab[p] = Math.min(a, b); if (a !== b) parent[Math.max(a, b)] = Math.min(a, b) }
+      else if (l || u) lab[p] = l || u;
+      else { lab[p] = next; parent.push(next); next++ }
+    }
+    const box = new Map();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x; if (!lab[p]) continue;
+      const r = find(lab[p]); lab[p] = r;
+      let b = box.get(r); if (!b) box.set(r, b = { x0: x, y0: y, x1: x, y1: y, n: 0 });
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; b.n++;
+    }
+    return { lab, boxes: [...box.entries()].map(([id, b]) => ({ id, ...b, bw: b.x1 - b.x0 + 1, bh: b.y1 - b.y0 + 1 })) };
+  }
+
+  const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
+  // Engrossa a tinta (rx para os lados, ry para cima e para baixo).
+  function dilate(w, h, src, rx, ry) {
+    const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { const row = y * w; let run = -1e9;
+      for (let x = 0; x < w; x++) if (src[row + x]) { const a = Math.max(0, x - rx), b = Math.min(w - 1, x + rx); for (let k = Math.max(a, run + 1); k <= b; k++) t[row + k] = 1; run = b } }
+    for (let x = 0; x < w; x++) { let run = -1e9;
+      for (let y = 0; y < h; y++) if (t[y * w + x]) { const a = Math.max(0, y - ry), b = Math.min(h - 1, y + ry); for (let k = Math.max(a, run + 1); k <= b; k++) o[k * w + x] = 1; run = b } }
+    return o;
+  }
+
+  // 3) Prepara a foto: tira a sombra, junta os pontinhos da impressora em números, acha se o
+  //    papel está em pé ou deitado, endireita a inclinação, recorta só a tabela e deixa os
+  //    números num tamanho bom para ler.
+  async function analyze(file, opt = {}) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const { w, h, bin, v, p99 } = binarize(bmp, opt.side || 2000, opt.k || 0.2);
+    bmp.close?.();
+    const big = Math.max(w, h), r = Math.max(2, Math.round(big / 650));
+    const { lab, boxes } = components(w, h, dilate(w, h, bin, r, r));
+    const minS = Math.max(6, Math.round(big / 250)), maxS = Math.round(big / 22);
+    const blobs = boxes.filter(b => Math.min(b.bw, b.bh) >= minS && Math.min(b.bw, b.bh) <= maxS && Math.max(b.bw, b.bh) <= big / 2);
+    // Números viram traços compridos: deitados na foto em pé, em pé na foto deitada.
+    // Em pé ou deitado: engrossando só para os lados, os números de uma linha se juntam (sobram
+    // menos manchas) se o papel está em pé; engrossando só para cima, se está deitado.
+    const count = m => components(w, h, m).boxes.filter(b => Math.max(b.bw, b.bh) >= minS).length;
+    const lying = count(dilate(w, h, bin, 3 * r, 1)) > count(dilate(w, h, bin, 1, 3 * r));
+    const keep = new Uint8Array(boxes.reduce((m, b) => Math.max(m, b.id), 0) + 1);
+    for (const b of blobs) keep[b.id] = 1;
+    const midN = median(blobs.map(b => b.n)), solid = blobs.filter(b => b.n >= midN && Math.max(b.bw, b.bh) < big / 8);
+    const lineH = Math.max(8, median((solid.length > 10 ? solid : blobs).map(b => lying ? b.bw : b.bh)) - 2 * r);
+    // Inclinação: testa ângulos e fica com o que deixa as linhas mais "retas" (projeção mais marcada).
+    const pts = blobs.map(b => lying ? [b.y0 + b.bh / 2, -(b.x0 + b.bw / 2), b.n] : [b.x0 + b.bw / 2, b.y0 + b.bh / 2, b.n]);
+    let bestA = 0, bestS = -1;
+    for (let a = -12; a <= 12; a += 0.5) {
+      const rad = a * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad), bins = new Map();
+      for (const [px, py, n] of pts) { const k = Math.round((py * cs - px * sn) / (lineH / 2)); bins.set(k, (bins.get(k) || 0) + n) }
+      let sc = 0; for (const c of bins.values()) sc += c * c;
+      if (sc > bestS + 1e-6 * sc || (sc === bestS && Math.abs(a) < Math.abs(bestA))) { bestS = sc; bestA = a }
+    }
+    // Imagem limpa: só a tinta que faz parte de números (preto no branco).
+    const clean = canvas(w, h), cx = ctx2d(clean), id = cx.createImageData(w, h), dd = id.data;
+    for (let p = 0, i = 0; p < lab.length; p++, i += 4) { const on = bin[p] && keep[lab[p]]; dd[i] = dd[i + 1] = dd[i + 2] = on ? 0 : 255; dd[i + 3] = 255 }
+    cx.putImageData(id, 0, 0);
+    const xs = blobs.map(b => b.x0 + b.bw / 2), ys = blobs.map(b => b.y0 + b.bh / 2);
+    const q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(s.length * f)))] || 0 };
+    const pad = lineH * 4;
+    const crop = blobs.length > 10 ? { x0: Math.max(0, q(xs, 0.01) - pad), y0: Math.max(0, q(ys, 0.01) - pad), x1: Math.min(w, q(xs, 0.99) + pad), y1: Math.min(h, q(ys, 0.99) + pad) } : { x0: 0, y0: 0, x1: w, y1: h };
+    const scale = Math.min(1.6, Math.max(0.4, (opt.target || 32) / lineH));
+    // De cabeça para baixo? O ponto dos centavos (3788.92) fica embaixo da linha quando o papel está certo.
+    const fine = components(w, h, dilate(w, h, bin, 1, 1)).boxes;
+    const H = b => lying ? b.bw : b.bh, Y0 = b => lying ? b.x0 : b.y0, X0 = b => lying ? b.y0 : b.x0, W = b => lying ? b.bh : b.bw;
+    const tallB = fine.filter(b => H(b) >= lineH * 0.6 && H(b) <= lineH * 1.6 && W(b) <= lineH * 1.2);
+    const dots = fine.filter(b => H(b) <= lineH * 0.3 && W(b) <= lineH * 0.3 && H(b) >= 2);
+    let low = 0, high = 0;
+    if (tallB.length > 20 && dots.length) {
+      const grid = new Map(), cell = lineH * 2, key = (gx, gy) => gx + ',' + gy;
+      for (const b of tallB) { const k = key(Math.floor(X0(b) / cell), Math.floor(Y0(b) / cell)); (grid.get(k) || grid.set(k, []).get(k)).push(b) }
+      for (const d of dots) {
+        const cx = X0(d) + W(d) / 2, cy = Y0(d) + H(d) / 2, gx = Math.floor(cx / cell), gy = Math.floor(cy / cell);
+        let near = null, dist = 1e9;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get(key(gx + i, gy + j)) || []) {
+          if (cy < Y0(b) - 1 || cy > Y0(b) + H(b) + 1) continue;
+          const dx = Math.max(X0(b) - cx, cx - (X0(b) + W(b)), 0);
+          if (dx < lineH * 0.6 && dx < dist) { dist = dx; near = b }
+        }
+        if (!near) continue;
+        const rel = (cy - Y0(near)) / H(near);
+        if (rel > 0.72) low++; else if (rel < 0.28) high++;
+      }
+    }
+    const flipped = lying ? low > high * 1.3 : high > low * 1.3;
+    return { clean, crop, lying, flipped, votes: [low, high], skew: bestA, scale, glyphs: blobs.length, lineH, r, w, h, v, p99, lab, keep };
+  }
+
+  // Mesma foto com a tinta mais fina (corte mais alto): ajuda quando os números saem grudados.
+  // Aproveita o que já foi achado (posição, inclinação, recorte), então sai quase de graça.
+  function thinner(a, k) {
+    const { w, h, v, lab, keep } = a, t = Math.max(24, a.p99 * k);
+    const clean = canvas(w, h), cx = ctx2d(clean), id = cx.createImageData(w, h), dd = id.data;
+    for (let p = 0, i = 0; p < lab.length; p++, i += 4) { const on = v[p] >= t && keep[lab[p]]; dd[i] = dd[i + 1] = dd[i + 2] = on ? 0 : 255; dd[i + 3] = 255 }
+    cx.putImageData(id, 0, 0);
+    return { ...a, clean };
+  }
+
+  // Desenha a tabela girada (rot = 0/90/180/270 mais a inclinação) para o leitor.
+  function render(a, rot, mult = 1, soft = a.soft) {
+    const { clean, crop } = a, scale = a.scale * mult;
+    const cw = (crop.x1 - crop.x0) * scale, ch = (crop.y1 - crop.y0) * scale;
+    const ang = (rot - a.skew) * Math.PI / 180;
+    const sn = Math.abs(Math.sin(ang)), cs = Math.abs(Math.cos(ang));
+    const W = Math.round(cw * cs + ch * sn), H = Math.round(cw * sn + ch * cs);
+    const c = canvas(W, H), x = ctx2d(c);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    x.translate(W / 2, H / 2); x.rotate(ang);
+    if (soft) x.filter = 'blur(' + soft + 'px)';
+    x.drawImage(clean, crop.x0, crop.y0, crop.x1 - crop.x0, crop.y1 - crop.y0, -cw / 2, -ch / 2, cw, ch);
     return c;
   }
 
   const num = s => parseFloat(String(s).replace(',', '.'));
   const oneDigitOff = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n <= 1 };
 
-  // Corrige hora lida errado usando as vizinhas (as linhas vêm em ordem).
-  function fixHours(rows) {
+  // Corrige hora lida errado usando as vizinhas (as linhas vêm em ordem; de 04 a 07 a loja fica fechada).
+  // As linhas do relatório vêm em ordem (00h, 01h… 23h), uma por hora. No de vendas a loja fica
+  // fechada de 04 a 07 (closed). Hora lida errado (21 lida "2", 09 lida "03") é consertada pela ordem.
+  function fixHours(rows, closed) {
+    const valid = h => h >= 0 && h < 24;
+    const nh = h => closed && h === 3 ? 8 : h + 1;
+    const steps = (a, b) => { let n = 0; for (let h = a; h < b && n < 30; h = nh(h)) n++; return n };
+    // a) As duas vizinhas concordam sobre a hora do meio.
     for (let i = 1; i < rows.length - 1; i++) {
       const p = rows[i - 1].h, n = rows[i + 1].h;
-      if (n === p + 2 && rows[i].h !== p + 1) rows[i].h = p + 1;
+      if (valid(p) && valid(n) && n === nh(nh(p)) && rows[i].h !== nh(p)) rows[i].h = nh(p);
     }
-    const seen = new Set();
-    return rows.filter(r => r.h >= 0 && r.h < 24 && !seen.has(r.h) && seen.add(r.h));
+    // b) Maior sequência em ordem, preferindo a que bate uma linha por hora.
+    const sc = [], from = [];
+    for (let i = 0; i < rows.length; i++) {
+      sc[i] = valid(rows[i].h) ? 10 : -1e9; from[i] = -1;
+      if (sc[i] < 0) continue;
+      for (let j = 0; j < i; j++) {
+        if (sc[j] < 0 || rows[j].h >= rows[i].h) continue;
+        const v = sc[j] + 10 - Math.abs((i - j) - steps(rows[j].h, rows[i].h));
+        if (v > sc[i]) { sc[i] = v; from[i] = j }
+      }
+    }
+    const chain = new Set();
+    let e = -1; for (let i = 0; i < rows.length; i++) if (sc[i] >= 0 && (e < 0 || sc[i] > sc[e])) e = i;
+    for (let i = e; i >= 0; i = from[i]) chain.add(i);
+    // c) As outras linhas vão para a hora livre entre as vizinhas certas; sem hora livre, saem.
+    let last = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (chain.has(i)) { last = rows[i].h; continue }
+      let j = i + 1; while (j < rows.length && !chain.has(j)) j++;
+      const nx = j < rows.length ? rows[j].h : 24, g = last < 0 ? 0 : nh(last);
+      rows[i].h = g < nx ? g : NaN;
+      if (g < nx) last = g;
+    }
+    // Hora repetida: fica a linha mais confiável.
+    const by = new Map();
+    for (const r of rows) { if (!(r.h >= 0 && r.h < 24)) continue; const o = by.get(r.h); if (!o || r.ok > o.ok) by.set(r.h, r) }
+    return plausible([...by.values()], closed);
   }
+
+  // Número não conferido e muito acima das horas vizinhas: provavelmente lido errado, fica de fora.
+  function plausible(out, closed) {
+    const nh = h => closed && h === 3 ? 8 : h + 1;
+    const key = out.some(r => 'products' in r) ? 'products' : 'gc';
+    return out.filter(r => {
+      if (r.ok) return true;
+      const nb = out.filter(o => o !== r && (o.h === nh(r.h) || nh(o.h) === r.h)).map(o => o[key]);
+      return !nb.length || r[key] <= 2.5 * Math.max(...nb) + 10;
+    });
+  }
+
+  const tokens = s => (s.match(/\d+(?:[.,]\d+)?/g) || []);
+  const isMoney = t => /[.,]\d{2}$/.test(t);
 
   // Vendas por Hora: Hora | TCs | Vendas | TM | Acumulado. GCs = TCs.
+  // Confere com as outras colunas: Vendas ÷ TM = TCs e Acumulado anterior + Vendas = Acumulado.
   function parseVendas(text) {
-    const rows = [];
+    const raw = [];
     for (const line of String(text).split('\n')) {
       if (/total/i.test(line)) continue;
-      const m = /(\d{1,2})[:.](\d{2})\s+(\d{1,4})\b(.*)$/.exec(line);
-      if (!m || m[2] !== '00') continue;
-      let gc = +m[3];
-      const money = (m[4].match(/\d+[.,]\d{2}/g) || []).map(num);
-      if (money.length >= 2 && money[1] > 5 && money[1] < 500) {
-        const e = money[0] / money[1], r = Math.round(e);
-        // Vendas ÷ TM = TCs: conserta um dígito lido errado.
-        if (r > 0 && r !== gc && Math.abs(e - r) < 0.05 && oneDigitOff(r, gc)) gc = r;
-      }
-      rows.push({ h: +m[1], gc });
+      const m = /^(?:\S{0,2}\s+|[^\d\s]{1,2})?(\d{1,2})(?::\d{2}|\.00)\b(.*)$/.exec(line);
+      if (!m) continue;
+      const money = tokens(m[2]).filter(isMoney).map(num);
+      // TCs = primeira palavra só de dígitos; número grudado em letra ("3M") foi lido pela metade.
+      let tc = null;
+      for (const w of m[2].trim().split(/\s+/)) { const t = w.replace(/[.,:;]+$/, ''); if (/^\d{1,4}$/.test(t)) { tc = +t; break } if (/\d/.test(w)) break }
+      raw.push({ h: +m[1], tc, v: money[0], tm: money[1], acc: money[2] });
     }
-    return fixHours(rows);
+    const rows = [];
+    for (let i = 0; i < raw.length; i++) {
+      const r = raw[i], prev = raw[i - 1];
+      const vOk = r.v > 0 && r.acc > 0 && (Math.abs((prev?.acc || 0) + r.v - r.acc) < 0.05);
+      let gc = r.tc, ok = 0;
+      if (r.v > 0 && r.tm >= 5 && r.tm <= 500) {
+        // O TM vem arredondado no centavo, então Vendas ÷ TM só pode errar um tiquinho.
+        const e = r.v / r.tm, k = Math.round(e), exact = k >= 1 && Math.abs(e - k) <= k * 0.006 / r.tm + 0.005;
+        if (exact && k === r.tc) ok = 2;
+        else if (exact && (r.tc == null || (k >= 10 && oneDigitOff(k, r.tc)))) { gc = k; ok = vOk ? 2 : 1 }
+      }
+      if (gc == null) continue;
+      rows.push({ h: r.h, gc, ok });
+    }
+    return fixHours(rows, true);
   }
 
-  // KVS tempos MFY: Hora | G/C | SN# (produtos) | AVG# | ...
+  // KVS tempos MFY: Hora | G/C | SN# (produtos) | AVG# (produtos por pedido) | ...
+  // Confere: SN# = G/C × AVG#.
   function parseMFY(text) {
     const rows = [];
     for (const line of String(text).split('\n')) {
-      const m = /(\d{1,2})[:.](\d{2})\s*-\s*\d{1,3}[:.]\d{2}\s+(\d{1,4})\s+(\d{1,4})\s+(\d)[.,](\d{2})/.exec(line);
+      const m = /^(?:\S{0,2}\s+|[^\d\s]{1,2})?(\d{1,2})[:.](\d{2})\s*[-–]?\s*(?:\d{1,3}(?:[:.]\d{0,2})?)?\s+(.*)$/.exec(line);
       if (!m || m[2] !== '00') continue;
-      const gc = +m[3], avg = num(m[5] + '.' + m[6]);
-      let products = +m[4];
-      // SN# = G/C × AVG#: se o produto lido não fecha com a média de 1,3 a 3,2 por pedido, usa a conta.
-      const ratio = gc ? products / gc : 0;
-      if (gc > 0 && avg >= 1 && avg <= 5 && (ratio < 1.3 || ratio > 3.2)) products = Math.round(gc * avg);
-      rows.push({ h: +m[1], gc, products });
+      const tk = tokens(m[3].replace(/(\d)[:;](\d{2})\b/g, '$1.$2'));
+      if (tk.length < 2) continue;
+      const isAvg = t => /^\d[.,]\d{2}$/.test(t);
+      // Sumiu um número antes da média (papel apagado): o que sobrou é o de produtos (SN#).
+      if (!isAvg(tk[0]) && isAvg(tk[1]) && num(tk[1]) >= 1) {
+        const products = parseInt(tk[0], 10), avg = num(tk[1]);
+        rows.push({ h: +m[1], gc: Math.round(products / avg), products, ok: 0 });
+        continue;
+      }
+      let gc = parseInt(tk[0], 10), products = parseInt(tk[1], 10), ok = 0;
+      let avg = tk[2] ? (/[.,]/.test(tk[2]) ? num(tk[2]) : /^\d{3}$/.test(tk[2]) ? +tk[2] / 100 : NaN) : NaN;
+      if (gc === 0 && products === 0) ok = 2;
+      else if (avg >= 1 && avg <= 5 && gc > 0) {
+        const exp = gc * avg, p2 = Math.round(exp), g2 = Math.round(products / avg);
+        const fixP = oneDigitOff(p2, products), fixG = g2 >= 10 && Math.abs(products - g2 * avg) <= g2 * 0.006 + 0.6 && (oneDigitOff(g2, gc) || String(g2).includes(String(gc)));
+        if (Math.abs(products - exp) <= gc * 0.006 + 0.6) ok = 2;
+        else if (Math.abs(products - exp) <= Math.max(2, exp * 0.03)) ok = 1;
+        // Os dois consertos servem: não dá para saber qual número saiu errado, fica sem conferir.
+        else if (fixP && fixG) ok = 0;
+        else if (fixP) { products = p2; ok = 1 }
+        else if (fixG) { gc = g2; ok = 1 }
+        else if (products / gc < 1.3 || products / gc > 3.2) products = p2;
+      }
+      // Produtos nunca são menos que pedidos (média ≥ 1): o G/C sumiu e o número lido é o de produtos.
+      if (!ok && gc > products) { products = gc; gc = avg >= 1 ? Math.round(products / avg) : null }
+      rows.push({ h: +m[1], gc, products, ok });
     }
     return fixHours(rows);
+  }
+
+  const score = rows => rows.reduce((s, r) => s + 1 + r.ok * 2, 0);
+  // Junta várias leituras da mesma foto: em cada hora fica a conferida; entre as não conferidas,
+  // o número que mais leituras viram (empate: a primeira leitura).
+  function combine(lists, closed) {
+    const by = new Map();
+    lists.forEach((rows, pi) => rows.forEach(r => (by.get(r.h) || by.set(r.h, []).get(r.h)).push({ r, pi })));
+    const key = lists.some(l => l.some(r => 'products' in r)) ? 'products' : 'gc';
+    const out = [];
+    for (const c of by.values()) {
+      const top = Math.max(...c.map(x => x.r.ok)), votes = new Map();
+      for (const x of c) votes.set(x.r[key], (votes.get(x.r[key]) || 0) + 1);
+      const pick = c.filter(x => x.r.ok === top).sort((a, b) => votes.get(b.r[key]) - votes.get(a.r[key]) || a.pi - b.pi)[0];
+      out.push({ ...pick.r, votes: votes.get(pick.r[key]) });
+    }
+    out.sort((x, y) => ((x.h + 20) % 24) - ((y.h + 20) % 24));
+    return plausible(out, closed);
   }
 
   // Horas do plantão: diurno 07–17, noturno 18–04.
@@ -127,29 +370,91 @@
     return { rows: inShift, best, key };
   }
 
+  // Versões da mesma foto que o leitor lê (cada uma erra em lugares diferentes; juntas, votam).
+  const VERSIONS = {
+    suave: { soft: 1 },            // tinta normal, levemente desfocada (bom para impressora de pontinhos)
+    fina: { k: 0.35 },             // tinta mais fina (bom para papel apagado ou números grudados)
+    menor: { m: 0.8 },             // números um pouco menores
+    finaMaior: { k: 0.35, m: 1.25 },
+  };
+  const FIRST = ['suave', 'fina'], MORE = ['finaMaior', 'menor'];
+
   async function read(file, area, period, progress) {
-    const w = await getWorker();
-    const parse = area === 'Cozinha' ? parseMFY : parseVendas;
-    let found = null, tries = 0;
-    // Foto deitada: o papel provavelmente está de lado, então tenta girar de lado primeiro.
-    const dim = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const order = dim.width > dim.height ? [90, 270, 0, 180] : [0, 180, 90, 270];
-    dim.close?.();
-    for (const rot of order) {
-      tries++;
-      onStep = m => progress && progress({ tries, status: m.status, p: m.progress });
-      progress && progress({ tries, status: 'preparing', p: 0 });
-      const img = await prep(file, rot);
-      const { data } = await w.recognize(img);
-      const rows = parse(data.text);
-      if (!found || rows.length > found.rows.length) found = { rows, text: data.text };
-      if (rows.length >= 8) break;
-    }
-    onStep = null;
-    const other = area === 'Cozinha' ? parseVendas(found.text) : parseMFY(found.text);
-    const wrongKind = found.rows.length < 3 && other.length >= 3;
-    return { ...pickPeak(found.rows, area, period), all: found.rows, wrongKind };
+    try { return await readPhoto(file, area, period, progress) } finally { onStep.length = 0; rest() }
   }
 
-  window.OCR = { read, parseVendas, parseMFY, pickPeak, shiftHours };
+  async function readPhoto(file, area, period, progress) {
+    const pool = getWorkers();
+    pool.catch(() => {});
+    const parse = area === 'Cozinha' ? parseMFY : parseVendas, closed = area !== 'Cozinha';
+    progress && progress({ tries: 1, status: 'preparing', p: 0 });
+    const a = await analyze(file);
+    const ws = await pool;
+    const good = rows => rows.filter(r => r.ok === 2).length;
+    const want = shiftHours(period);
+    const trace = [], done = [], thin = {};
+    let round = 0;
+    const view = v => { const o = VERSIONS[v]; return o.k ? (thin[o.k] || (thin[o.k] = thinner(a, o.k))) : a };
+    // Lê várias versões da foto ao mesmo tempo, uma por leitor.
+    const runAll = async jobs => {
+      round++;
+      const prog = ws.map(() => 0);
+      let next = 0;
+      await Promise.all(ws.map(async (w, i) => {
+        while (next < jobs.length) {
+          const j = jobs[next++], o = VERSIONS[j.v];
+          onStep[i] = m => {
+            if (/recogn/.test(m.status)) prog[i] = m.progress;
+            progress && progress({ tries: round, status: m.status, p: prog.reduce((x, y) => x + y, 0) / Math.min(ws.length, jobs.length) });
+          };
+          const { data } = await w.recognize(render(view(j.v), j.rot, o.m || 1, o.soft || 0));
+          onStep[i] = null;
+          const rows = parse(data.text);
+          trace.push(j.rot + j.v + ':' + good(rows));
+          done.push({ rows, text: data.text, rot: j.rot, v: j.v });
+        }
+      }));
+    };
+    const best = () => done.reduce((m, r) => !m || score(r.rows) > score(m.rows) ? r : m, null);
+    // Posição provável da foto: em pé ou deitada (pela forma das linhas) e se está de cabeça para
+    // baixo (o ponto dos centavos fica embaixo dos números quando o papel está certo).
+    const [lo, hi] = a.votes, sure = lo + hi >= 12 && (Math.max(lo, hi) + 1) / (Math.min(lo, hi) + 1) >= 1.6;
+    const up = hi > lo;
+    const order = a.lying ? (up ? [270, 90, 0, 180] : [90, 270, 0, 180]) : (up ? [180, 0, 90, 270] : [0, 180, 90, 270]);
+    // Com certeza da posição: já lê as duas primeiras versões nela. Na dúvida: a mesma versão nas duas posições.
+    if (sure) await runAll(FIRST.map(v => ({ rot: order[0], v })));
+    else await runAll([order[0], order[1]].map(rot => ({ rot, v: 'fina' })));
+    // Posição errada quase não forma linhas com hora; se nenhuma serviu, tenta as outras.
+    const fits = r => good(r.rows) >= 3 || r.rows.length >= 8;
+    for (const pair of [[order[0], order[1]], [order[2], order[3]]]) {
+      if (fits(best())) break;
+      const jobs = [];
+      for (const rot of pair) for (const v of FIRST) if (!done.some(r => r.rot === rot && r.v === v)) jobs.push({ rot, v });
+      await runAll(jobs.slice(0, Math.max(2, ws.length)));
+    }
+    const rot = best().rot;
+    // Na posição certa; a versão que mais conferiu nesta foto desempata.
+    const versions = () => done.filter(r => r.rot === rot).sort((x, y) => good(y.rows) - good(x.rows));
+    const join = () => combine(versions().map(r => r.rows), closed);
+    // Hora ainda sem conferir (nem pela conta, nem por duas leituras iguais): lê mais versões.
+    const weak = rows => {
+      const got = rows.filter(r => want.includes(r.h)).map(r => want.indexOf(r.h));
+      if (!got.length) return 1;
+      const i0 = Math.min(...got), i1 = Math.max(...got);
+      return want.filter((h, i) => i >= i0 && i <= i1 && !rows.some(r => r.h === h && (r.ok || r.votes >= 2))).length;
+    };
+    let rows = join();
+    for (let n = 0; n < 2 && weak(rows); n++) {
+      const missing = [...FIRST, ...MORE].filter(v => !done.some(r => r.rot === rot && r.v === v));
+      if (!missing.length) break;
+      await runAll(missing.slice(0, Math.max(2, ws.length)).map(v => ({ rot, v })));
+      rows = join();
+    }
+    const text = versions().map(r => r.text).join('\n');
+    const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text);
+    const wrongKind = rows.length < 3 && other.length >= 3;
+    return { ...pickPeak(rows, area, period), all: rows, wrongKind, tries: trace.length, info: { lying: a.lying, votes: a.votes, sure, skew: a.skew, scale: a.scale, rot, rounds: round, workers: ws.length, trace } };
+  }
+
+  window.OCR = { read, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
 })();

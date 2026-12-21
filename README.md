@@ -164,6 +164,13 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.72
+
+- Leitura por foto mais precisa e mais rápida: dois leitores trabalham juntos, cada um com uma versão da foto (tinta normal suave e tinta fina; se faltar conferir alguma hora, mais duas versões), e em cada hora fica o número conferido pela conta do relatório (Vendas ÷ TM = TCs; produtos = G/C × média) ou o que mais leituras viram. O app também adivinha de primeira se a foto está deitada ou de cabeça para baixo.
+- Conserta hora lida fora de ordem, número grudado em letra, TM lido errado e G/C apagado no relatório MFY.
+- Botões "Ler relatório por foto" abrem a câmera direto. Horas que não deu para conferir aparecem com "?".
+- Teste com 20 fotos (os 4 relatórios em fotos boas, escuras, borradas, tortas e com sombra), nos dois plantões: pico certo em 40 de 40 (eram 28), números certos em 352 de 375 (eram 246), tempo médio 2,1 s (era 3,3 s).
+
 ## v0.71
 
 - Editar plantão: turno Diurno (07–17) ou Noturno (18–04) e "Ler relatório por foto" por área. O leitor (tesseract.js, pasta ocr/, baixado só no primeiro uso e guardado para funcionar sem internet) lê o relatório de tempos MFY (Cozinha: pico pelos produtos SN#) ou o de vendas por hora (Balcão, Delivery, Drive: pico pelos TCs) e acha o pico só nas horas do plantão.
