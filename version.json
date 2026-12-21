@@ -1,14 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.60.0-beta",
-  "build": "pwa-v60-android",
+  "version": "0.61.0-beta",
+  "build": "pwa-v61-android",
   "language": "pt-BR",
   "notes": [
-    "Plantão: pico Próximo em verde e quadradinhos Lançamentos, Tarefas e Rota hora a hora",
-    "Lançar: resumo com caixinha por produto, lista mais compacta e Outro produto sempre com linha nova",
-    "Baixar, Compartilhar e Foto nessa ordem",
-    "Editar mais curto: categoria no topo, listas fechadas, toque no nome para editar",
-    "Relatórios salvam sozinhos; sem aviso Salvo neste aparelho",
-    "Cantos Retos e Redondos valem na tela Mais"
+    "Linha Agora do Plantão sem contorno grosso",
+    "Relatórios: botão Limpar tempos, com Desfazer",
+    "Sobre: blocos surgem ao descer e Abrir o app no final"
   ]
 }

@@ -34,3 +34,10 @@ h2{margin:0 0 10px;font-size:1.1rem}
 html{touch-action:manipulation}
 [data-kit=capsula] .cta{border-radius:999px;border-color:transparent;box-shadow:none}
 [data-kit=capsula] .cta:active{transform:scale(.97)}
+.data .backup-tip{margin-top:12px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 35%,var(--surface));border:1.5px solid var(--edge);color:var(--text);font-weight:600}
+.end-cta{margin-top:28px;display:flex;justify-content:center}
+.end-cta .cta{min-width:220px;text-align:center}
+/* blocos surgem ao descer (sobre.js); sem Animações ou com movimento reduzido, aparecem direto */
+.js-reveal .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)}
+.js-reveal .reveal.is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js-reveal .reveal{opacity:1;transform:none;transition:none}}

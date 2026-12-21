@@ -8,4 +8,12 @@
   const dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const m=document.querySelector('meta[name=theme-color]');
   if(m)m.content=dark?'#161614':'#FBFAF7';
+  // Blocos aparecem suavemente conforme a pessoa desce a tela (só com Animações ligadas).
+  if(st.motion!==false&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    r.classList.add('js-reveal');
+    addEventListener('DOMContentLoaded',()=>{
+      const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-in');io.unobserve(e.target)}}),{threshold:.15,rootMargin:'0px 0px -8% 0px'});
+      document.querySelectorAll('.checks li,.promise,.ticket h2,.lines li,.data,.end-cta').forEach(el=>{el.classList.add('reveal');io.observe(el)});
+    });
+  }
 })();

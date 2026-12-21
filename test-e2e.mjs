@@ -938,6 +938,30 @@ await test('Mais: aviso de backup atrasado; Ordenar sem a frase; sem seleção d
   assert.equal(await page.locator('input[name=taskName]').first().evaluate(e => getComputedStyle(e).userSelect), 'text', 'campos continuam editáveis');
 });
 
+await test('Relatórios: Limpar tempos apaga só os tempos e dá para desfazer', async page => {
+  await more(page, 'relatorios');
+  await page.locator('details.rb-last summary').click();
+  await page.locator('details.rb-last [data-report-section]').check();
+  await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
+  await page.locator('[data-action="clear-report"]').click();
+  let d = await data(page);
+  assert.equal(d.reportMetrics.last.MFY, '');
+  assert.equal(d.reportSections.last, true, 'seção continua marcada');
+  await page.locator('[data-action="undo"]').click();
+  assert.equal((await data(page)).reportMetrics.last.MFY, '45');
+});
+
+await test('Sobre: Abrir o app no final e blocos surgem ao descer', async page => {
+  await page.goto(url + 'sobre.html');
+  assert.equal(await page.locator('.hero .cta').count(), 0, 'sem botão no topo');
+  assert.equal(await page.locator('main > :last-child .cta').count(), 1, 'botão no final');
+  assert.ok(await page.locator('.backup-tip').isVisible());
+  const end = page.locator('.end-cta');
+  assert.match(await end.getAttribute('class'), /reveal/);
+  await end.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('.end-cta').classList.contains('is-in'));
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

@@ -108,7 +108,7 @@
 [data-skin=papel] .compact-row .check-hit{order:9;margin:-8px -8px -8px 0}
 [data-skin=papel] .compact-row>.icon-button{order:-1}
 /* Agora em limão, como a aba escolhida */
-[data-skin=papel] .pq-row.is-live{background:var(--accent);box-shadow:inset 0 0 0 1.5px var(--ink)}
+[data-skin=papel] .pq-row.is-live{background:var(--accent);box-shadow:none}
 [data-skin=papel] .pq-row.is-live *{color:#1A1A18!important}
 /* categorias para marcar: mesmo molde das peças do estilo */
 [data-skin=papel] :is(.check-label,.rb-include) input{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:20px;height:20px;border:2px solid var(--box);border-radius:5px;background:var(--surface)}

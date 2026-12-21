@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.61
+
+- Plantão: a linha "Agora" (pico acontecendo) em limão sem o contorno preto grosso.
+- Relatórios: botão "Limpar tempos" apaga só os tempos (MFY, OEPE, R2P, Delivery, Pronto), com Desfazer; seções marcadas e Informações ficam.
+- Sobre: blocos surgem ao descer (só com Animações ligadas), "Abrir o app" no final, textos mais curtos e o aviso de backup em destaque dentro de "Seus dados".
+
 ## v0.60
 
 - Plantão: a linha do pico "Próximo" fica em limão, sem o bloco preto na esquerda. Quadradinhos na ordem Lançar | Tarefas | Rotas, com nome, número e "Faltam", brancos com sombra como os outros botões.
