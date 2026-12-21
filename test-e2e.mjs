@@ -1017,6 +1017,15 @@ await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora e
   assert.deepEqual((await page.locator('.sel-bar .button').allTextContents()).map(x => x.trim()), ['Baixar', 'Compartilhar', 'Apagar']);
   await page.locator('[data-action="sel-all"]').click();
   assert.equal((await page.locator('.sel-bar b').textContent()).trim(), '3 selecionadas');
+  await page.locator('[data-action="sel-all"]').click();
+  assert.equal(await page.locator('.sel-bar').count(), 0, 'Desmarcar todas volta ao normal');
+  await page.locator('[data-action="sel-start"]').click();
+  await page.locator('.photo').first().locator('.photo-open').click();
+  await page.locator('.photo').first().locator('.photo-open').click();
+  assert.equal(await page.locator('.sel-bar').count(), 0, 'desmarcar a última volta ao normal');
+  await page.locator('[data-action="sel-start"]').click();
+  const [a, c] = await Promise.all(['sel-all', 'sel-cancel'].map(x => page.locator(`[data-action="${x}"]`).boundingBox()));
+  assert.ok(Math.abs(a.y - c.y) < 1 && a.x + a.width <= c.x, 'Marcar todas e Cancelar lado a lado');
   await page.locator('[data-action="sel-cancel"]').click();
   assert.equal(await page.locator('.sel-bar').count(), 0);
   await page.locator('[data-action="sel-start"]').click();
@@ -1026,6 +1035,13 @@ await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora e
   await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).photos.length === 2, KEY);
   assert.equal(await page.locator('.sel-bar').count(), 0, 'sai da seleção depois de apagar');
 });
+
+const histGap = async page => {
+  const [s, h] = await Promise.all(['[data-action="start-shift"]', '.hist-row .button'].map(x => page.locator(x).boundingBox()));
+  assert.ok(h.y - (s.y + s.height) >= 12, 'Ver histórico separado do Iniciar plantão');
+};
+histGap.options = { shift: false };
+await test('Plantão sem turno: Ver histórico não encosta no Iniciar plantão', histGap);
 
 await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e backup', async page => {
   await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); save(); render(); });
