@@ -1044,6 +1044,19 @@ await test('Resumo da operação vazio mostra Preencher picos', async page => {
   assert.ok(await page.locator('.modal [data-shift-form]').isVisible());
 });
 
+await test('Botão de cima troca claro e escuro, com sol e lua', async page => {
+  await page.evaluate(() => { state.settings.theme = 'light'; save(); render(); });
+  const b = page.locator('#theme-btn');
+  assert.equal(await b.getAttribute('aria-label'), 'Trocar para o tema escuro');
+  await b.click();
+  assert.equal((await data(page)).settings.theme, 'dark');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.equal(await b.getAttribute('aria-label'), 'Trocar para o tema claro');
+  assert.match(await b.innerHTML(), /A9 9 0 1 1/, 'ícone da lua');
+  await b.click();
+  assert.equal((await data(page)).settings.theme, 'light');
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
