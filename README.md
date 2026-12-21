@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.73
+
+- Fotos: segurar o dedo numa foto não abre mais o menu do navegador (Copiar/Baixar/Compartilhar imagem). Agora entra no modo de seleção com a foto marcada.
+- Botão "Selecionar" ao lado de "Apagar todas". Na seleção, cada toque marca ou desmarca, em cima ficam "Marcar todas" e "Cancelar", e embaixo uma barra fixa com o número de fotos e Baixar | Compartilhar | Apagar.
+- A hora da foto fica em cima, à esquerda, na altura da lixeira; embaixo só o nome.
+
 ## v0.72
 
 - Leitura por foto mais precisa e mais rápida: dois leitores trabalham juntos, cada um com uma versão da foto (tinta normal suave e tinta fina; se faltar conferir alguma hora, mais duas versões), e em cada hora fica o número conferido pela conta do relatório (Vendas ÷ TM = TCs; produtos = G/C × média) ou o que mais leituras viram. O app também adivinha de primeira se a foto está deitada ou de cabeça para baixo.
