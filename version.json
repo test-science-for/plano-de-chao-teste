@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.66.0-beta",
-  "build": "pwa-v66-android",
+  "version": "0.67.0-beta",
+  "build": "pwa-v67-android",
   "language": "pt-BR",
   "notes": [
-    "Botão de cima troca claro e escuro (sol e lua)"
+    "GCs, Produtos e Pessoas com até 4 números"
   ]
 }

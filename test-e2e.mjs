@@ -1057,6 +1057,18 @@ await test('Botão de cima troca claro e escuro, com sol e lua', async page => {
   assert.equal((await data(page)).settings.theme, 'light');
 });
 
+await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  const gc = page.locator('.modal input[name="gc-Cozinha"]');
+  await gc.pressSequentially('99999a9999');
+  assert.equal(await gc.inputValue(), '9999');
+  await page.locator('.modal input[name="people-Cozinha"]').pressSequentially('123456');
+  await page.locator('.modal [data-action="save-shift"]').click();
+  const a = (await data(page)).shifts[0].areas.Cozinha;
+  assert.equal(a.gc, '9999');
+  assert.equal(a.people, '1234');
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
