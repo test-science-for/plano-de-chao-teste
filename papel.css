@@ -38,7 +38,7 @@
 [data-skin=papel] .compact-row.is-done{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
 [data-skin=papel] .compact-row.due-soon{background:color-mix(in srgb,var(--sun) 30%,var(--surface))}
 [data-skin=papel] .compact-row.due-bad{background:color-mix(in srgb,var(--coral) 22%,var(--surface))}
-[data-skin=papel] .compact-row.is-late{box-shadow:inset 4px 0 0 var(--coral)}
+[data-skin=papel] .compact-row.is-late{box-shadow:none;background:color-mix(in srgb,var(--coral) 20%,var(--surface))}
 [data-skin=papel] .notice-line{background:color-mix(in srgb,var(--sun) 45%,var(--surface));border:1.5px solid var(--edge);color:var(--text)}
 [data-skin=papel] .notice-line b{color:var(--text)}
 [data-skin=papel] .pbar{color:var(--bar);background:var(--surface-2)}
@@ -150,3 +150,6 @@
 [data-skin=papel] .now-tile small{font-weight:800}
 [data-skin=papel] .now-tiles .now-tile i{color:var(--muted)}
 [data-skin=papel] .now-tiles .now-tile:active{transform:translate(2px,2px);box-shadow:none!important}
+/* v0.62: atrasadas em destaque, sem faixa na lateral */
+[data-skin=papel] .now-tiles .now-tile i.is-late{color:var(--red);font-weight:800}
+[data-skin=papel] .compact-row.is-late .late{font-weight:800}
