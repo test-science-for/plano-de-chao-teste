@@ -982,6 +982,11 @@ await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio 
   assert.match(await tiles.nth(1).textContent(), /1 atrasada/);
   await nav(page, 'tarefas');
   assert.ok(await page.locator('.compact-row.is-late').first().isVisible());
+  await page.evaluate(() => { state.tasks[0].doneBy = [shift().id]; save(); render(); });
+  const box = sel => page.locator(sel).first().boundingBox();
+  const [late, done] = [await box('.compact-row.is-late'), await box('.compact-row.is-done')];
+  assert.equal(Math.round(late.x), Math.round(done.x), 'atrasada começa onde a feita começa');
+  assert.equal(Math.round(late.width), Math.round(done.width), 'mesma largura da feita');
 });
 
 await test('Fotos: Baixar | Compartilhar | Câmera | Galeria', async page => {

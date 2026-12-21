@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.63
+
+- Tarefas: a linha atrasada (vermelha) ocupa a mesma largura e tem os mesmos cantos da linha feita (verde).
+
 ## v0.62
 
 - Lançar: "Salvar lote" fica fixo embaixo e mostra quantos produtos vão no lote.

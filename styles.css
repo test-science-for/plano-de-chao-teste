@@ -501,7 +501,7 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .chk-time{display:block;margin-top:2px;color:var(--green);font-size:.8125rem;font-weight:700}
 .task-time{display:block;margin-top:2px;color:var(--muted);font-size:.8125rem;font-weight:700}
 .task-time .late{color:var(--red);white-space:nowrap}
-.compact-row.is-late{box-shadow:inset 3px 0 0 var(--red)}
+.compact-row.is-late{box-shadow:inset 3px 0 0 var(--red);border-radius:10px;padding-inline:8px}
 .share-log .log-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .share-log .log-row small{display:block;color:var(--muted);font-size:.8125rem}
 .log-actions{display:flex;gap:6px;flex:0 0 auto}
@@ -626,7 +626,7 @@ a.quick{color:var(--text);text-decoration:none}
 .check-q{margin:0 0 8px}
 .stat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
 .stat-row .list-stat{margin:0}
-.compact-row:is(.is-done,.due-bad,.due-soon){margin-inline:-8px}
+.compact-row:is(.is-done,.is-late,.due-bad,.due-soon){margin-inline:-8px}
 .stat-row .button{flex:none;white-space:nowrap}
 .ref-box summary,.seg-sm .seg-btn{min-height:44px}
 .summary-head{font-size:.8125rem}
