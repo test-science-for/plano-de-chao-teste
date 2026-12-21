@@ -146,7 +146,9 @@
 [data-skin=papel][data-kit=capsula] .button:not(.primary){background:var(--surface);border-color:var(--line)}
 /* v0.60: quadradinhos do Plantão parecem botão (nome, número, Faltam) */
 [data-skin=papel] .now-tiles .now-tile{box-shadow:var(--drop)!important;gap:2px;padding:9px 4px 8px}
-[data-skin=papel] .now-tile small{color:var(--text);font-weight:800}
-[data-skin=papel] .now-tile i{color:var(--muted)}
+[data-skin=papel] .now-tiles .now-tile{background:var(--accent)!important}
+[data-skin=papel] .now-tiles .now-tile :is(small,b){color:#1A1A18!important}
+[data-skin=papel] .now-tile small{font-weight:800}
+[data-skin=papel] .now-tiles .now-tile i{color:#3F3E38}
 [data-skin=papel] .now-tiles .now-tile:active{transform:translate(2px,2px);box-shadow:none!important}
 [data-skin=papel] .now-tiles .now-tile small{display:flex;align-items:center;justify-content:center;min-height:2.3em}
