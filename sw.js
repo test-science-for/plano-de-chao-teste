@@ -1,14 +1,17 @@
-const CACHE='plano-de-chao-v70';
-const SHELL=['./','./index.html','./styles.css?v=70','./papel.css?v=70','./seed-data.js?v=70','./app.js?v=70','./manifest.webmanifest','./sobre.html','./sobre.css?v=70','./sobre.js?v=70','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
+const CACHE='plano-de-chao-v71';
+const SHELL=['./','./index.html','./styles.css?v=71','./papel.css?v=71','./seed-data.js?v=71','./app.js?v=71','./manifest.webmanifest','./sobre.html','./sobre.css?v=71','./sobre.js?v=71','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share'&&x!=='plano-ocr').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.
 self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='POST'||u.origin!==location.origin||!u.pathname.endsWith('/share-target'))return;
 e.respondWith((async()=>{let n=0;try{const f=await r.formData(),files=f.getAll('photos').filter(x=>x&&x.size),c=await caches.open('plano-share'),ts=Date.now();
 for(const x of files){await c.put('./shared/'+ts+'-'+n,new Response(x,{headers:{'content-type':x.type||'image/jpeg','x-name':encodeURIComponent(x.name||'foto.jpg')}}));n++}}catch(err){}
 return Response.redirect(new URL('./?share='+n,self.location).href,303)})())});
+// Leitor de relatórios (arquivos grandes): cache primeiro; baixa uma vez e funciona sem internet.
+self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||!/\/ocr(\/|\.js)/.test(u.pathname))return;
+e.respondWith(caches.open('plano-ocr').then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))))});
 // Rede primeiro (até 3 s) para a versão nova aparecer logo; sem internet, usa o cache.
-self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('/version.json'))return;
+self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||/\/ocr(\/|\.js)/.test(u.pathname)||u.pathname.endsWith('/version.json'))return;
 const nav=r.mode==='navigate',cached=()=>caches.match(r,{ignoreSearch:nav}).then(hit=>hit||(nav?caches.match('./index.html'):Response.error()));
 e.respondWith(new Promise(done=>{let over=false;const t=setTimeout(()=>{over=true;cached().then(done)},3000);
 fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put(r,c))}clearTimeout(t);if(!over)done(res)}).catch(()=>{clearTimeout(t);if(!over)cached().then(done)})}))});

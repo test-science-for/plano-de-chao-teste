@@ -845,11 +845,11 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua;
   assert.equal(await bg(), 'rgb(17, 17, 16)', 'fundo carvão no escuro');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#111110');
   await page.locator('[data-action="pick-theme"][data-v="light"]').click();
-  await page.locator('details.sub-adj summary').click();
+  await page.locator('details[data-edit="cfg-ap2"] > summary').click();
   await page.locator('[data-action="pick-radius"][data-v="reto"]').click();
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).borderRadius), '4px', 'Cantos Retos continua valendo');
   assert.equal(await bg(), 'rgb(251, 250, 247)');
-  assert.equal(await page.locator('details.sub-adj').getAttribute('open'), '', 'Mais ajustes continua aberto');
+  assert.equal(await page.locator('details[data-edit="cfg-ap2"]').getAttribute('open'), '', 'Mais ajustes continua aberto');
 });
 
 await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda', async page => {
@@ -1075,6 +1075,48 @@ await test('Mais › Novidades: linha do tempo com a versão atual no topo', asy
   assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
   assert.equal(await first.locator('footer b').textContent(), await page.evaluate(() => APP_VERSION));
   assert.ok(await page.locator('.news-card').count() >= 10);
+});
+
+await test('Plantão diurno ou noturno, e pessoas calculadas pela tabela da área', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.locator('.modal [data-action="period-set"][data-v="noite"]').click();
+  await page.locator('.modal input[name="products-Cozinha"]').pressSequentially('298');
+  assert.equal(await page.locator('.modal input[name="people-Cozinha"]').inputValue(), '10', '298 produtos → até 369 → 10');
+  await page.locator('.modal input[name="gc-Cozinha"]').fill('999');
+  assert.equal(await page.locator('.modal input[name="people-Cozinha"]').inputValue(), '10', 'GCs não mexem nas pessoas da Cozinha');
+  await page.locator('.modal input[name="gc-Delivery"]').pressSequentially('53');
+  assert.equal(await page.locator('.modal input[name="people-Delivery"]').inputValue(), '6');
+  await page.locator('.modal input[name="gc-Drive"]').pressSequentially('500');
+  assert.equal(await page.locator('.modal input[name="people-Drive"]').inputValue(), '9', 'acima da tabela');
+  await page.locator('.modal [data-action="save-shift"]').click();
+  assert.equal((await data(page)).shifts[0].period, 'noite');
+  assert.match(await page.locator('.hero .kicker').textContent(), /Noturno/);
+});
+
+await test('Leitura do relatório: acha o pico só nas horas do plantão', async page => {
+  await page.evaluate(() => loadOcr());
+  const r = await page.evaluate(() => {
+    const vendas = 'Hora TCs Vendas TM ACUMU\n00:00 19 1086.20 57.17 1086.20\n12:00 17 923.94 54.35 4784.43\n13:00 10 496.19 49.62 5280.62\n19:00 50 3268.61 65.37 13322.75\n20:00 58 3077.49 58.07 16400.24\n21:00 35 1945.62 55.59 18345.86\nTotal 383 21887.05 57.15 21887.05';
+    const mfy = '12:00-13:00 27 52 1.93 20 8 4\n13:00-14:00 26 49 1.88 42 6 10\n19:00-20:00 121 272 2.25 23 17 26\n20:00-21:00 145 298 2.06 37 29 46\n21:00-22:00 120 251 2.09 44 22 40';
+    const v = OCR.parseVendas(vendas), m = OCR.parseMFY(mfy);
+    return { v20: v.find(x => x.h === 20).gc, noite: OCR.pickPeak(v, 'Delivery', 'noite').best.h, dia: OCR.pickPeak(v, 'Delivery', 'dia').best.h, coz: OCR.pickPeak(m, 'Cozinha', 'noite').best };
+  });
+  assert.equal(r.v20, 53, 'Vendas ÷ TM corrige o dígito lido errado');
+  assert.equal(r.noite, 20);
+  assert.equal(r.dia, 12);
+  assert.deepEqual(r.coz, { h: 20, gc: 145, products: 298 }, 'Cozinha pelo maior número de produtos');
+});
+
+await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
+  await more(page, 'config');
+  await page.locator('details[data-edit="cfg-lb"] > summary').click();
+  await page.waitForTimeout(400);
+  await page.locator('details[data-edit="cfg-lb-Delivery"] > summary').click();
+  const p = page.locator('[data-labor="Delivery"][data-i="5"][data-f="1"]');
+  await p.fill('7'); await p.press('Enter'); await p.blur();
+  assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '7');
+  await page.locator('[data-action="labor-reset"][data-area="Delivery"]').click();
+  assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '6');
 });
 
 await test('Todas as telas abrem sem erro', async page => {
