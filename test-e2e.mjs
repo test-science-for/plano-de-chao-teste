@@ -957,6 +957,10 @@ await test('Sobre: Abrir o app no final e blocos surgem ao descer', async page =
   await page.goto(url + 'sobre.html');
   assert.equal(await page.locator('.hero .cta').count(), 0, 'sem botão no topo');
   assert.equal(await page.locator('main > :last-child .cta').count(), 1, 'botão no final');
+  await page.evaluate(() => sessionStorage.setItem('plano-current-view', 'mais'));
+  await page.locator('main > :last-child .cta').click();
+  await page.waitForSelector('nav [data-view="plantao"].is-active');
+  await page.goto(url + 'sobre.html');
   assert.ok(await page.locator('.backup-tip').isVisible());
   const end = page.locator('.end-cta');
   assert.match(await end.getAttribute('class'), /reveal/);
