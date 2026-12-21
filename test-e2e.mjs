@@ -1020,8 +1020,14 @@ await test('Relatórios: Delivery com teclado de números e dois-pontos sozinho'
   const f = page.locator('[data-report-key="Delivery"]').first();
   await f.locator('xpath=ancestor::details').locator('summary').first().click();
   assert.equal(await f.getAttribute('inputmode'), 'numeric');
-  await f.pressSequentially('418');
+  await f.pressSequentially('4');
+  assert.equal(await f.inputValue(), '0:04', 'dois-pontos já no primeiro número');
+  await f.pressSequentially('1');
+  assert.equal(await f.inputValue(), '0:41');
+  await f.pressSequentially('8');
   assert.equal(await f.inputValue(), '4:18');
+  await f.press('Backspace');
+  assert.equal(await f.inputValue(), '0:41', 'apagar volta um número');
   await f.fill(''); await f.pressSequentially('1205');
   assert.equal(await f.inputValue(), '12:05');
 });
