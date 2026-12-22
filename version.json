@@ -1,12 +1,12 @@
 {
   "app": "Plano de Chão",
-  "version": "0.76.0-beta",
-  "build": "pwa-v76-android",
+  "version": "0.77.0-beta",
+  "build": "pwa-v77-android",
   "language": "pt-BR",
   "notes": [
-    "Leitor novo (PaddleOCR) lê o relatório primeiro; o leitor anterior confere só as horas que ficarem em dúvida.",
-    "No Wi-Fi, os dois leitores são baixados sozinhos depois que o app abre (cerca de 14 MB, uma vez só).",
-    "Botões lado a lado com a mesma largura, preenchendo a linha; botão sozinho vai na largura toda.",
-    "\"Esta foto é de qual área?\" com as 4 áreas em 2 x 2."
+    "Avisos no Plantão: vermelho para o que vence em até 7 dias na Dupla checagem (3 nos resfriados), amarelo para a rotina do turno; somem quando feitos em qualquer tela.",
+    "Arquivo particular (importado em Mais › Backup, fica só no celular): validade ao lado de cada item das rotas, tela Validades, check-lists resumidos e categoria Preventivas.",
+    "Leitura por foto: horas numa linha só, com o pico no meio; o número com ? abre a foto para conferir e corrigir.",
+    "Itens marcados sem risco no nome; rolar a tela fecha o teclado; restaurar backup traz as datas da Dupla checagem; cantos mais suaves onde o navegador permite."
   ]
 }

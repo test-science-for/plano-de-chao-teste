@@ -196,6 +196,72 @@ await test('Restaurar backup com itens quebrados não trava o app', async page =
   await nav(page, 'plantao');
 });
 
+await test('Restaurar backup em celular novo traz as datas da Dupla checagem', async page => {
+  await more(page, 'backup');
+  const local = (await data(page)).checks;
+  const cat = Object.keys(local)[0], [a, b] = local[cat];
+  const checks = { [cat]: [{ ...a, date: '09/10/27', done: true }, { ...b, date: '', done: false }] };
+  const file = { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'plano-de-chao-backup', data: { checks } })) };
+  await page.locator('#import-file').setInputFiles(file);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Backup restaurado'));
+  let l = (await data(page)).checks[cat];
+  assert.equal(l.find(x => x.id === a.id).date, '09/10/27', 'A data do backup entra no item vazio');
+  assert.equal(l.find(x => x.id === a.id).done, true);
+  await page.evaluate(([k, c, id]) => { const d = JSON.parse(localStorage.getItem(k)); d.checks[c].find(x => x.id === id).date = '01/01/28'; localStorage.setItem(k, JSON.stringify(d)); }, [KEY, cat, a.id]);
+  await page.reload();
+  await more(page, 'backup');
+  await page.locator('#import-file').setInputFiles(file);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Backup restaurado'));
+  l = (await data(page)).checks[cat];
+  assert.equal(l.find(x => x.id === a.id).date, '01/01/28', 'Data já preenchida no celular não é trocada');
+});
+
+await test('Avisos no Plantão: vermelho perto de vencer, amarelo pela lista do turno', async page => {
+  await page.evaluate(() => {
+    const d = n => { const x = new Date(Date.now() + n * 864e5); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getFullYear()).slice(2); };
+    const c1 = state.checkCats.find(c => !/resfriad/i.test(c)), res = state.checkCats.find(c => /resfriad/i.test(c));
+    state.checks[c1][0].date = d(5);
+    state.checks[res][0].date = d(5);
+    state.taskCats.push('Noturno');
+    for (const n of ['Lançar desperdício', 'Relatório de tempos', 'Ambientar pães']) state.tasks.push({ id: 'av-' + n.length, name: n, categories: ['Noturno'], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] });
+    shift().createdAt = new Date(Date.now() - 3 * 36e5).toISOString();
+    save(); go('plantao');
+  });
+  const rows = page.locator('#avisos-slot .av-row');
+  assert.equal(await page.locator('#avisos-slot .av-row.is-red').count(), 1, 'Só o item com 5 dias fora dos resfriados fica vermelho');
+  assert.match(await page.locator('#avisos-slot .av-row.is-red').textContent(), /vence em 5 dias/);
+  assert.equal(await page.locator('#avisos-slot > section > .av-row:not(.is-red)').count(), 2, 'Mostra 2 amarelos');
+  assert.match(await page.locator('.av-more summary').textContent(), /Ver mais 1/);
+  await page.locator('.av-row:not(.is-red) .check-hit').first().click();
+  assert.equal(await rows.count(), 3, 'O aviso feito some');
+  await page.evaluate(() => { state.reportSentAt = new Date().toISOString(); save(); });
+  await page.evaluate(() => paintAvisos());
+  assert.equal(await rows.count(), 2, 'Relatório enviado agora some no próximo repintar');
+});
+
+await test('Arquivo particular: validade ao lado do item, check-list resumido e Preventivas sem repetir', async page => {
+  const long = await page.evaluate(() => state.routes.find(r => r.categories.includes('Checklist Bebidas')).name);
+  const file = JSON.stringify({ format: 'plano-de-chao-particular', versao: 1,
+    validades: { itens: [{ rota: 'Rota hora a hora', item: 'Molho Cheddar', validade: '2h', confirmar: 'teste' }], produtos: [{ nome: 'Produto teste', horas: 0.5 }] },
+    checklists: { 'Checklist Bebidas': [[long, 'Linha curta de teste']] },
+    tarefas: { categoria: 'Preventivas', itens: [{ nome: 'Tarefa de teste semanal', notas: 'x' }] } });
+  for (let i = 0; i < 2; i++) {
+    await more(page, 'backup');
+    await page.locator('#import-file').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+    await page.waitForFunction(() => /Arquivo particular/.test(document.querySelector('#toast')?.textContent || ''));
+  }
+  const d = await data(page);
+  assert.equal(d.tasks.filter(t => t.name === 'Tarefa de teste semanal').length, 1, 'Importar de novo não repete tarefa');
+  const ck = d.routes.find(r => r.name === 'Linha curta de teste');
+  assert.ok(ck && ck.full === long, 'Guarda o texto completo do check-list');
+  await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
+  const row = page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar' }).first();
+  assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
+  assert.ok(await row.evaluate(e => e.classList.contains('is-hot')), '2h ou menos fica em destaque');
+  await more(page, 'validades');
+  assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
+});
+
 await test('Dados danificados ganham uma cópia antes de recomeçar', async page => {
   await page.evaluate(k => localStorage.setItem(k, '{quebrado'), KEY);
   await page.reload();
@@ -836,7 +902,7 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua;
   assert.equal(await bg(), 'rgb(242, 240, 233)', 'fundo papel suave no claro');
   const card = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.card:not(.hero)')); return { sh: c.boxShadow, r: c.borderRadius }; });
   assert.match(card.sh, /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita');
-  assert.equal(card.r, '22px', 'cantos suaves');
+  assert.equal(card.r, await page.evaluate(() => CSS.supports('corner-shape', 'squircle')) ? '34px' : '22px', 'cantos suaves (estilo iPhone onde o navegador desenha squircle)');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#F2F0E9');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
@@ -1204,6 +1270,27 @@ await test('Leitura do relatório: o cabeçalho diz de qual área é o papel', a
   assert.equal(await page.locator('.modal input[name="gc-Delivery"]').inputValue(), '53');
   assert.equal(await page.locator('.modal input[name="people-Delivery"]').inputValue(), '6');
   assert.equal(await page.locator('.modal input[name="gc-Balcão"]').inputValue(), '', 'Balcão fica como estava');
+});
+
+await test('Leitura do relatório: tocar no número com ? abre a conferência e corrige o pico', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.evaluate(() => {
+    const rows = [{ h: 20, gc: 53, ok: 2 }, { h: 21, gc: 40, ok: 0 }, { h: 22, gc: 30, ok: 2 }];
+    ocrKeep['Drive'] = { per: 'noite', r: { key: 'gc', best: rows[0], rows, all: rows } };
+    document.querySelector('.modal [name="people-Drive"]').insertAdjacentHTML('afterend', ocrResult('Drive', 'noite', ocrKeep['Drive'].r));
+  });
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]');
+  const q = pn.locator('.ocr-hours button[data-h="21"]');
+  assert.match(await q.textContent(), /21h40\?/);
+  assert.equal(await pn.locator('.ocr-hours button').count(), 1, 'só o número em dúvida é tocável');
+  await q.click();
+  assert.match(await pn.locator('.ocr-fix').textContent(), /21h no papel.*GCs às 21h/);
+  await pn.locator('.ocr-fix-in').fill('70');
+  await page.keyboard.press('Enter');
+  assert.equal(await pn.locator('.ocr-fix').count(), 0, 'fecha depois de confirmar');
+  assert.match(await pn.textContent(), /Drive · pico 21 - 22.*70 GCs/, 'o número corrigido vira o pico');
+  assert.equal(await pn.locator('.ocr-hours button').count(), 0, 'sem dúvida depois de conferir');
+  assert.equal(await page.locator('.modal').count(), 1, 'Enter não salvou o plantão');
 });
 
 await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo confere', async page => {
