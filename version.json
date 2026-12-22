@@ -1,11 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.81.0-beta",
-  "build": "pwa-v81-android",
+  "version": "0.82.0-beta",
+  "build": "pwa-v82-android",
   "language": "pt-BR",
   "notes": [
-    "Tempos de validade mudam no próprio app: em Editar rotas (nome e validade juntos) e na tela Validades.",
-    "Salvar tira o \"?\" do item; validade vazia tira o tempo do item.",
-    "Uma versão nova do padrão da loja não apaga os tempos mudados, e o backup leva esses tempos para outro celular."
+    "Aba Mais vira Menu, e a aba aberta vira um círculo limão na barra de baixo.",
+    "Check-list só na versão curta; a marcação passa para a linha curta.",
+    "Rotas sem a hora embaixo do item marcado; sem Foto da galeria e sem Copiar texto; Sobre sem realce azul."
   ]
 }

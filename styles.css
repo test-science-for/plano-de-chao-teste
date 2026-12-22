@@ -28,7 +28,7 @@
 body,html{margin:0;min-width:320px;background:var(--bg);color:var(--text)}
 body{padding-bottom:calc(82px + env(safe-area-inset-bottom));font-size:16px;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit}
-html{touch-action:manipulation}
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e4ab22;outline-offset:2px}
 .button,.chip,.icon-button,.nav-item,.quick{transition:transform 160ms var(--ease-out),background-color 160ms var(--ease-out),border-color 160ms var(--ease-out),color 160ms var(--ease-out)}
@@ -253,8 +253,6 @@ main{padding:12px 14px 24px}
 .sc-grid>.ocr-panel{grid-column:1/-1;margin:2px 0 6px}
 .sc-grid .ocr-panel b{font-size:inherit}
 .sc-grid .ocr-panel .muted{text-align:left}
-.ocr-gal{display:grid;margin-top:10px}
-.ocr-ask .button-row{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .button-row .button{padding-inline:8px;text-align:center}
 .ocr-panel label.button{position:relative}
 .sc-grid .input,.sc-grid .select{min-height:38px;padding:4px 2px;text-align:center;font-size:.85rem;-webkit-appearance:none;appearance:none;background-image:none;text-align-last:center}
@@ -505,7 +503,6 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .order-list.is-sorting .order-row.is-drag{position:relative;z-index:3;transition:none;background:var(--surface-2);border-color:var(--green);box-shadow:var(--shadow)}
 .order-row.is-drag .drag-h{color:var(--green);cursor:grabbing}
 .dragging,.dragging *{-webkit-user-select:none;user-select:none}
-.chk-time{display:block;margin-top:2px;color:var(--green);font-size:.8125rem;font-weight:700}
 .task-time{display:block;margin-top:2px;color:var(--muted);font-size:.8125rem;font-weight:700}
 .task-time .late{color:var(--red);white-space:nowrap}
 .compact-row.is-late{box-shadow:inset 3px 0 0 var(--red);border-radius:10px;padding-inline:8px}

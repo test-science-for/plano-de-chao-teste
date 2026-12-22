@@ -7,7 +7,9 @@
   if(t==='light'||t==='dark')r.dataset.theme=t;
   const dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const m=document.querySelector('meta[name=theme-color]');
-  if(m)m.content=dark?'#161614':'#FBFAF7';
+  if(m)m.content=dark?'#111110':'#F2F0E9';
+  // Segurar o botão não abre o menu de link do navegador.
+  addEventListener('contextmenu',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()});
   // Blocos aparecem suavemente conforme a pessoa desce a tela (só com Animações ligadas).
   if(st.motion!==false&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     r.classList.add('js-reveal');

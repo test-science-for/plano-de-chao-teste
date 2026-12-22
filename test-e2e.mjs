@@ -255,19 +255,31 @@ await test('Avisos no Plantão: vermelho perto de vencer, amarelo pela lista do 
     assert.ok(d.validades?.itens?.length > 50, 'validades das rotas já no app');
     assert.ok(d.tasks.some(x => (x.categories || []).includes('Preventivas')), 'Preventivas já no app');
     const ck = d.routes.filter(r => (r.categories || []).includes('Checklist Cozinha'));
-    assert.ok(!/funcionando corretamente/.test(ck[0].name), 'check-list curto vem primeiro: ' + ck[0].name);
+    assert.equal(ck[0].name, 'Timer de sanitização programado', 'check-list curto: ' + ck[0].name);
+    assert.equal(ck.length, 28, 'só a versão curta (sem as linhas longas)');
+    assert.ok(!d.routes.some(r => /funcionando corretamente|^Verifique /.test(r.name)), 'nenhuma linha longa sobra');
+    assert.equal(d.settings.ckCurto, 1);
     const n = d.routes.length;
     await page.reload();
     await page.waitForTimeout(1200);
     assert.equal((await data(page)).routes.length, n, 'não repete ao abrir de novo');
+    // Celular que já tinha o padrão 1 (curta em cima da longa): a versão nova do check-list tira a longa e guarda a marcação.
+    const id = await page.evaluate(() => { const r = state.routes.find(x => x.name === 'Vaporizador: 151ºC em 12"'); state.routes.splice(state.routes.indexOf(r) + 1, 0, { id: 'longa', name: 'Vaporizador ligado e funcionando corretamente com a temperatura de 151°C em 12".', categories: ['Checklist Cozinha'], checkedBy: ['s1'] }); state.routes.push({ id: 'minha', name: 'Linha que eu criei', categories: ['Checklist Cozinha'], checkedBy: [] }); state.settings.ckCurto = 0; save(); return r.id; });
+    await page.reload();
+    await page.waitForFunction(() => state.settings.ckCurto === 1);
+    const d2 = await data(page), ck2 = d2.routes.filter(r => r.categories.includes('Checklist Cozinha'));
+    assert.equal(ck2.length, 29, '28 curtas + a linha que ele criou');
+    assert.ok(!d2.routes.some(r => r.id === 'longa'), 'a longa saiu');
+    assert.deepEqual(d2.routes.find(r => r.id === id).checkedBy, ['s1'], 'a marcação da longa passa para a curta');
+    assert.equal(ck2.at(-1).name, 'Linha que eu criei', 'o que ele criou continua');
     await more(page, 'validades');
     assert.ok(await page.locator('.v-row, .vt, #app li, #app .compact-row').count() > 10, 'tela Validades com itens');
   };
   t.options = { padrao: true };
-  await test('Padrão da loja: validades, check-list curto e Preventivas entram sozinhos, uma vez', t);
+  await test('Padrão da loja: validades, check-list só na versão curta e Preventivas entram sozinhos, uma vez', t);
 }
 
-await test('Arquivo particular: validade ao lado do item, check-list resumido e Preventivas sem repetir', async page => {
+await test('Arquivo particular: validade ao lado do item, check-list curto no lugar do longo e Preventivas sem repetir', async page => {
   const long = await page.evaluate(() => state.routes.find(r => r.categories.includes('Checklist Bebidas')).name);
   const file = JSON.stringify({ format: 'plano-de-chao-particular', versao: 1,
     validades: { itens: [{ rota: 'Rota hora a hora', item: 'Molho Cheddar', validade: '2h', confirmar: 'teste' }], produtos: [{ nome: 'Produto teste', horas: 0.5 }] },
@@ -281,7 +293,7 @@ await test('Arquivo particular: validade ao lado do item, check-list resumido e 
   const d = await data(page);
   assert.equal(d.tasks.filter(t => t.name === 'Tarefa de teste semanal').length, 1, 'Importar de novo não repete tarefa');
   assert.equal(d.routes.filter(r => r.name === 'Linha curta de teste').length, 1, 'Item curto entra uma vez só');
-  assert.ok(d.routes.some(r => r.name === long), 'O item longo dele continua');
+  assert.ok(!d.routes.some(r => r.name === long), 'Só a versão curta: a longa sai');
   await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
   const row = page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar' }).first();
   assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
@@ -512,13 +524,17 @@ await test('Desfazer não apaga o que foi mudado depois', async page => {
   assert.match(await lastToast(page), /Não deu para desfazer/);
 });
 
-await test('Cada check de rota guarda e mostra a hora', async page => {
+await test('Cada check de rota guarda a hora, sem mostrar embaixo do item (a linha não cresce)', async page => {
   await nav(page, 'rotas');
   const first = page.locator('.check[data-action="toggle-route"]').first(), id = await first.getAttribute('data-id');
+  const row = page.locator(`[data-id="${id}"]`).first().locator('xpath=ancestor::*[contains(@class,"compact-row")][1]');
+  const h0 = (await row.boundingBox()).height;
   await first.click();
   const r = (await data(page)).routes.find(x => x.id === id);
   assert.ok(Object.values(r.checkedAt || {})[0], 'hora salva');
-  assert.match(await page.locator(`[data-id="${id}"]`).first().locator('xpath=ancestor::*[contains(@class,"compact-row")][1]').locator('.chk-time').textContent(), /✓ \d{2}:\d{2}/);
+  assert.equal(await page.locator('#app .chk-time').count(), 0, 'sem a hora na linha');
+  await page.waitForTimeout(500);
+  assert.ok(Math.abs((await row.boundingBox()).height - h0) < 1, 'a linha marcada tem a mesma altura');
 });
 
 await test('Tarefa com horários vira uma linha por rodada e marca cada uma', async page => {
@@ -570,6 +586,9 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   assert.equal(await page.locator('a[href="sobre.html"]').count(), 0, 'Sobre não repete em Configurações');
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
+  assert.equal(await page.locator('.modal [data-action="fb-copy"]').count(), 0, 'sem Copiar texto');
+  const sb = await page.locator('.modal [data-action="fb-send"]').boundingBox(), mb = await page.locator('.modal form').boundingBox();
+  assert.ok(sb.width > mb.width * .9, 'Enviar no WhatsApp sozinho na largura toda');
   await page.locator('#fb-text').fill('Teste do relato');
   await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
   await page.locator('[data-action="fb-send"]').click();
@@ -1326,17 +1345,16 @@ await test('Leitura do relatório: hora fora de ordem, número cortado, coluna a
   assert.equal(r.vote, 34, 'entre leituras diferentes, vence o número que mais apareceu');
 });
 
-await test('Leitura do relatório: os nomes das áreas são os botões de foto, e a galeria pergunta a área', async page => {
+await test('Leitura do relatório: os nomes das áreas são os botões de foto, sem botão de galeria', async page => {
   await page.locator('[data-action="edit-shift"]').first().click();
   assert.equal(await page.locator('.modal .ocr-row, .modal .ocr-btns').count(), 0, 'sem a grade de 4 botões');
   for (const a of ['Cozinha', 'Balcão', 'Delivery', 'Drive'])
     assert.equal(await page.locator('.modal .area-cam [data-ocr="' + a + '"]').count(), 1, 'o nome é o botão: ' + a);
-  const pick = page.locator('.modal [data-ocr-pick]');
-  assert.equal(await pick.getAttribute('capture'), null, 'a galeria não abre a câmera');
+  assert.equal(await page.locator('.modal [data-ocr-pick]').count(), 0, 'sem Foto da galeria');
+  assert.doesNotMatch(await page.locator('.modal').textContent(), /Foto da galeria/);
   // Folha em branco: o app avisa na hora, sem gastar tempo lendo.
   const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 800); return c.toDataURL('image/png').split(',')[1] }), 'base64');
-  await pick.setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });
-  await page.locator('.modal .ocr-ask [data-action="ocr-area"][data-area="Drive"]').click();
+  await page.locator('.modal .area-cam [data-ocr="Drive"]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });
   const pn = page.locator('.modal .ocr-panel[data-area="Drive"]:not(.is-busy)');
   await pn.waitFor({ timeout: 30000 });
   assert.match(await pn.textContent(), /Relatório pequeno na foto/);
