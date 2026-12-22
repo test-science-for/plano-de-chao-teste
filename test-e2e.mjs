@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.txt': 'text/plain', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   if (/[/\\]$/.test(path)) path += 'index.html'; // no Windows, normalize troca / por \
@@ -1193,8 +1193,8 @@ await test('Leitura do relatório: os nomes das áreas são os botões de foto, 
 await test('Leitura do relatório: o cabeçalho diz de qual área é o papel', async page => {
   await page.locator('[data-action="edit-shift"]').first().click();
   await page.evaluate(() => loadOcr());
-  const kinds = await page.evaluate(() => ['Vendas or Hora\nPOS: DLV', 'Uendes eor More\nPOS - 1000S', 'POS:DT\nHora TCs', 'HOA G/C SN AVGs TTS 035 050', 'POS o-lne\nHora TCs Vendas'].map(OCR.paperOf));
-  assert.deepEqual(kinds, ['Delivery', 'Balcão', 'Drive', 'Cozinha', null]);
+  const kinds = await page.evaluate(() => ['Vendas or Hora\nPOS: DLV', 'Uendes eor More\nPOS - 1000S', 'POS:DT\nHora TCs', 'HOA G/C SN AVGs TTS 035 050', 'POS o-lne\nHora TCs Vendas', 'Vendas por Hota\nPOS:DLU'].map(OCR.paperOf));
+  assert.deepEqual(kinds, ['Delivery', 'Balcão', 'Drive', 'Cozinha', null, 'Delivery']);
   // Tocou em Balcão com o papel do Delivery: avisa e deixa escolher onde usar.
   await page.evaluate(() => document.querySelector('.modal [name="people-Balcão"]').insertAdjacentHTML('afterend', ocrResult('Balcão', 'noite', { key: 'gc', best: { h: 20, gc: 53, ok: 2 }, rows: [{ h: 20, gc: 53, ok: 2 }], paper: 'Delivery' })));
   const pn = page.locator('.modal .ocr-panel[data-area="Balcão"]');
@@ -1204,6 +1204,25 @@ await test('Leitura do relatório: o cabeçalho diz de qual área é o papel', a
   assert.equal(await page.locator('.modal input[name="gc-Delivery"]').inputValue(), '53');
   assert.equal(await page.locator('.modal input[name="people-Delivery"]').inputValue(), '6');
   assert.equal(await page.locator('.modal input[name="gc-Balcão"]').inputValue(), '', 'Balcão fica como estava');
+});
+
+await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo confere', async page => {
+  await page.evaluate(() => loadOcr());
+  const r = await page.evaluate(async () => {
+    // Relatório de vendas desenhado (as fotos de verdade não vão para o repositório).
+    const lines = ['Vendas por Hora', 'POS:DLV', '', 'Hora   TCs     Vendas      TM      ACUMU', '00:00   19    1086.20   57.17    1086.20', '01:00   14     658.79   47.06    1744.99', '02:00   14     766.30   54.74    2511.29',
+      '18:00   32    2163.23   67.60   10054.14', '19:00   50    3268.61   65.37   13322.75', '20:00   53    3077.49   58.07   16400.24', '21:00   35    1945.62   55.59   18345.86', '22:00   39    2231.97   57.23   20577.83', '23:00   26    1309.39   50.36   21887.22'];
+    const c = document.createElement('canvas'); c.width = 1000; c.height = 1300;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.font = '30px monospace';
+    lines.forEach((t, i) => x.fillText(t, 60, 120 + i * 70));
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92));
+    const res = await OCR.read(blob, 'Delivery', 'noite');
+    return { h: res.best?.h, gc: res.best?.gc, paddle: res.info?.paddle, workers: res.info?.workers, paper: res.paper };
+  });
+  assert.equal(r.paddle, true, 'leu com o leitor novo');
+  assert.deepEqual([r.h, r.gc], [20, 53], 'pico das 20h com 53 GCs');
+  assert.equal(r.workers, 0, 'tudo conferido: o leitor antigo nem abriu');
+  assert.equal(r.paper, null, 'papel do Delivery lido no Delivery');
 });
 
 await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
