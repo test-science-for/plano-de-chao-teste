@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.86
+
+- Menu: Turno em lista, como na v0.81. Instalar app na largura toda. Sobre: no navegador o botão do fim é Instalar app; no app instalado, Abrir o app.
+
 ## v0.85
 
 - Aparência padrão (pedido dele): Carimbo, tema Claro, contraste Automático, cantos Médios, densidade Compacta, animações ligadas. Só vale para o que ainda não foi escolhido; escolhas salvas continuam.

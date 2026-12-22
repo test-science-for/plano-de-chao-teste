@@ -1,5 +1,5 @@
-const CACHE='plano-de-chao-v85';
-const SHELL=['./','./index.html','./styles.css?v=85','./papel.css?v=85','./seed-data.js?v=85','./padrao-loja.json?v=85','./app.js?v=85','./manifest.webmanifest','./sobre.html','./sobre.css?v=85','./sobre.js?v=85','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
+const CACHE='plano-de-chao-v86';
+const SHELL=['./','./index.html','./styles.css?v=86','./papel.css?v=86','./seed-data.js?v=86','./padrao-loja.json?v=86','./app.js?v=86','./manifest.webmanifest','./sobre.html','./sobre.css?v=86','./sobre.js?v=86','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share'&&x!=='plano-ocr').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.
