@@ -222,8 +222,9 @@ await test('Avisos no Plantão: vermelho perto de vencer, amarelo pela lista do 
     const c1 = state.checkCats.find(c => !/resfriad/i.test(c)), res = state.checkCats.find(c => /resfriad/i.test(c));
     state.checks[c1][0].date = d(5);
     state.checks[res][0].date = d(5);
-    state.taskCats.push('Noturno');
-    for (const n of ['Lançar desperdício', 'Relatório de tempos', 'Ambientar pães']) state.tasks.push({ id: 'av-' + n.length, name: n, categories: ['Noturno'], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] });
+    const cat = periodList(shift());
+    state.tasks = state.tasks.filter(t => !t.categories.includes(cat));
+    for (const n of ['Lançar desperdício', 'Relatório de tempos', 'Ambientar pães']) state.tasks.push({ id: 'av-' + n.length, name: n, categories: [cat], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] });
     shift().createdAt = new Date(Date.now() - 3 * 36e5).toISOString();
     save(); go('plantao');
   });
@@ -252,14 +253,24 @@ await test('Arquivo particular: validade ao lado do item, check-list resumido e 
   }
   const d = await data(page);
   assert.equal(d.tasks.filter(t => t.name === 'Tarefa de teste semanal').length, 1, 'Importar de novo não repete tarefa');
-  const ck = d.routes.find(r => r.name === 'Linha curta de teste');
-  assert.ok(ck && ck.full === long, 'Guarda o texto completo do check-list');
+  assert.equal(d.routes.filter(r => r.name === 'Linha curta de teste').length, 1, 'Item curto entra uma vez só');
+  assert.ok(d.routes.some(r => r.name === long), 'O item longo dele continua');
   await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
   const row = page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar' }).first();
   assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
   assert.ok(await row.evaluate(e => e.classList.contains('is-hot')), '2h ou menos fica em destaque');
   await more(page, 'validades');
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
+});
+
+await test('Avisos por turno: Diurno e Noturno têm listas próprias, sem misturar', async page => {
+  const d = await data(page);
+  const list = c => d.tasks.filter(t => t.categories.includes(c)).map(t => t.name);
+  assert.deepEqual(list('Diurno'), ['Rota de validades', 'Check-list', 'Estocagem']);
+  assert.deepEqual(list('Noturno'), ['Rota de validades', 'Estocagem', 'Ambientar pães (se necessário)', 'Atualizar Tabela Chart', 'Relatório de tempos']);
+  const r = await page.evaluate(() => { const sh = shift(); sh.period = 'dia'; return [periodList(sh), shiftNotices(sh).map(n => n.t)]; });
+  assert.equal(r[0], 'Diurno');
+  assert.ok(r[1].includes('Check-list') && !r[1].includes('Ambientar pães (se necessário)'), 'Diurno não mostra itens do Noturno');
 });
 
 await test('Dados danificados ganham uma cópia antes de recomeçar', async page => {

@@ -1,12 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "0.77.0-beta",
-  "build": "pwa-v77-android",
+  "version": "0.78.0-beta",
+  "build": "pwa-v78-android",
   "language": "pt-BR",
   "notes": [
-    "Avisos no Plantão: vermelho para o que vence em até 7 dias na Dupla checagem (3 nos resfriados), amarelo para a rotina do turno; somem quando feitos em qualquer tela.",
-    "Arquivo particular (importado em Mais › Backup, fica só no celular): validade ao lado de cada item das rotas, tela Validades, check-lists resumidos e categoria Preventivas.",
-    "Leitura por foto: horas numa linha só, com o pico no meio; o número com ? abre a foto para conferir e corrigir.",
-    "Itens marcados sem risco no nome; rolar a tela fecha o teclado; restaurar backup traz as datas da Dupla checagem; cantos mais suaves onde o navegador permite."
+    "Avisos por turno: listas Diurno e Noturno em Tarefas, cada uma na ordem da sua rotina; o Diurno não puxa mais a lista do Noturno.",
+    "Arquivo particular: os check-lists curtos entram como itens novos, sem renomear nem apagar os seus.",
+    "Item marcado com o canto acompanhando a caixa (Médios, Retos e Redondos)."
   ]
 }
