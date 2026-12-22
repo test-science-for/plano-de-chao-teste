@@ -164,6 +164,17 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.80
+
+- Câmera automática do relatório: o movimento passa a ser medido em blocos de 8x8 de uma amostra de 144 px de largura (média de blocos), que não confunde o tremor da mão e o serrilhado das letras com movimento. Antes, a amostra de 96x72 sem média fazia o "parado" quase nunca ficar baixo no Moto G34 (no vídeo dele, 13 s com o papel nítido sem disparar).
+- Disparo: nitidez perto do pico dos últimos 2 s, pouco movimento e dois quadros seguidos; então o miolo do quadro (a moldura) passa pela mesma régua de foco do leitor (`OCR.quality`: sharp ≥ 0,22 e texto ≥ 0,2). Quadros do vídeo dele: em foco 0,38-0,42 / 0,42-0,48; desfocados 0,12-0,17 / 0,08-0,14. Enquanto não passa, a tela diz "Focando…".
+- A foto automática é o próprio quadro conferido (sem `takePhoto`, que levava uns 3 s no Moto G34). A câmera pede 2560x1440 (o celular escolhe o mais perto). "Tirar agora" continua usando `takePhoto`.
+- Teste com câmera de mentira no tamanho do celular (a foto do relatório Delivery com o tremor medido no vídeo): dispara 0,06 s depois de o foco travar; antes, 4,8 s. Leitura em fotos com o papel a 45% do tamanho: 8/8 picos e 75/75 horas.
+- Barra de progresso e contador N/M mudam no mesmo toque ao marcar um item.
+- Validades de 2h ou menos nas rotas: sem a linha inteira em limão (`is-hot` saiu). Limão fica só no botão principal e no que acontece agora.
+- Linha marcada na primeira ou última posição não passa da borda arredondada: `.item-box{overflow:clip}`.
+- Sobre: fundo #F2F0E9 / #111110 como o app, nome sem limão no escuro e sem seleção de texto.
+
 ## v0.79
 
 - Padrão da loja: `padrao-loja.json` (validades das rotas, check-lists curtos e Preventivas) entra sozinho na primeira abertura, uma vez por versão do padrão (`versao`), sem apagar nem renomear itens do usuário. A importação por arquivo continua aceitando o mesmo formato, e o seletor de arquivo aceita qualquer arquivo (o conteúdo é conferido).

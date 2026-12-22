@@ -169,16 +169,16 @@
 .vt{flex:0 0 auto;min-width:52px;margin-left:8px;text-align:right;font-weight:800;font-size:1.0625rem;white-space:nowrap;color:var(--text)}
 .vq{color:var(--muted);font-weight:600}
 .vt-box .compact-row .row-main b{font-weight:500}
-.vt-box .compact-row.is-hot:not(.is-done){background:var(--accent);color:var(--on-accent)}
-.vt-box .compact-row.is-hot:not(.is-done) :is(b,.vt,.vq,.name-btn){color:var(--on-accent)}
-.vt-box .compact-row.is-hot:not(.is-done) b{font-weight:700}
+
+
+
 .vh{margin:0;padding:12px 4px 4px;font-weight:800;font-size:1rem}
 .vh:first-child{padding-top:4px}
 .v-row{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .vt-box .compact-row{border-top:1px solid var(--line)!important;border-radius:0!important}
 .vt-box .compact-row:first-child,.vt-box .vh+.compact-row{border-top:0!important}
-.vt-box .compact-row.is-hot:not(.is-done){border-radius:10px!important;border-top-color:transparent!important;margin-inline:-8px;padding-inline:8px}
-.vt-box .compact-row.is-hot:not(.is-done)+.compact-row{border-top-color:transparent!important}
+
+
 @supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.check-label input,.rb-include input,.nav-item){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.notice-line,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark,.check-label){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
 .ocr-hours button{display:grid;padding:4px 0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:center;outline:2px dashed var(--sun);outline-offset:-2px;box-shadow:none}
 .ocr-fix{display:grid;gap:10px;margin-top:10px;padding:12px;border:1.5px solid var(--edge);border-radius:var(--r)}
@@ -227,3 +227,5 @@
 /* Janelas: mesmo respiro entre blocos em todas */
 .modal>*+*:not(.modal-head){margin-top:14px}.modal .form{gap:12px}.modal-actions{margin-top:14px}.modal p{margin-block:0}
 .time-add{display:flex;width:100%}
+/* v0.80: linha marcada não passa da borda arredondada da caixa */
+.item-box{overflow:clip}

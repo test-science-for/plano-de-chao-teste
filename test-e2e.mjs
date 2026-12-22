@@ -285,7 +285,7 @@ await test('Arquivo particular: validade ao lado do item, check-list resumido e 
   await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
   const row = page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar' }).first();
   assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
-  assert.ok(await row.evaluate(e => e.classList.contains('is-hot')), '2h ou menos fica em destaque');
+  assert.notEqual(await row.evaluate(e => getComputedStyle(e).backgroundColor), await row.evaluate(e => { const d = document.createElement('div'); d.style.background = 'var(--accent)'; e.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c }), 'validade curta não pinta a linha de limão');
   await more(page, 'validades');
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
 });
@@ -1001,7 +1001,7 @@ await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
   const sobre = async () => { await page.goto(url + 'sobre.html'); await page.waitForLoadState(); };
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   await sobre();
-  assert.equal(await bg(), 'rgb(251, 250, 247)', 'Papel claro');
+  assert.equal(await bg(), 'rgb(242, 240, 233)', 'Papel claro');
   assert.equal(await cta(), 'rgb(200, 245, 96)', 'botão limão do Papel');
   await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'capsula'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await sobre();
@@ -1011,7 +1011,7 @@ await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
   await page.locator('[data-action="pick-theme"][data-v="dark"]').click();
   await sobre();
-  assert.equal(await bg(), 'rgb(22, 22, 20)', 'Papel escuro mesmo com o celular no claro');
+  assert.equal(await bg(), 'rgb(17, 17, 16)', 'Papel escuro mesmo com o celular no claro');
 });
 
 await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async page => {
@@ -1335,12 +1335,14 @@ await test('Leitura do relatório: tocar no número com ? abre a conferência e 
   assert.equal(await page.locator('.modal').count(), 1, 'Enter não salvou o plantão');
 });
 
-await test('Leitura do relatório: a câmera tira a foto sozinha quando o papel fica parado e nítido', async page => {
+await test('Leitura do relatório: a câmera tira a foto sozinha, na hora, quando o papel fica firme e a letra nítida', async page => {
   await page.evaluate(() => {
     // Câmera de mentira: um relatório desenhado, parado na frente da lente.
-    const c = document.createElement('canvas'); c.width = 1280; c.height = 960;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.font = '34px monospace';
-    ['Vendas por Hora', 'POS:DT', 'Hora   TCs     Vendas', '19:00   50    3268.61', '20:00   53    3077.49', '21:00   35    1945.62', '22:00   39    2231.97'].forEach((t, i) => x.fillText(t, 260, 260 + i * 60));
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1280;
+    const x = c.getContext('2d'); x.fillStyle = '#3a3a3a'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#f4f4f0'; x.fillRect(70, 60, 580, 1160); x.fillStyle = '#333'; x.font = '24px monospace';
+    const lines = ['Vendas por Hora', 'POS:DT', 'Hora  TCs   Vendas    TM'];
+    for (let h = 0; h < 24; h++) lines.push(String(h).padStart(2, '0') + ':00  ' + String(10 + h * 3).padStart(3) + '  ' + (400 + h * 137.31).toFixed(2).padStart(8) + '  ' + (40 + h).toFixed(2));
+    lines.forEach((t, i) => x.fillText(t, 100, 120 + i * 40));
     const tick = () => { x.fillRect(0, 0, 1, 1); requestAnimationFrame(tick) }; tick();
     navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
     window.__ocr = []; window.runOcr = (f, ar, blob) => window.__ocr.push([ar, blob.size]);

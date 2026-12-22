@@ -1,13 +1,13 @@
 {
   "app": "Plano de Chão",
-  "version": "0.79.0-beta",
-  "build": "pwa-v79-android",
+  "version": "0.80.0-beta",
+  "build": "pwa-v80-android",
   "language": "pt-BR",
   "notes": [
-    "Validades, check-lists curtos e Preventivas já vêm no app, sem baixar nem importar arquivo.",
-    "Tocar em qualquer parte da linha marca o item; marcar e somar no Lançar respondem na hora.",
-    "Tema escuro com as mesmas cores do claro: limão só no botão principal, na aba atual e no que está acontecendo agora.",
-    "Cantos: o fundo dos Médios vale para todos; Retos e Redondos mudam o app inteiro. Densidade Compacta por igual.",
-    "Procurar nova versão fica procurando alguns segundos; botão de tema com sol e lua de volta."
+    "Câmera do relatório: tira a foto sozinha assim que a letra fica nítida, sem esperar o celular parar de vez, e a foto sai na hora.",
+    "Antes de disparar, confere o foco com a mesma régua do leitor e mostra \"Focando…\" enquanto o foco não chega.",
+    "Tirar agora continua tirando a foto cheia da câmera.",
+    "Barra de progresso muda no mesmo toque ao marcar um item.",
+    "Validades curtas sem linha pintada de limão; linha marcada dentro da borda da caixa; Sobre com o fundo do app e sem seleção de texto."
   ]
 }
