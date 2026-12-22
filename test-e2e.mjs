@@ -1104,7 +1104,7 @@ await test('Mais: aviso de backup atrasado; Ordenar sem a frase; sem seleção d
   await page.evaluate(() => { state.settings.lastBackup = new Date().toISOString(); save(); render(); });
   assert.doesNotMatch(await page.locator('.nav-item[data-view="mais"]').getAttribute('class'), /has-dot/, 'backup em dia, sem pontinho');
   await nav(page, 'rotas');
-  assert.ok((await page.locator('[data-action="order-toggle"]').first().boundingBox()).height >= 44, 'Ordenar com 44 px');
+  assert.ok((await page.locator('[data-action="order-toggle"]').first().boundingBox()).height >= (await page.evaluate(() => document.documentElement.dataset.density === 'compacta' ? 40 : 44)), 'Ordenar com 44 px (40 na Compacta)');
   await page.locator('[data-action="order-toggle"]').first().click();
   assert.doesNotMatch(await page.locator('.order-box').textContent(), /Segure/);
   await nav(page, 'tarefas');

@@ -230,8 +230,3 @@
 [data-skin=papel][data-kit=capsula] .nav-item.is-active{background:none;outline:0;box-shadow:none}
 [data-skin=papel][data-kit=capsula] .nav-item.is-active span{border-radius:999px;background:var(--accent)!important;color:#1A1A18}
 [data-radius=medio][data-skin=papel] .nav-item.is-active{border-radius:16px}
-/* Menu: o Turno em grade de 2 colunas (pedido dele na v0.82, mantido na v0.84) */
-.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quick-grid .quick{display:grid;align-content:space-between;gap:12px;min-height:96px;padding:12px 14px}
-.quick-grid .quick:last-child:nth-child(odd){grid-column:1/-1}
-[data-skin=papel] .quick-grid .quick{box-shadow:var(--drop)!important}

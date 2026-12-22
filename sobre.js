@@ -10,6 +10,12 @@
   if(m)m.content=dark?'#111110':'#F2F0E9';
   // Segurar o botão não abre o menu de link do navegador.
   addEventListener('contextmenu',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()});
+  // Fora do app instalado, o botão do fim vira Instalar app (abre a instalação do Chrome ou o passo a passo no app).
+  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
+    let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
+    addEventListener('DOMContentLoaded',()=>{const a=document.querySelector('.cta');if(!a)return;a.textContent='Instalar app';a.href='./?go=instalar';
+      a.addEventListener('click',async e=>{if(!ev)return;e.preventDefault();ev.prompt();const c=await ev.userChoice.catch(()=>null);ev=null;if(c?.outcome==='accepted'){a.textContent='Abrir o app';a.href='./?go=plantao'}})});
+  }
   // Blocos aparecem suavemente conforme a pessoa desce a tela (só com Animações ligadas).
   if(st.motion!==false&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     r.classList.add('js-reveal');
