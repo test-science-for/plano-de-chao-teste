@@ -5,7 +5,8 @@
   const BASE = new URL('./ocr/', location.href).href;
   // Teste de SIMD do WebAssembly (o mesmo do wasm-feature-detect).
   const SIMD = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
-  const WHITELIST = '0123456789:.,-HoraTCsVendasMACUGSNTotl/ ';
+  // P, O, D e L servem para ler o cabeçalho (POS:DLV, POS:TODOS, POS:DT).
+  const WHITELIST = '0123456789:.,-HoraTCsVendasMACUGSNTotlPODL/ ';
   // Dois leitores trabalhando juntos quando o aparelho tem núcleos sobrando (quase todo celular).
   const POOL = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
   const workers = [];
@@ -114,6 +115,33 @@
     return { lab, boxes: [...box.entries()].map(([id, b]) => ({ id, ...b, bw: b.x1 - b.x0 + 1, bh: b.y1 - b.y0 + 1 })) };
   }
 
+  // 0) Confere a foto antes de ler: luz do papel, foco das letras e se o relatório aparece.
+  //    Olha só os pedaços claros com tinta (o papel), para o granito do balcão não enganar.
+  function quality(bmp) {
+    const S = 720, sc = Math.min(1, S / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
+    const c = canvas(w, h), x = ctx2d(c);
+    x.drawImage(bmp, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+    for (let i = 0, p = 0; p < g.length; i += 4, p++) g[p] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+    const B = 12, blocks = [];
+    for (let by = 1; by + B < h - 1; by += B) for (let bx = 1; bx + B < w - 1; bx += B) {
+      let mn = 255, mx = 0, sum = 0, lap = 0;
+      for (let y = by; y < by + B; y++) for (let xx = bx; xx < bx + B; xx++) {
+        const p = y * w + xx, v = g[p];
+        if (v < mn) mn = v; if (v > mx) mx = v; sum += v;
+        const l = 4 * v - g[p - 1] - g[p + 1] - g[p - w] - g[p + w]; lap += l * l;
+      }
+      blocks.push({ mean: sum / (B * B), con: mx - mn, lap: Math.sqrt(lap / (B * B)), mx });
+    }
+    const q = (a, f) => { const s = a.slice().sort((m, n) => m - n); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : 0 };
+    const paper = q(blocks.map(b => b.mx), 0.9);
+    // Pedaços com letra: claros (papel) e com contraste (tinta).
+    const text = blocks.filter(b => b.mx >= paper * 0.75 && b.con >= Math.max(25, paper * 0.18));
+    const sharp = text.length ? q(text.map(b => b.lap / b.con), 0.5) : 0;
+    return { light: Math.round(paper), sharp: Math.round(sharp * 100) / 100, text: Math.round(text.length / blocks.length * 1000) / 1000 };
+  }
+
   const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
   // Engrossa a tinta (rx para os lados, ry para cima e para baixo).
   function dilate(w, h, src, rx, ry) {
@@ -129,7 +157,7 @@
   //    papel está em pé ou deitado, endireita a inclinação, recorta só a tabela e deixa os
   //    números num tamanho bom para ler.
   async function analyze(file, opt = {}) {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const bmp = file instanceof ImageBitmap ? file : await createImageBitmap(file, { imageOrientation: 'from-image' });
     const { w, h, bin, v, p99 } = binarize(bmp, opt.side || 2000, opt.k || 0.2);
     bmp.close?.();
     const big = Math.max(w, h), r = Math.max(2, Math.round(big / 650));
@@ -379,16 +407,44 @@
   };
   const FIRST = ['suave', 'fina'], MORE = ['finaMaior', 'menor'];
 
-  async function read(file, area, period, progress) {
-    try { return await readPhoto(file, area, period, progress) } finally { onStep.length = 0; rest() }
+  async function read(file, area, period, progress, opt = {}) {
+    try { return await readPhoto(file, area, period, progress, opt) } finally { onStep.length = 0; rest() }
   }
 
-  async function readPhoto(file, area, period, progress) {
+  // Problema da foto que impede a leitura: tremida ou relatório pequeno demais (longe).
+  // Medido nas fotos de teste: as que ainda dão para ler ficam bem acima destes limites.
+  function photoIssue(q) {
+    if (q.glyphs < 150 || q.lineH < 14) return 'far';
+    if (q.light >= 60 && q.sharp < 0.11) return 'blur';
+    return null;
+  }
+  // Leitura fraca: diz o motivo mais provável (limites mais folgados que os de cima).
+  function weakReason(q) {
+    return photoIssue(q) || (q.light >= 60 && q.sharp < 0.16 ? 'blur' : q.light < 70 ? 'dark' : q.glyphs < 250 ? 'far' : null);
+  }
+
+  // De qual área é o papel, pelo cabeçalho: POS:DLV = Delivery, POS:DT = Drive, POS:TODOS = Balcão.
+  function paperOf(text) {
+    const t = String(text).replace(/\s+/g, ' ');
+    if (/POS ?\W? ?D[LI1]V/.test(t)) return 'Delivery';
+    if (/POS ?\W? ?DT\b/.test(t)) return 'Drive';
+    if (/POS ?\W? ?[T1][O0U][D0O][O0U]S/.test(t)) return 'Balcão';
+    if (/G\/C|AVG/.test(t) && !/Vendas|ACUMU/.test(t)) return 'Cozinha';
+    return null;
+  }
+
+  async function readPhoto(file, area, period, progress, opt) {
     const pool = getWorkers();
     pool.catch(() => {});
     const parse = area === 'Cozinha' ? parseMFY : parseVendas, closed = area !== 'Cozinha';
     progress && progress({ tries: 1, status: 'preparing', p: 0 });
-    const a = await analyze(file);
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const q = quality(bmp);
+    const a = await analyze(bmp);
+    q.glyphs = a.glyphs; q.lineH = Math.round(a.lineH);
+    // Foto ruim: avisa na hora, sem gastar tempo lendo (a pessoa pode pedir para ler assim mesmo).
+    const issue = photoIssue(q);
+    if (issue && !opt.force) return { rows: [], all: [], best: null, key: area === 'Cozinha' ? 'products' : 'gc', quality: q, issue, stop: true, tries: 0 };
     const ws = await pool;
     const good = rows => rows.filter(r => r.ok === 2).length;
     const want = shiftHours(period);
@@ -453,8 +509,16 @@
     const text = versions().map(r => r.text).join('\n');
     const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text);
     const wrongKind = rows.length < 3 && other.length >= 3;
-    return { ...pickPeak(rows, area, period), all: rows, wrongKind, tries: trace.length, info: { lying: a.lying, votes: a.votes, sure, skew: a.skew, scale: a.scale, rot, rounds: round, workers: ws.length, trace } };
+    const peak = pickPeak(rows, area, period), paper = paperOf(text);
+    const poor = !peak.best || rows.filter(r => r.ok || r.votes >= 2).length < 3;
+    return { ...peak, all: rows, wrongKind, paper: paper !== area ? paper : null, quality: q, issue: poor ? weakReason(q) : null, tries: trace.length, info: { lying: a.lying, votes: a.votes, sure, skew: a.skew, scale: a.scale, rot, rounds: round, workers: ws.length, trace } };
   }
 
-  window.OCR = { read, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
+  // Baixa os arquivos do leitor para o aparelho (o app chama no Wi-Fi), sem abrir o leitor.
+  function prefetch() {
+    const core = WebAssembly.validate(SIMD) ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
+    return Promise.all(['tesseract.min.js', 'worker.min.js', core, 'eng.traineddata.gz'].map(f => fetch(BASE + f).then(r => r.ok && r.blob())));
+  }
+
+  window.OCR = { read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
 })();
