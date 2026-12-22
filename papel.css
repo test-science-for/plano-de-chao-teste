@@ -192,3 +192,9 @@
 @supports not (corner-shape:squircle){[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:18px}}
 [data-radius=reto] .item-box .compact-row{border-radius:2px!important}
 [data-radius=redondo] .item-box .compact-row{border-radius:20px!important}
+/* Câmera que tira sozinha */
+.acam{position:fixed;inset:0;z-index:1000;background:#000;display:grid;grid-template-rows:1fr auto}
+.acam-v{width:100%;height:100%;object-fit:cover;grid-area:1/1}
+.acam-frame{grid-area:1/1;margin:15%;border:2px dashed rgba(255,255,255,.8);border-radius:18px;pointer-events:none}
+.acam-bot{display:grid;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#111110;color:#fff}
+.acam-msg{font-size:1.0625rem;text-align:center}

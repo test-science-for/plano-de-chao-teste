@@ -4,8 +4,10 @@
   "build": "pwa-v78-android",
   "language": "pt-BR",
   "notes": [
+    "Aviso vermelho com 7 dias para todas as listas da Dupla checagem, câmara de resfriados incluída.",
     "Avisos por turno: listas Diurno e Noturno em Tarefas, cada uma na ordem da sua rotina; o Diurno não puxa mais a lista do Noturno.",
     "Arquivo particular: os check-lists curtos entram como itens novos, sem renomear nem apagar os seus.",
-    "Item marcado com o canto acompanhando a caixa (Médios, Retos e Redondos)."
+    "Item marcado com o canto acompanhando a caixa (Médios, Retos e Redondos).",
+    "Leitura por foto: a câmera do app tira a foto sozinha quando o papel fica parado e nítido (como leitor de QR code), com Tirar agora e Cancelar."
   ]
 }

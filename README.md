@@ -166,9 +166,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.78
 
+- Aviso vermelho: 7 dias para todas as listas da Dupla checagem (a câmara de resfriados tinha 3), para dar tempo de trocar com outra loja.
 - Avisos por turno: o Plantão Diurno usa só a lista "Diurno" de Tarefas e o Noturno só a "Noturno" (antes o Diurno usava a do Noturno quando não tinha a sua). Na primeira abertura, o app cria a lista que faltar, na ordem da rotina: Diurno = rota de validades, check-list, estocagem; Noturno = rota de validades, estocagem, ambientar pães (se necessário), atualizar tabela chart, relatório de tempos. Lista que já existe não é tocada.
 - Aviso "Check-list" leva para a tela Check-list; "Estocagem" leva para a rota com "estocagem" no nome, se houver, e some quando ela for feita.
 - Arquivo particular: os check-lists curtos entram como itens novos ao lado dos itens dele (nada é renomeado nem apagado; importar de novo não repete).
+- Leitura por foto: tocar no nome da área abre a câmera do próprio app (getUserMedia), com uma moldura na tela. A cada 120 ms o app compara o quadro com o anterior (movimento) e mede a nitidez no centro; com 5 quadros seguidos parados e nítidos (cerca de 0,6 s), tira a foto sozinho (ImageCapture.takePhoto em resolução cheia, ou o quadro do vídeo) e manda para o leitor. Tem Tirar agora e Cancelar. Sem câmera no navegador, abre a câmera do celular como antes.
 - Cantos: o fundo do item marcado tem o canto da caixa menos o recuo da linha, nos três estilos de canto (Médios com squircle 29 px, sem squircle 18 px; Retos 2 px; Redondos 20 px).
 
 ## v0.77
