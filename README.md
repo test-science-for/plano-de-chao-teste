@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.81
+
+- Tempos de validade editáveis: `state.validadesMinhas` guarda o que ele muda (`itens` por rota|item, `produtos` por nome, em horas), à parte do padrão da loja, e vale antes dele em `vOf` e na tela Validades. Vazio num item = sem validade. Salvar com "?" confirma o tempo. Renomear leva o tempo junto. O backup traz esses tempos no merge (os do aparelho ganham).
+- Editar rotas: a janela do item vira "Editar item" com Nome e Validade (fora do Check-list). Validades: tocar no produto abre o tempo para mudar.
+
 ## v0.80
 
 - Câmera automática do relatório: o movimento passa a ser medido em blocos de 8x8 de uma amostra de 144 px de largura (média de blocos), que não confunde o tremor da mão e o serrilhado das letras com movimento. Antes, a amostra de 96x72 sem média fazia o "parado" quase nunca ficar baixo no Moto G34 (no vídeo dele, 13 s com o papel nítido sem disparar).

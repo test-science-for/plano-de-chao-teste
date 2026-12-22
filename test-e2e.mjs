@@ -290,6 +290,53 @@ await test('Arquivo particular: validade ao lado do item, check-list resumido e 
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
 });
 
+await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e um padrão novo não apaga', async page => {
+  const pad = v => ({ format: 'plano-de-chao-particular', versao: v,
+    validades: { itens: [{ rota: 'Rota hora a hora', item: 'Molho Cheddar', validade: '2h', confirmar: 'teste' }, { rota: 'Rota hora a hora', item: 'Molho Cheddar novo', validade: '6h' }], produtos: [{ nome: 'Produto teste', horas: 0.5, onde: 'UHC', confirmar: 'x' }] } });
+  await page.evaluate(x => applyPrivate(x, 'Teste'), pad(1));
+  await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
+  const vt = name => page.locator('.vt-box .compact-row', { hasText: name }).first().locator('.vt').textContent();
+  assert.equal(await vt('Molho Cheddar'), '2h?');
+  await page.locator('details[data-edit="Editar rotas"] > summary').click();
+  await page.locator('details[data-edit="Editar rotas-itens"] > summary').click();
+  const open = name => page.locator('.edit-box [data-action="rename-item"]', { hasText: name }).first().click();
+  await open('Molho Cheddar');
+  assert.equal(await page.locator('#modal-root h2').textContent(), 'Editar item');
+  assert.equal(await page.locator('#modal-root input[name=validade]').inputValue(), '2h');
+  assert.match(await page.locator('#modal-root .modal').textContent(), /A confirmar: teste/);
+  await page.locator('#modal-root input[name=validade]').fill('dois');
+  await page.locator('[data-action="save-rename"]').click();
+  assert.match(await page.locator('#toast').textContent(), /2h, 30 min ou 3 dias/, 'tempo que não dá para entender não salva');
+  await page.locator('#modal-root input[name=validade]').fill('3');
+  await page.locator('[data-action="save-rename"]').click();
+  assert.equal(await vt('Molho Cheddar'), '3h', 'tempo novo, sem o ?');
+  // Renomear leva o tempo dele junto, mesmo que o padrão tenha outro tempo para o nome novo.
+  await open('Molho Cheddar');
+  await page.locator('#modal-root input[name=name]').fill('Molho Cheddar novo');
+  await page.locator('[data-action="save-rename"]').click();
+  assert.equal(await vt('Molho Cheddar novo'), '3h');
+  // Padrão da loja numa versão nova não apaga o que ele mudou.
+  await page.evaluate(x => { applyPrivate(x, 'Teste'); render() }, pad(2));
+  assert.equal(await vt('Molho Cheddar novo'), '3h', 'padrão novo não apaga o tempo dele');
+  // Apagar o tempo tira a validade do item.
+  await open('Molho Cheddar novo');
+  await page.locator('#modal-root input[name=validade]').fill('');
+  await page.locator('[data-action="save-rename"]').click();
+  assert.equal(await page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar novo' }).locator('.vt').count(), 0);
+  // Tela Validades: tocar no produto muda o tempo.
+  await more(page, 'validades');
+  await page.locator('.v-row', { hasText: 'Produto teste' }).click();
+  assert.equal(await page.locator('#modal-root input[name=validade]').inputValue(), '30 min');
+  assert.match(await page.locator('#modal-root .modal').textContent(), /UHC/);
+  await page.locator('#modal-root input[name=validade]').fill('45 min');
+  await page.locator('[data-action="save-vprod"]').click();
+  assert.match(await page.locator('.v-row', { hasText: 'Produto teste' }).textContent(), /45 min$/, 'tempo novo, sem o ?');
+  // No celular novo, o backup traz os tempos dele.
+  const m = await page.evaluate(() => mergeData({ ...state, validadesMinhas: { itens: {}, produtos: {} } }, JSON.parse(JSON.stringify(state))).validadesMinhas);
+  assert.equal(m.itens['rota hora a hora|molho cheddar novo'], '');
+  assert.equal(m.produtos['produto teste'], 0.75);
+});
+
 await test('Avisos por turno: Diurno e Noturno têm listas próprias, sem misturar', async page => {
   const d = await data(page);
   const list = c => d.tasks.filter(t => t.categories.includes(c)).map(t => t.name);
