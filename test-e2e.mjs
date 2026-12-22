@@ -222,21 +222,22 @@ await test('Avisos no Plantão: vermelho perto de vencer, amarelo pela lista do 
     const c1 = state.checkCats.find(c => !/resfriad/i.test(c)), res = state.checkCats.find(c => /resfriad/i.test(c));
     state.checks[c1][0].date = d(5);
     state.checks[res][0].date = d(5);
-    state.taskCats.push('Noturno');
-    for (const n of ['Lançar desperdício', 'Relatório de tempos', 'Ambientar pães']) state.tasks.push({ id: 'av-' + n.length, name: n, categories: ['Noturno'], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] });
+    const cat = periodList(shift());
+    state.tasks = state.tasks.filter(t => !t.categories.includes(cat));
+    for (const n of ['Lançar desperdício', 'Relatório de tempos', 'Ambientar pães']) state.tasks.push({ id: 'av-' + n.length, name: n, categories: [cat], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] });
     shift().createdAt = new Date(Date.now() - 3 * 36e5).toISOString();
     save(); go('plantao');
   });
   const rows = page.locator('#avisos-slot .av-row');
-  assert.equal(await page.locator('#avisos-slot .av-row.is-red').count(), 1, 'Só o item com 5 dias fora dos resfriados fica vermelho');
-  assert.match(await page.locator('#avisos-slot .av-row.is-red').textContent(), /vence em 5 dias/);
+  assert.equal(await page.locator('#avisos-slot .av-row.is-red').count(), 2, 'Vence em 5 dias: vermelho também nos resfriados (7 dias para todos)');
+  assert.match(await page.locator('#avisos-slot .av-row.is-red').first().textContent(), /vence em 5 dias/);
   assert.equal(await page.locator('#avisos-slot > section > .av-row:not(.is-red)').count(), 2, 'Mostra 2 amarelos');
   assert.match(await page.locator('.av-more summary').textContent(), /Ver mais 1/);
   await page.locator('.av-row:not(.is-red) .check-hit').first().click();
-  assert.equal(await rows.count(), 3, 'O aviso feito some');
+  assert.equal(await rows.count(), 4, 'O aviso feito some');
   await page.evaluate(() => { state.reportSentAt = new Date().toISOString(); save(); });
   await page.evaluate(() => paintAvisos());
-  assert.equal(await rows.count(), 2, 'Relatório enviado agora some no próximo repintar');
+  assert.equal(await rows.count(), 3, 'Relatório enviado agora some no próximo repintar');
 });
 
 await test('Arquivo particular: validade ao lado do item, check-list resumido e Preventivas sem repetir', async page => {
@@ -252,14 +253,24 @@ await test('Arquivo particular: validade ao lado do item, check-list resumido e 
   }
   const d = await data(page);
   assert.equal(d.tasks.filter(t => t.name === 'Tarefa de teste semanal').length, 1, 'Importar de novo não repete tarefa');
-  const ck = d.routes.find(r => r.name === 'Linha curta de teste');
-  assert.ok(ck && ck.full === long, 'Guarda o texto completo do check-list');
+  assert.equal(d.routes.filter(r => r.name === 'Linha curta de teste').length, 1, 'Item curto entra uma vez só');
+  assert.ok(d.routes.some(r => r.name === long), 'O item longo dele continua');
   await page.evaluate(() => { go('rotas'); routeFilter = 'Rota hora a hora'; render(); });
   const row = page.locator('.vt-box .compact-row', { hasText: 'Molho Cheddar' }).first();
   assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
   assert.ok(await row.evaluate(e => e.classList.contains('is-hot')), '2h ou menos fica em destaque');
   await more(page, 'validades');
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
+});
+
+await test('Avisos por turno: Diurno e Noturno têm listas próprias, sem misturar', async page => {
+  const d = await data(page);
+  const list = c => d.tasks.filter(t => t.categories.includes(c)).map(t => t.name);
+  assert.deepEqual(list('Diurno'), ['Rota de validades', 'Check-list', 'Estocagem']);
+  assert.deepEqual(list('Noturno'), ['Rota de validades', 'Estocagem', 'Ambientar pães (se necessário)', 'Atualizar Tabela Chart', 'Relatório de tempos']);
+  const r = await page.evaluate(() => { const sh = shift(); sh.period = 'dia'; return [periodList(sh), shiftNotices(sh).map(n => n.t)]; });
+  assert.equal(r[0], 'Diurno');
+  assert.ok(r[1].includes('Check-list') && !r[1].includes('Ambientar pães (se necessário)'), 'Diurno não mostra itens do Noturno');
 });
 
 await test('Dados danificados ganham uma cópia antes de recomeçar', async page => {
@@ -1291,6 +1302,28 @@ await test('Leitura do relatório: tocar no número com ? abre a conferência e 
   assert.match(await pn.textContent(), /Drive · pico 21 - 22.*70 GCs/, 'o número corrigido vira o pico');
   assert.equal(await pn.locator('.ocr-hours button').count(), 0, 'sem dúvida depois de conferir');
   assert.equal(await page.locator('.modal').count(), 1, 'Enter não salvou o plantão');
+});
+
+await test('Leitura do relatório: a câmera tira a foto sozinha quando o papel fica parado e nítido', async page => {
+  await page.evaluate(() => {
+    // Câmera de mentira: um relatório desenhado, parado na frente da lente.
+    const c = document.createElement('canvas'); c.width = 1280; c.height = 960;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.font = '34px monospace';
+    ['Vendas por Hora', 'POS:DT', 'Hora   TCs     Vendas', '19:00   50    3268.61', '20:00   53    3077.49', '21:00   35    1945.62', '22:00   39    2231.97'].forEach((t, i) => x.fillText(t, 260, 260 + i * 60));
+    const tick = () => { x.fillRect(0, 0, 1, 1); requestAnimationFrame(tick) }; tick();
+    navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
+    window.__ocr = []; window.runOcr = (f, ar, blob) => window.__ocr.push([ar, blob.size]);
+  });
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
+  await page.locator('.acam').waitFor();
+  assert.equal(await page.locator('.acam .button-row .button').count(), 2, 'Cancelar e Tirar agora');
+  await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 15000 });
+  assert.equal(await page.locator('.acam').count(), 0, 'a câmera fecha depois da foto');
+  const [ar, size] = await page.evaluate(() => window.__ocr[0]);
+  assert.equal(ar, 'Drive');
+  assert.ok(size > 10000, 'mandou a foto para o leitor');
+  assert.equal(await page.locator('.modal [name="people-Drive"]').count(), 1, 'o Editar plantão continua aberto');
 });
 
 await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo confere', async page => {
