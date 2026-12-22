@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.83
+
+- Barra de baixo: sem a bola que saía da barra (ele não gostou). Do PicPay ficou só o jeito da aba aberta: o nome some e o ícone fica no meio, um pouco maior (cresce com transição). O destaque limão volta a ser o bloco dentro da barra (Carimbo) ou a cápsula (Cápsula).
+
 ## v0.82
 
 - Barra de baixo: "Mais" vira **Menu** (ícone de três linhas). A aba aberta vira um círculo limão que sobe da barra, sem o nome (o nome fica só para leitor de tela), como no PicPay; nos Cantos Retos é um quadrado, no Cápsula sem a sombra dura. A barra tem cantos grandes em cima.

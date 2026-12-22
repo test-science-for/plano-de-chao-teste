@@ -1,11 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.82.0-beta",
-  "build": "pwa-v82-android",
+  "version": "0.83.0-beta",
+  "build": "pwa-v83-android",
   "language": "pt-BR",
   "notes": [
-    "Aba Mais vira Menu, e a aba aberta vira um círculo limão na barra de baixo.",
-    "Check-list só na versão curta; a marcação passa para a linha curta.",
-    "Rotas sem a hora embaixo do item marcado; sem Foto da galeria e sem Copiar texto; Sobre sem realce azul."
+    "Aba aberta da barra de baixo: o nome some e o ícone fica no meio, um pouco maior, sem sair da barra."
   ]
 }
