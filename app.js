@@ -48,7 +48,7 @@ function chips(items,current,action,label=x=>x,grid=false){return '<div class="'
 function nice(n){n=String(n||'');return n.length>2&&n===n.toUpperCase()&&/[A-ZÀ-Ú]/.test(n)?n.charAt(0)+n.slice(1).toLocaleLowerCase('pt-BR'):n}
 // Toque rápido: a linha muda na hora; salvar e redesenhar o resto da tela fica para logo depois.
 var laterQ=false;function later(){document.querySelector('#app')?.classList.remove('view-enter');if(laterQ)return;laterQ=true;requestAnimationFrame(()=>setTimeout(()=>{laterQ=false;render()},0))}
-function tapRow(el,on){el.checked=on;const row=el.closest('.compact-row,.list-row');if(row){row.classList.toggle('is-done',on);row.classList.toggle('pop',on)}save();later()}
+function tapRow(el,on){el.checked=on;const row=el.closest('.compact-row,.list-row');if(row){row.classList.toggle('is-done',on);row.classList.toggle('pop',on)}const box=row?.closest('.item-box'),pl=document.querySelector('#app .progline');if(box&&pl){const rs=[...box.querySelectorAll('.compact-row')].filter(r=>r.querySelector('.check')),d=rs.filter(r=>r.classList.contains('is-done')).length,p=pl.querySelector('progress'),t=pl.querySelector('small');if(p){p.max=rs.length||1;p.value=d}if(t)t.textContent=d+'/'+rs.length}save();later()}
 function checkedClass(ok){return ok?' is-done':''}
 function markAt(o,f,k,on){if(!o[f]||typeof o[f]!=='object')o[f]={};if(on)o[f][k]=now();else delete o[f][k]}
 const atTime=(o,f,k)=>o&&o[f]&&o[f][k]?timeBR(o[f][k]):'';
