@@ -4,7 +4,9 @@
   "build": "pwa-v77-android",
   "language": "pt-BR",
   "notes": [
-    "Itens marcados sem risco no nome, em todas as listas; o fundo verde continua mostrando o que está feito.",
-    "Leitura por foto: as horas aparecem numa linha só, com o pico no meio, 3 horas antes e 3 depois."
+    "Avisos no Plantão: vermelho para o que vence em até 7 dias na Dupla checagem (3 nos resfriados), amarelo para a rotina do turno; somem quando feitos em qualquer tela.",
+    "Arquivo particular (importado em Mais › Backup, fica só no celular): validade ao lado de cada item das rotas, tela Validades, check-lists resumidos e categoria Preventivas.",
+    "Leitura por foto: horas numa linha só, com o pico no meio; o número com ? abre a foto para conferir e corrigir.",
+    "Itens marcados sem risco no nome; rolar a tela fecha o teclado; restaurar backup traz as datas da Dupla checagem; cantos mais suaves onde o navegador permite."
   ]
 }

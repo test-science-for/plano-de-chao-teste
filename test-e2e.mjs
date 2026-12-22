@@ -902,7 +902,7 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua;
   assert.equal(await bg(), 'rgb(242, 240, 233)', 'fundo papel suave no claro');
   const card = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.card:not(.hero)')); return { sh: c.boxShadow, r: c.borderRadius }; });
   assert.match(card.sh, /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita');
-  assert.equal(card.r, '22px', 'cantos suaves');
+  assert.equal(card.r, await page.evaluate(() => CSS.supports('corner-shape', 'squircle')) ? '34px' : '22px', 'cantos suaves (estilo iPhone onde o navegador desenha squircle)');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#F2F0E9');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
@@ -1270,6 +1270,27 @@ await test('Leitura do relatório: o cabeçalho diz de qual área é o papel', a
   assert.equal(await page.locator('.modal input[name="gc-Delivery"]').inputValue(), '53');
   assert.equal(await page.locator('.modal input[name="people-Delivery"]').inputValue(), '6');
   assert.equal(await page.locator('.modal input[name="gc-Balcão"]').inputValue(), '', 'Balcão fica como estava');
+});
+
+await test('Leitura do relatório: tocar no número com ? abre a conferência e corrige o pico', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.evaluate(() => {
+    const rows = [{ h: 20, gc: 53, ok: 2 }, { h: 21, gc: 40, ok: 0 }, { h: 22, gc: 30, ok: 2 }];
+    ocrKeep['Drive'] = { per: 'noite', r: { key: 'gc', best: rows[0], rows, all: rows } };
+    document.querySelector('.modal [name="people-Drive"]').insertAdjacentHTML('afterend', ocrResult('Drive', 'noite', ocrKeep['Drive'].r));
+  });
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]');
+  const q = pn.locator('.ocr-hours button[data-h="21"]');
+  assert.match(await q.textContent(), /21h40\?/);
+  assert.equal(await pn.locator('.ocr-hours button').count(), 1, 'só o número em dúvida é tocável');
+  await q.click();
+  assert.match(await pn.locator('.ocr-fix').textContent(), /21h no papel.*GCs às 21h/);
+  await pn.locator('.ocr-fix-in').fill('70');
+  await page.keyboard.press('Enter');
+  assert.equal(await pn.locator('.ocr-fix').count(), 0, 'fecha depois de confirmar');
+  assert.match(await pn.textContent(), /Drive · pico 21 - 22.*70 GCs/, 'o número corrigido vira o pico');
+  assert.equal(await pn.locator('.ocr-hours button').count(), 0, 'sem dúvida depois de conferir');
+  assert.equal(await page.locator('.modal').count(), 1, 'Enter não salvou o plantão');
 });
 
 await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo confere', async page => {

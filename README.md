@@ -166,6 +166,14 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.77
 
+- Avisos no Plantão, embaixo dos quadradinhos Lançar, Tarefas e Rotas. Vermelho: item da Dupla checagem que vence em até 7 dias (3 na câmara de resfriados); toca e abre a Dupla. Amarelo: a rotina do turno, na ordem da lista de Tarefas com o nome do turno (Noturno ou Diurno). Rota da hora e relatório voltam 1 h depois da última vez; desperdício, 2 h. Mostra 2 amarelos e o resto em "Ver mais". Some quando a tarefa é feita em qualquer tela; a lista se atualiza sozinha a cada 20 s e ao voltar para o app. Sem nada pendente, não aparece nada.
+- Lembretes: não avisam a rota da hora nem o relatório quando já foram feitos nos últimos 50 min. Copiar o relatório também conta como enviado. Rodada salva com item faltando não conta como rota feita.
+- Arquivo particular: um arquivo `plano-de-chao-particular` importado pelo mesmo botão "Restaurar backup". Ele traz material da rede que não pode ir para o repositório público, por isso o app publicado não tem nenhum desses dados: validades por item de rota, produtos com menos de 24 h, versões curtas dos check-lists (o texto completo fica guardado no item) e a categoria Preventivas em Tarefas. Importar de novo troca os tempos e não repete tarefas. Antes de aplicar, o app guarda uma cópia dos dados no próprio celular.
+- Validades ao lado do item nas rotas (uma linha por item, tempo em negrito numa coluna fixa, "?" no que ainda falta confirmar); o que dura 2 h ou menos fica em destaque. Mais › Validades lista os produtos por faixa de tempo (até 1 h, 2 h, 4 a 6 h, 8 a 23 h).
+- Leitura por foto: o número com "?" é um botão. Ele abre a foto (arrastável, em tamanho dobrado), o campo com o número lido e Confirmar. O número corrigido conta como conferido e o pico é refeito.
+- Rolar a tela com o teclado aberto fecha o teclado e o cursor (evita a lupa do Android).
+- Restaurar backup em celular novo traz as datas da Dupla checagem para itens que estavam sem data.
+- Cantos estilo iPhone (squircle) onde o navegador suporta `corner-shape`.
 - Listas (Rotas, Check-list, Lançar, Tarefas, Dupla checagem): item marcado não fica mais riscado nem cinza; o nome aparece normal e o fundo verde mostra o que está feito.
 - Leitura por foto: as horas do resultado aparecem numa linha só, de 7 horas, com o pico no centro (3 antes e 3 depois). As vizinhas podem ser de fora do turno, só para mostrar; o pico continua sendo escolhido dentro do turno. Hora que não saiu na foto aparece com —.
 
