@@ -25,9 +25,11 @@ const KEY = 'plano-de-chao:data:v6';
 let failed = 0;
 
 // Cada teste começa num celular "novo", sem dados, com o tour fechado e um plantão aberto.
-async function fresh({ shift = true } = {}) {
+async function fresh({ shift = true, padrao = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
+  // O padrão da loja entra sozinho no app de verdade; nos testes ele fica de fora, menos no teste dele.
+  if (!padrao) await page.route('**/padrao-loja.json*', r => r.fulfill({ status: 404 }));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
@@ -128,9 +130,15 @@ await test('Editar categoria e salvar o mesmo nome não apaga nada', async page 
   assert.equal(Object.values((await data(page)).presets)[0].length, before);
 });
 
-await test('Renomear item de rota pelo nome', async page => {
+await test('Tocar no nome marca o item; renomear fica em Editar rotas', async page => {
   await nav(page, 'rotas');
-  await page.locator('[data-action="rename-item"]').first().click();
+  const id = await page.locator('.item-box .compact-row .check').first().getAttribute('data-id');
+  await page.locator('.item-box .compact-row .name-btn').first().click();
+  assert.equal(await page.locator(`.check[data-id="${id}"]`).isChecked(), true, 'tocar no nome marca');
+  assert.equal(await page.locator('#modal-root .modal').count(), 0, 'sem janela de renomear');
+  await page.locator('details[data-edit="Editar rotas"] > summary').click();
+  await page.locator('details[data-edit="Editar rotas-itens"] > summary').click();
+  await page.locator('.edit-box [data-action="rename-item"]').first().click();
   await page.locator('#modal-root input[name=name]').fill('Item renomeado no teste');
   await page.locator('[data-action="save-rename"]').click();
   assert.ok(await page.locator('text=Item renomeado no teste').first().isVisible());
@@ -240,6 +248,25 @@ await test('Avisos no Plantão: vermelho perto de vencer, amarelo pela lista do 
   assert.equal(await rows.count(), 3, 'Relatório enviado agora some no próximo repintar');
 });
 
+{
+  const t = async page => {
+    await page.waitForFunction(() => state.settings.padraoLoja >= 1);
+    const d = await data(page);
+    assert.ok(d.validades?.itens?.length > 50, 'validades das rotas já no app');
+    assert.ok(d.tasks.some(x => (x.categories || []).includes('Preventivas')), 'Preventivas já no app');
+    const ck = d.routes.filter(r => (r.categories || []).includes('Checklist Cozinha'));
+    assert.ok(!/funcionando corretamente/.test(ck[0].name), 'check-list curto vem primeiro: ' + ck[0].name);
+    const n = d.routes.length;
+    await page.reload();
+    await page.waitForTimeout(1200);
+    assert.equal((await data(page)).routes.length, n, 'não repete ao abrir de novo');
+    await more(page, 'validades');
+    assert.ok(await page.locator('.v-row, .vt, #app li, #app .compact-row').count() > 10, 'tela Validades com itens');
+  };
+  t.options = { padrao: true };
+  await test('Padrão da loja: validades, check-list curto e Preventivas entram sozinhos, uma vez', t);
+}
+
 await test('Arquivo particular: validade ao lado do item, check-list resumido e Preventivas sem repetir', async page => {
   const long = await page.evaluate(() => state.routes.find(r => r.categories.includes('Checklist Bebidas')).name);
   const file = JSON.stringify({ format: 'plano-de-chao-particular', versao: 1,
@@ -320,6 +347,7 @@ await test('A área de toque para marcar tem 44 px e marca uma vez só', async p
     const box = await hit.boundingBox();
     assert.ok(box.width >= 44 && box.height >= 44, `área ${box.width}x${box.height}`);
     await page.mouse.click(box.x + 3, box.y + 3);
+    await page.waitForTimeout(120); // a linha muda na hora; o resto da tela é redesenhado logo depois
     assert.equal(await page.locator(`.check[data-id="${id}"]`).isChecked(), true, v + ': marcar pela borda');
     const b2 = await hit.boundingBox();
     await page.mouse.click(b2.x + b2.width - 3, b2.y + b2.height - 3);
@@ -402,7 +430,7 @@ await test('Lista completa: painel embaixo com Foto, Compartilhar e Salvar, que 
   assert.ok(box.y > 400, 'painel fica embaixo, perto do dedo');
   assert.equal(await page.locator('.done-sheet [data-action="share-photos"][data-context="Rotas"]').count(), 1);
   await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
-  assert.equal(await page.locator('.done-sheet').count(), 0, 'some ao desmarcar');
+  await page.locator('.done-sheet').waitFor({ state: 'detached', timeout: 2000 });
   await page.locator(`[data-action="toggle-route"][data-id="${ids[0]}"]`).click();
   await page.locator('.done-sheet [data-action="save-round"]').click();
   assert.equal(await page.locator('.round-card').count(), 1, 'rodada salva');
@@ -752,7 +780,7 @@ await test('Backup: Mandar envia .txt; se o celular recusar, salva e o selo fica
   await page.evaluate(() => { navigator.share = async () => { throw new DOMException('x', 'AbortError'); }; });
   await page.locator('[data-action="export-backup"]').click();
   await page.waitForFunction(() => /cancelado/.test(document.querySelector('#toast').textContent));
-  assert.equal(await page.locator('#import-file').getAttribute('accept'), 'application/json,text/plain,.json,.txt');
+  assert.equal(await page.locator('#import-file').getAttribute('accept'), null, 'escolhe qualquer arquivo: o app confere o conteúdo');
 });
 
 await test('Restaurar aceita o backup salvo como .txt', async page => {
@@ -925,7 +953,10 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua;
   await page.locator('details[data-edit="cfg-ap2"] > summary').click();
   await page.locator('[data-action="pick-radius"][data-v="reto"]').click();
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.card:not(.hero)')).borderRadius), '4px', 'Cantos Retos continua valendo');
-  assert.equal(await bg(), 'rgb(251, 250, 247)');
+  assert.equal(await bg(), 'rgb(242, 240, 233)', 'mesmo fundo dos Médios em todos os cantos');
+  await page.locator('[data-action="pick-radius"][data-v="redondo"]').click();
+  assert.equal(await bg(), 'rgb(242, 240, 233)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.brand-mark')).borderRadius), '50%', 'Redondos chega até a marca do topo');
   assert.equal(await page.locator('details[data-edit="cfg-ap2"]').getAttribute('open'), '', 'Mais ajustes continua aberto');
 });
 
@@ -1051,7 +1082,7 @@ await test('Lançar: Salvar lote fixo embaixo diz quantos produtos vão', async 
   const b = page.locator('#lot-save-btn');
   assert.equal((await b.textContent()).trim(), 'Salvar lote');
   await page.locator('[data-action="pq-plus"]').first().click();
-  assert.equal((await b.textContent()).trim(), 'Salvar lote · 1 produto');
+  await page.waitForFunction(() => document.querySelector('#lot-save-btn').textContent.trim() === 'Salvar lote · 1 produto');
   await page.locator('[name=product]').first().fill('Molho');
   await page.locator('[name=qty]').first().fill('2');
   await page.waitForFunction(() => document.querySelector('#lot-save-btn').textContent.includes('2 produtos'));

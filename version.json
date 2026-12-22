@@ -1,13 +1,13 @@
 {
   "app": "Plano de Chão",
-  "version": "0.78.0-beta",
-  "build": "pwa-v78-android",
+  "version": "0.79.0-beta",
+  "build": "pwa-v79-android",
   "language": "pt-BR",
   "notes": [
-    "Aviso vermelho com 7 dias para todas as listas da Dupla checagem, câmara de resfriados incluída.",
-    "Avisos por turno: listas Diurno e Noturno em Tarefas, cada uma na ordem da sua rotina; o Diurno não puxa mais a lista do Noturno.",
-    "Arquivo particular: os check-lists curtos entram como itens novos, sem renomear nem apagar os seus.",
-    "Item marcado com o canto acompanhando a caixa (Médios, Retos e Redondos).",
-    "Leitura por foto: a câmera do app tira a foto sozinha quando o papel fica parado e nítido (como leitor de QR code), com Tirar agora e Cancelar."
+    "Validades, check-lists curtos e Preventivas já vêm no app, sem baixar nem importar arquivo.",
+    "Tocar em qualquer parte da linha marca o item; marcar e somar no Lançar respondem na hora.",
+    "Tema escuro com as mesmas cores do claro: limão só no botão principal, na aba atual e no que está acontecendo agora.",
+    "Cantos: o fundo dos Médios vale para todos; Retos e Redondos mudam o app inteiro. Densidade Compacta por igual.",
+    "Procurar nova versão fica procurando alguns segundos; botão de tema com sol e lua de volta."
   ]
 }

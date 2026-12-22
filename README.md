@@ -164,6 +164,17 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.79
+
+- Padrão da loja: `padrao-loja.json` (validades das rotas, check-lists curtos e Preventivas) entra sozinho na primeira abertura, uma vez por versão do padrão (`versao`), sem apagar nem renomear itens do usuário. A importação por arquivo continua aceitando o mesmo formato, e o seletor de arquivo aceita qualquer arquivo (o conteúdo é conferido).
+- Toque: a linha inteira marca o item em Rotas, Check-list e Tarefas (renomear fica em Editar). Marcar e somar no Lançar mudam a linha na hora; salvar e redesenhar o resto vêm logo depois. Na mesma tela, o redesenho troca só o que mudou.
+- Cores: no tema escuro, títulos, "Trocar · N", "Atualizado" e ícones do Mais seguem o claro (cor do texto). Limão só no botão principal, aba atual e no que acontece agora.
+- Cantos: fundo único (o dos Médios) para todos; Retos e Redondos cobrem as mesmas peças dos Médios; formato squircle só nos Médios.
+- Densidade Compacta: botões, campos, linhas, caixas e espaços encolhem juntos, toque mínimo de 40px.
+- Procurar nova versão: botão na largura toda, fica procurando 3,5 s e não aceita toques repetidos; também pede ao service worker para conferir.
+- Botão de tema: ícones sol/lua definidos antes do primeiro desenho.
+- Histórico abre pela linha; Salvar rodada e Testar aviso na largura toda; Novidades em tópicos e com a aba Mais acesa; ajustes em Backup, Relatórios e Dupla.
+
 ## v0.78
 
 - Aviso vermelho: 7 dias para todas as listas da Dupla checagem (a câmara de resfriados tinha 3), para dar tempo de trocar com outra loja.
