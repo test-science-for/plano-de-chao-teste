@@ -1171,6 +1171,41 @@ await test('Leitura do relatório: hora fora de ordem, número cortado, coluna a
   assert.equal(r.vote, 34, 'entre leituras diferentes, vence o número que mais apareceu');
 });
 
+await test('Leitura do relatório: os nomes das áreas são os botões de foto, e a galeria pergunta a área', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  assert.equal(await page.locator('.modal .ocr-row, .modal .ocr-btns').count(), 0, 'sem a grade de 4 botões');
+  for (const a of ['Cozinha', 'Balcão', 'Delivery', 'Drive'])
+    assert.equal(await page.locator('.modal .area-cam [data-ocr="' + a + '"]').count(), 1, 'o nome é o botão: ' + a);
+  const pick = page.locator('.modal [data-ocr-pick]');
+  assert.equal(await pick.getAttribute('capture'), null, 'a galeria não abre a câmera');
+  // Folha em branco: o app avisa na hora, sem gastar tempo lendo.
+  const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 800); return c.toDataURL('image/png').split(',')[1] }), 'base64');
+  await pick.setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });
+  await page.locator('.modal .ocr-ask [data-action="ocr-area"][data-area="Drive"]').click();
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]:not(.is-busy)');
+  await pn.waitFor({ timeout: 30000 });
+  assert.match(await pn.textContent(), /Relatório pequeno na foto/);
+  assert.equal(await pn.locator('[data-ocr="Drive"]').getAttribute('capture'), 'environment', 'Tirar outra abre a câmera');
+  assert.equal(await pn.locator('[data-action="ocr-force"]').count(), 1, 'dá para ler assim mesmo');
+  assert.equal(await pn.evaluate(e => e.previousElementSibling.name), 'people-Drive', 'o aviso aparece logo embaixo da linha do Drive');
+});
+
+await test('Leitura do relatório: o cabeçalho diz de qual área é o papel', async page => {
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.evaluate(() => loadOcr());
+  const kinds = await page.evaluate(() => ['Vendas or Hora\nPOS: DLV', 'Uendes eor More\nPOS - 1000S', 'POS:DT\nHora TCs', 'HOA G/C SN AVGs TTS 035 050', 'POS o-lne\nHora TCs Vendas'].map(OCR.paperOf));
+  assert.deepEqual(kinds, ['Delivery', 'Balcão', 'Drive', 'Cozinha', null]);
+  // Tocou em Balcão com o papel do Delivery: avisa e deixa escolher onde usar.
+  await page.evaluate(() => document.querySelector('.modal [name="people-Balcão"]').insertAdjacentHTML('afterend', ocrResult('Balcão', 'noite', { key: 'gc', best: { h: 20, gc: 53, ok: 2 }, rows: [{ h: 20, gc: 53, ok: 2 }], paper: 'Delivery' })));
+  const pn = page.locator('.modal .ocr-panel[data-area="Balcão"]');
+  assert.match(await pn.textContent(), /Este papel é do Delivery/);
+  assert.match(await pn.textContent(), /Delivery · pico 20 - 21.*6 pessoas/);
+  await pn.locator('[data-action="ocr-use"][data-area="Delivery"]').click();
+  assert.equal(await page.locator('.modal input[name="gc-Delivery"]').inputValue(), '53');
+  assert.equal(await page.locator('.modal input[name="people-Delivery"]').inputValue(), '6');
+  assert.equal(await page.locator('.modal input[name="gc-Balcão"]').inputValue(), '', 'Balcão fica como estava');
+});
+
 await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
   await more(page, 'config');
   // Abre a caixa (e confere que abriu: um toque durante a animação pode fechar de novo).

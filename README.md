@@ -164,6 +164,15 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.75
+
+- Editar plantão: os nomes Cozinha, Balcão, Delivery e Drive viraram os botões que abrem a câmera para ler o relatório. A grade "Ler relatório por foto" saiu, e o resultado aparece logo embaixo da linha da área.
+- Foto ruim: antes de ler, o app mede o foco das letras e o tamanho do relatório na foto. Se a foto saiu tremida ou de longe, avisa na hora com uma dica e os botões "Tirar outra" e "Ler assim mesmo". Quando a leitura sai fraca, diz o motivo provável (tremida, escura ou de longe).
+- Papel de outra área: o cabeçalho do relatório de vendas (POS:DLV, POS:DT, POS:TODOS) é lido junto. Se o papel é de outra área, o app avisa e oferece "Usar no Delivery" (por exemplo) ou na área tocada. Os 4 botões continuam; nada é trocado sozinho.
+- Galeria: "Foto da galeria", embaixo da tabela, lê uma foto já tirada e pergunta de qual área ela é.
+- Leitor no Wi-Fi: alguns segundos depois de abrir o app, com Wi-Fi e sem economia de dados, os arquivos do leitor (cerca de 7 MB) são baixados uma vez para o aparelho.
+- Testado e não levado: endireitar a folha com o Scanic piorou a leitura nas fotos tiradas de lado (o leitor atual já endireita a inclinação e recorta a tabela).
+
 ## v0.74
 
 - Fotos: ao desmarcar a última foto selecionada, ou tocar em "Desmarcar todas", a tela sai da seleção e volta ao normal (antes ficava em "0 selecionadas").
