@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.83.0-beta",
-  "build": "pwa-v83-android",
+  "version": "0.84.0-beta",
+  "build": "pwa-v84-android",
   "language": "pt-BR",
   "notes": [
-    "Aba aberta da barra de baixo: o nome some e o ícone fica no meio, um pouco maior, sem sair da barra."
+    "Barra de baixo de volta ao desenho da v0.81 (reta, destaque limão dentro). Ao tocar numa aba, o nome some e o ícone vai para o meio crescendo, com animação."
   ]
 }
