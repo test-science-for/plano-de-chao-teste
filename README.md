@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.76
+
+- Leitor novo: a foto do relatório é lida primeiro pelo PaddleOCR (modelo PP-OCRv6 tiny, rodando no próprio celular, num Worker, em `ocr/paddle/`). Quando todas as horas do plantão conferem (Vendas ÷ TM, ou SN# = G/C × AVG# no MFY), a leitura termina ali. Se alguma hora fica em dúvida, o leitor anterior (Tesseract) lê a mesma foto na mesma posição e os dois votam. Se o leitor novo não abrir, o anterior lê sozinho, como antes.
+- Leitores no Wi-Fi: alguns segundos depois de abrir o app, com Wi-Fi e sem economia de dados, os arquivos dos dois leitores (cerca de 14 MB) são baixados uma vez para o aparelho.
+- Botões: em todas as telas, botões lado a lado têm a mesma largura e preenchem a linha (`.button-row` virou grade de colunas iguais); botão sozinho vai na largura toda (Foto da galeria, Ver histórico, Limpar tempos, Testar vibração). Barra Baixar | Compartilhar | Foto com ícone em cima, como no Tudo feito. Botões ao lado de um texto, ou no título da seção, continuam como estavam.
+
 ## v0.75
 
 - Editar plantão: os nomes Cozinha, Balcão, Delivery e Drive viraram os botões que abrem a câmera para ler o relatório. A grade "Ler relatório por foto" saiu, e o resultado aparece logo embaixo da linha da área.

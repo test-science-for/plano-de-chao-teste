@@ -1,13 +1,12 @@
 {
   "app": "Plano de Chão",
-  "version": "0.75.0-beta",
-  "build": "pwa-v75-android",
+  "version": "0.76.0-beta",
+  "build": "pwa-v76-android",
   "language": "pt-BR",
   "notes": [
-    "Editar plantão: o nome de cada área é o botão para fotografar o relatório; a grade de 4 botões saiu.",
-    "Foto tremida ou de longe: o app avisa na hora, com uma dica, e oferece tirar outra.",
-    "Papel de outra área: pelo cabeçalho (POS:DLV, POS:DT, POS:TODOS) o app avisa e deixa escolher onde usar.",
-    "Foto da galeria como segunda opção.",
-    "No Wi-Fi, o leitor é baixado sozinho depois que o app abre."
+    "Leitor novo (PaddleOCR) lê o relatório primeiro; o leitor anterior confere só as horas que ficarem em dúvida.",
+    "No Wi-Fi, os dois leitores são baixados sozinhos depois que o app abre (cerca de 14 MB, uma vez só).",
+    "Botões lado a lado com a mesma largura, preenchendo a linha; botão sozinho vai na largura toda.",
+    "\"Esta foto é de qual área?\" com as 4 áreas em 2 x 2."
   ]
 }
