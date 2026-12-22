@@ -1128,13 +1128,14 @@ await test('Relatórios: Limpar tempos apaga só os tempos e dá para desfazer',
   assert.equal((await data(page)).reportMetrics.last.MFY, '45');
 });
 
-await test('Sobre: Abrir o app no final e blocos surgem ao descer', async page => {
+await test('Sobre: Instalar app no final (navegador) e blocos surgem ao descer', async page => {
   await page.goto(url + 'sobre.html');
   assert.equal(await page.locator('.hero .cta').count(), 0, 'sem botão no topo');
   assert.equal(await page.locator('main > :last-child .cta').count(), 1, 'botão no final');
   await page.evaluate(() => sessionStorage.setItem('plano-current-view', 'mais'));
+  assert.equal(await page.locator('main > :last-child .cta').innerText(), 'Instalar app', 'no navegador o botão do fim instala');
   await page.locator('main > :last-child .cta').click();
-  await page.waitForSelector('nav [data-view="plantao"].is-active');
+  await page.waitForSelector('nav [data-view="mais"].is-active');
   await page.goto(url + 'sobre.html');
   assert.ok(await page.locator('.backup-tip').isVisible());
   const end = page.locator('.end-cta');
