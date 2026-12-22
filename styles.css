@@ -306,7 +306,7 @@ main{padding:12px 14px 24px}
 .button .ic{width:20px;height:20px}
 .button.danger{color:color-mix(in srgb,var(--red) 70%,var(--text));border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
 .center-row{display:flex;justify-content:center;margin:10px 0 0}
-.wide-btn{width:100%;max-width:340px}
+.wide-btn{width:100%}
 .preview-head,.seg-btn{display:flex;align-items:center}
 .preview-head{justify-content:space-between;margin-bottom:6px}
 .edit-box>summary h2,.hero-dates h2,.preview-head h2{margin:0}
