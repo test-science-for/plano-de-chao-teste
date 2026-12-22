@@ -164,6 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.82
+
+- Barra de baixo: "Mais" vira **Menu** (ícone de três linhas). A aba aberta vira um círculo limão que sobe da barra, sem o nome (o nome fica só para leitor de tela), como no PicPay; nos Cantos Retos é um quadrado, no Cápsula sem a sombra dura. A barra tem cantos grandes em cima.
+- Menu: as ferramentas do Turno (Check-list, Dupla checagem, Validades, Relatórios) ficam numa grade de 2 colunas; Registros e App continuam em lista. Textos que diziam "Mais ›" agora dizem "Menu ›".
+- Check-list só na versão curta: `padrao-loja.json` ganhou `checklistCurto` (versão própria, `settings.ckCurto`), com cada linha `[curta, ...textos antigos]`. A curta fica no lugar da longa e da curta antiga, com a marcação; o que ele criou continua. O formato antigo `checklists` ([longa, curta]) do arquivo particular passa pelo mesmo caminho. Linhas escritas por ele no doc "checklist" e revisadas no documento de 22/12 (Tostadeira 4D).
+- Rotas: a hora do check não aparece mais embaixo do item (a linha não cresce); a hora continua guardada.
+- Editar plantão sem "Foto da galeria" (os nomes das áreas abrem a câmera). Relatar problema sem "Copiar texto": Enviar no WhatsApp na largura toda.
+- Dados e backup › Neste celular: itens de rota e itens de check-list contados separados; o espaço usado vai na frase de baixo. O backup recebido também separa.
+- Sem o realce azul do Chrome ao tocar (app e Sobre) e sem o menu de link ao segurar "Abrir o app" e "Sobre o app". A barra do topo do Sobre usa a cor do fundo (#F2F0E9 / #111110).
+
 ## v0.81
 
 - Tempos de validade editáveis: `state.validadesMinhas` guarda o que ele muda (`itens` por rota|item, `produtos` por nome, em horas), à parte do padrão da loja, e vale antes dele em `vOf` e na tela Validades. Vazio num item = sem validade. Salvar com "?" confirma o tempo. Renomear leva o tempo junto. O backup traz esses tempos no merge (os do aparelho ganham).

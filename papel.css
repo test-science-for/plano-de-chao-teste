@@ -48,10 +48,7 @@
 [data-skin=papel] .kicker{color:var(--muted)}
 /* moldura do app */
 [data-skin=papel] .topbar{background:var(--bg);backdrop-filter:none;border-bottom:1.5px solid var(--edge)}
-[data-skin=papel] .bottom-nav{background:var(--bg);border-top:1.5px solid var(--edge)}
 [data-skin=papel] .nav-item{color:var(--muted)}
-[data-skin=papel] .nav-item.is-active{background:var(--accent);color:var(--on-accent);outline:1.5px solid var(--ink);outline-offset:-1.5px}
-[data-skin=papel] .nav-item.is-active *{color:var(--on-accent)}
 [data-skin=papel] .brand-mark{background:var(--surface);color:var(--text);border:1.5px solid var(--edge);box-shadow:1px 1px 0 var(--ink),2px 2px 0 var(--ink)}
 [data-skin=papel] .brand-mark svg rect{fill:none;stroke:currentColor;stroke-width:1.7;opacity:1}
 [data-skin=papel] .brand-mark svg rect:last-child{fill:var(--accent);stroke:var(--ink)}
@@ -59,7 +56,6 @@
 [data-skin=papel] .modal-backdrop{background:#1A1A18b3}
 [data-skin=papel] .done-sheet{border:1.5px solid var(--edge);box-shadow:var(--drop)}
 [data-skin=papel] .quick-icon{background:var(--surface-2);color:var(--text);border:1.5px solid var(--edge)}
-[data-skin=papel] .nav-item.is-active span{background:none!important}
 [data-skin=papel][data-contrast=high] :is(.card,.item-box,.cat-pick,.button,.chip,.input,.select,.seg-btn,.quick){border-width:2px!important}
 [data-skin=papel] .tour-dots i.on{background:var(--bar)}
 /* Mais: lista agrupada com um só contorno, linhas finas entre os itens */
@@ -78,7 +74,6 @@
 [data-skin=papel] :is(.chip,.seg-btn){border-color:var(--box);box-shadow:2px 2px 0 var(--stripe)}
 [data-skin=papel] :is(.chip,.seg-btn).is-active{box-shadow:none;transform:translate(2px,2px)}
 [data-skin=papel] :is(.input,.select,.textarea){border:2px solid var(--box)}
-[data-skin=papel] .nav-item.is-active{box-shadow:2px 2px 0 var(--ink)}
 [data-skin=papel] .toast{background:#1A1A18;color:#FBFAF7;border:1.5px solid #1A1A18;box-shadow:3px 3px 0 var(--accent)}
 [data-skin=papel] .undo-btn{background:var(--accent);color:#1A1A18;border:1.5px solid #FBFAF7;border-radius:8px}
 /* Estilo Cápsula: mesmo papel, cores e cartões; peças redondas e macias, o escolhido numa cápsula limão */
@@ -96,10 +91,6 @@
 [data-skin=papel][data-kit=capsula] .chip.is-active{background:var(--accent);color:#1A1A18;border-color:var(--accent);transform:none}
 [data-skin=papel][data-kit=capsula] :is(.input,.select,.textarea){border:1.5px solid transparent;background:var(--surface-2);border-radius:14px}
 [data-skin=papel][data-kit=capsula] :is(.input,.select,.textarea):focus{border-color:var(--box)}
-[data-skin=papel][data-kit=capsula] .nav-item.is-active{background:none;outline:0;box-shadow:none}
-[data-skin=papel][data-kit=capsula] .nav-item.is-active span{background:var(--accent)!important;border-radius:999px}
-[data-skin=papel][data-kit=capsula] .nav-item.is-active span *{color:#1A1A18}
-[data-skin=papel][data-kit=capsula] .nav-item.is-active b{color:var(--text)}
 [data-skin=papel][data-kit=capsula] .toast{border-radius:18px;border:0;box-shadow:0 6px 18px #0000004d}
 [data-skin=papel][data-kit=capsula] .undo-btn{background:none;color:var(--accent);border:0}
 [data-skin=papel][data-kit=capsula] .seg{gap:0;padding:4px;border-radius:20px;background:var(--surface-2)}
@@ -139,7 +130,6 @@
 [data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark,.check-label){border-radius:14px}
 [data-radius=medio][data-skin=papel] .chip{border-radius:999px}
 [data-radius=medio][data-skin=papel] .compact-row{border-radius:14px}
-[data-radius=medio][data-skin=papel] .nav-item.is-active{border-radius:16px}
 
 [data-skin=papel][data-kit=capsula] .button:not(.primary){background:var(--surface);border-color:var(--line)}
 /* v0.60: quadradinhos do Plantão parecem botão (nome, número, Faltam) */
@@ -179,7 +169,7 @@
 .vt-box .compact-row:first-child,.vt-box .vh+.compact-row{border-top:0!important}
 
 
-@supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.check-label input,.rb-include input,.nav-item){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.notice-line,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark,.check-label){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
+@supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.check-label input,.rb-include input,.nav-item,.nav-item span){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.notice-line,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark,.check-label){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
 .ocr-hours button{display:grid;padding:4px 0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:center;outline:2px dashed var(--sun);outline-offset:-2px;box-shadow:none}
 .ocr-fix{display:grid;gap:10px;margin-top:10px;padding:12px;border:1.5px solid var(--edge);border-radius:var(--r)}
 .ocr-fix-zoom{max-height:42vh;overflow:auto;border-radius:10px;background:var(--surface-2)}.ocr-fix-img{display:block;width:220%;max-width:none}
@@ -229,3 +219,18 @@
 .time-add{display:flex;width:100%}
 /* v0.80: linha marcada não passa da borda arredondada da caixa */
 .item-box{overflow:clip}
+/* v0.82: barra de baixo como a do PicPay: a aba aberta vira um círculo limão que sobe da barra, sem o nome */
+[data-skin=papel] .bottom-nav{background:var(--bg);border:1.5px solid var(--edge);border-bottom:0;border-radius:26px 26px 0 0}
+[data-skin=papel] .nav-item.is-active{background:none;color:var(--text)}
+[data-skin=papel] .nav-item.is-active span{width:54px;height:54px;margin-top:-18px;border-radius:50%;background:var(--accent)!important;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:#1A1A18}
+[data-skin=papel] .nav-item.is-active b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-skin=papel][data-kit=capsula] .nav-item.is-active span{box-shadow:none}
+[data-radius=reto][data-skin=papel] .bottom-nav{border-radius:4px 4px 0 0}
+[data-radius=reto][data-skin=papel] .nav-item.is-active span{border-radius:6px}
+/* Menu: o Turno em grade de 2 colunas, como o Acesso rápido do PicPay */
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick-grid .quick{display:grid;align-content:space-between;gap:12px;min-height:96px;padding:12px 14px}
+.quick-grid .quick:last-child:nth-child(odd){grid-column:1/-1}
+[data-skin=papel] .quick-grid .quick{box-shadow:var(--drop)!important}
+[data-motion=on][data-skin=papel] .nav-item.is-active span{animation:nav-pop .3s var(--ease-out)}
+@keyframes nav-pop{from{transform:translateY(14px) scale(.5)}}
