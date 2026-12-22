@@ -648,3 +648,7 @@ Correções pedidas pelos prints de 18/12 (segunda rodada):
 - **Informações**: novo nome de Indicadores comerciais; "Salvar G.P. e G.A." numa linha só.
 - **Plantão**: saiu o atalho do Check-list no Agora (o Check-list está só em teste e continua em Mais).
 - **Tarefas**: ao compartilhar, a mensagem leva o nome da última tarefa marcada (e a rodada, quando tem mais de uma).
+
+## Licença
+
+Código sob a [PolyForm Noncommercial 1.0.0](LICENSE): pode ver, usar e modificar de graça para fins não comerciais. Uso comercial só com permissão do autor. Os textos tirados de material da rede (validades, check-list) não fazem parte dessa licença.
