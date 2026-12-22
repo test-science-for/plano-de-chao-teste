@@ -145,7 +145,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .compact-row{display:flex;align-items:center}
 .compact-row+.compact-row{border-top:0}
 .compact-row.is-done{background:color-mix(in srgb,#d9f5df 78%,var(--surface));border-radius:10px;padding-inline:8px}
-.compact-row.is-done .row-main b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .check:checked{accent-color:var(--green)}
 .category-manager{display:grid;gap:6px;margin-top:14px}
 .category-line{display:flex;justify-content:space-between;border-top:1px solid var(--line)}

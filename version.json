@@ -4,6 +4,7 @@
   "build": "pwa-v77-android",
   "language": "pt-BR",
   "notes": [
+    "Itens marcados sem risco no nome, em todas as listas; o fundo verde continua mostrando o que está feito.",
     "Leitura por foto: as horas aparecem numa linha só, com o pico no meio, 3 horas antes e 3 depois."
   ]
 }

@@ -166,6 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.77
 
+- Listas (Rotas, Check-list, Lançar, Tarefas, Dupla checagem): item marcado não fica mais riscado nem cinza; o nome aparece normal e o fundo verde mostra o que está feito.
 - Leitura por foto: as horas do resultado aparecem numa linha só, de 7 horas, com o pico no centro (3 antes e 3 depois). As vizinhas podem ser de fora do turno, só para mostrar; o pico continua sendo escolhido dentro do turno. Hora que não saiu na foto aparece com —.
 
 ## v0.76
