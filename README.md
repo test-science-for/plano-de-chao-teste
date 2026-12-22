@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.85
+
+- Aparência padrão (pedido dele): Carimbo, tema Claro, contraste Automático, cantos Médios, densidade Compacta, animações ligadas. Só vale para o que ainda não foi escolhido; escolhas salvas continuam.
+
 ## v0.84
 
 - Barra de baixo de volta ao desenho da v0.81: reta, só com a borda de cima, e o destaque limão dentro da barra (nada passa da borda). A única mudança é a aba aberta: o nome some (diminui e apaga) e o ícone desce para o meio da aba e cresce 1,3x, com transição de 0,22 s. O Menu continua com o Turno em grade de 2 colunas.

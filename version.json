@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.84.0-beta",
-  "build": "pwa-v84-android",
+  "version": "0.85.0-beta",
+  "build": "pwa-v85-android",
   "language": "pt-BR",
   "notes": [
-    "Barra de baixo de volta ao desenho da v0.81 (reta, destaque limão dentro). Ao tocar numa aba, o nome some e o ícone vai para o meio crescendo, com animação."
+    "Aparência padrão: Carimbo, tema Claro, contraste Automático, cantos Médios, densidade Compacta e animações ligadas."
   ]
 }
