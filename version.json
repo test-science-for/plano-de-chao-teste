@@ -1,12 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.76.0-beta",
-  "build": "pwa-v76-android",
+  "version": "0.77.0-beta",
+  "build": "pwa-v77-android",
   "language": "pt-BR",
   "notes": [
-    "Leitor novo (PaddleOCR) lê o relatório primeiro; o leitor anterior confere só as horas que ficarem em dúvida.",
-    "No Wi-Fi, os dois leitores são baixados sozinhos depois que o app abre (cerca de 14 MB, uma vez só).",
-    "Botões lado a lado com a mesma largura, preenchendo a linha; botão sozinho vai na largura toda.",
-    "\"Esta foto é de qual área?\" com as 4 áreas em 2 x 2."
+    "Leitura por foto: as horas aparecem numa linha só, com o pico no meio, 3 horas antes e 3 depois."
   ]
 }

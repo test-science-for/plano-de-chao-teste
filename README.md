@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.77
+
+- Leitura por foto: as horas do resultado aparecem numa linha só, de 7 horas, com o pico no centro (3 antes e 3 depois). As vizinhas podem ser de fora do turno, só para mostrar; o pico continua sendo escolhido dentro do turno. Hora que não saiu na foto aparece com —.
+
 ## v0.76
 
 - Leitor novo: a foto do relatório é lida primeiro pelo PaddleOCR (modelo PP-OCRv6 tiny, rodando no próprio celular, num Worker, em `ocr/paddle/`). Quando todas as horas do plantão conferem (Vendas ÷ TM, ou SN# = G/C × AVG# no MFY), a leitura termina ali. Se alguma hora fica em dúvida, o leitor anterior (Tesseract) lê a mesma foto na mesma posição e os dois votam. Se o leitor novo não abrir, o anterior lê sozinho, como antes.

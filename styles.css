@@ -706,8 +706,8 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .period-pick .seg-btn small{font-weight:600;opacity:.7}
 .ocr-panel{display:grid;gap:8px;margin:10px 0;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}
 .ocr-sum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-weight:800}
-.ocr-hours{display:flex;flex-wrap:wrap;gap:6px}
-.ocr-hours span{display:grid;min-width:44px;padding:4px 6px;border-radius:8px;background:var(--surface-2);text-align:center;font-weight:700}
+.ocr-hours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.ocr-hours span{display:grid;padding:4px 0;border-radius:8px;background:var(--surface-2);text-align:center;font-weight:700}
 .ocr-hours small{color:var(--muted);font-weight:600}
 .ocr-hours .is-peak{background:var(--accent,var(--green));color:#111}
 .ocr-hours .is-peak small{color:inherit}
