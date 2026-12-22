@@ -155,3 +155,30 @@
 [data-skin=papel] .now-tiles .now-tile i.is-late{color:var(--red);font-weight:800}
 [data-skin=papel] .compact-row.is-late .late{font-weight:800}
 [data-skin=papel] .news-card{border-color:var(--edge);box-shadow:var(--drop)}
+
+.avisos{display:grid;gap:8px;padding:0 14px}
+.av-row{display:flex;align-items:center;min-height:52px;padding:6px 12px 6px 14px;border:1.5px solid var(--edge);border-radius:var(--r);background:color-mix(in srgb,var(--sun) 45%,var(--surface))}
+.av-row.is-red{background:#B3392D;color:#fff}
+[data-radius=medio] .av-row{border-radius:18px}
+.av-go{flex:1;min-width:0;display:grid;gap:1px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.av-go b{font-size:.95rem;font-weight:800}
+.av-go small{font-size:.8125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-ar{font-size:1.4rem;line-height:1}
+[data-skin=papel] .av-row .check-hit{margin:-4px -8px -4px 0}
+.av-more>summary{list-style:none;min-height:44px;display:grid;place-items:center;font-size:.875rem;font-weight:700;color:var(--muted)}
+.av-more>.av-row+.av-row{margin-top:8px}
+[data-skin=papel][data-theme=dark] .av-row:not(.is-red){background:color-mix(in srgb,var(--sun) 24%,var(--surface))}
+/* Validades ao lado do item (arquivo particular): uma linha por item, tempo em coluna fixa */
+.vt{flex:0 0 auto;min-width:52px;margin-left:8px;text-align:right;font-weight:800;font-size:1.0625rem;white-space:nowrap;color:var(--text)}
+.vq{color:var(--muted);font-weight:600}
+.vt-box .compact-row .row-main b{font-weight:500}
+.vt-box .compact-row.is-hot:not(.is-done){background:var(--accent);color:var(--on-accent)}
+.vt-box .compact-row.is-hot:not(.is-done) :is(b,.vt,.vq,.name-btn){color:var(--on-accent)}
+.vt-box .compact-row.is-hot:not(.is-done) b{font-weight:700}
+.vh{margin:0;padding:12px 4px 4px;font-weight:800;font-size:1rem}
+.vh:first-child{padding-top:4px}
+.v-row{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.vt-box .compact-row{border-top:1px solid var(--line)!important;border-radius:0!important}
+.vt-box .compact-row:first-child,.vt-box .vh+.compact-row{border-top:0!important}
+.vt-box .compact-row.is-hot:not(.is-done){border-radius:10px!important;border-top-color:transparent!important;margin-inline:-8px;padding-inline:8px}
+.vt-box .compact-row.is-hot:not(.is-done)+.compact-row{border-top-color:transparent!important}
