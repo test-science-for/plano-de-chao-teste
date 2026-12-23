@@ -66,6 +66,14 @@ async function test(name, fn) {
 
 console.log('Testes de uso (360 x 780):');
 
+// Editar uma tarefa fica dentro de Editar tarefas (a linha da lista só marca).
+const openTask = async page => {
+  await nav(page, 'tarefas');
+  for (const k of ['Editar tarefas', 'Editar tarefas-itens']) await page.locator(`details[data-edit="${k}"] > summary`).click();
+  return page.locator('[data-action="task-notes"]').first();
+};
+const askYes = page => page.locator('.modal [data-action="ask-yes"]').click();
+
 await test('Tarefas: a mensagem do Compartilhar é a da última tarefa marcada', async page => {
   await nav(page, 'tarefas');
   const first = page.locator('[data-action="toggle-task"]').first();
@@ -145,9 +153,8 @@ await test('Tocar no nome marca o item; renomear fica em Editar rotas', async pa
 });
 
 await test('Excluir tarefa e desfazer', async page => {
-  await nav(page, 'tarefas');
-  const n = (await data(page)).tasks.length;
-  await page.locator('[data-action="task-notes"]').first().click();
+  const t = await openTask(page), n = (await data(page)).tasks.length;
+  await t.click();
   await page.locator('[data-action="delete-task"]').click();
   assert.equal((await data(page)).tasks.length, n - 1);
   await page.locator('[data-action="undo"]').click();
@@ -352,11 +359,11 @@ await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e 
 await test('Avisos por turno: Diurno e Noturno têm listas próprias, sem misturar', async page => {
   const d = await data(page);
   const list = c => d.tasks.filter(t => t.categories.includes(c)).map(t => t.name);
-  assert.deepEqual(list('Diurno'), ['Rota de validades', 'Check-list', 'Estocagem']);
+  assert.deepEqual(list('Diurno'), ['Rota de validades', 'Estocagem']);
   assert.deepEqual(list('Noturno'), ['Rota de validades', 'Estocagem', 'Ambientar pães (se necessário)', 'Atualizar Tabela Chart', 'Relatório de tempos']);
   const r = await page.evaluate(() => { const sh = shift(); sh.period = 'dia'; return [periodList(sh), shiftNotices(sh).map(n => n.t)]; });
   assert.equal(r[0], 'Diurno');
-  assert.ok(r[1].includes('Check-list') && !r[1].includes('Ambientar pães (se necessário)'), 'Diurno não mostra itens do Noturno');
+  assert.ok(!r[1].includes('Check-list') && !r[1].includes('Ambientar pães (se necessário)'), 'Diurno não mostra itens do Noturno');
 });
 
 await test('Dados danificados ganham uma cópia antes de recomeçar', async page => {
@@ -366,8 +373,33 @@ await test('Dados danificados ganham uma cópia antes de recomeçar', async page
   assert.deepEqual(copies, ['{quebrado']);
 }, );
 
+await test('Histórico: tocar no plantão mostra o resumo e as opções', async page => {
+  await more(page, 'historico');
+  await page.locator('[data-action="hist-open"]').first().click();
+  assert.deepEqual((await page.locator('.modal .hist-acts .button').allTextContents()).map(x => x.trim()), ['Ir para o plantão', 'Editar', 'Excluir']);
+});
+
+await test('Pergunta do app: Cancelar não apaga nada', async page => {
+  const r = page.evaluate(() => perguntar('Apagar?', 'Teste', 'Apagar'));
+  await page.locator('.modal [data-action="ask-no"]').click();
+  assert.equal(await r, false);
+  assert.equal(await page.locator('.modal').count(), 0);
+});
+
+await test('Uso do app: conta só telas e botões, nada do que foi digitado', async page => {
+  await nav(page, 'rotas');
+  await nav(page, 'tarefas');
+  const txt = await page.evaluate(() => usoTexto());
+  assert.match(txt, /\nUSO1;\d{4}-\d\d-\d\d;/);
+  assert.match(txt, /rotas=\d+\.\d+/);
+  assert.match(txt.split('USO1;')[1], /^[\w.;,=|-]+$/, 'só códigos, sem texto da pessoa');
+  await nav(page, 'mais');
+  for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
+  await page.evaluate(() => go('desenvolvedor'));
+  assert.match(await page.locator('#app').textContent(), /Botões mais tocados/);
+});
+
 await test('Remover categoria de rota leva os itens dela e dá para desfazer', async page => {
-  page.on('dialog', d => d.accept());
   await nav(page, 'rotas');
   await page.locator('details[data-edit="Editar rotas"] > summary').click();
   await page.locator('details[data-edit="Editar rotas-cats"] > summary').click();
@@ -376,6 +408,7 @@ await test('Remover categoria de rota leva os itens dela e dá para desfazer', a
   const before = await data(page);
   const only = before.routes.filter(r => r.categories.length === 1 && r.categories[0] === cat).length;
   await page.locator('.modal [data-action="delete-category"][data-type="route"]').click();
+  await askYes(page);
   assert.equal(await page.locator('.modal').count(), 0, 'janela fecha');
   const after = await data(page);
   assert.ok(!after.routeCats.includes(cat));
@@ -652,9 +685,8 @@ await test('Envios de fotos ficam no histórico e dá para reenviar', async page
 });
 
 await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
-  await nav(page, 'tarefas');
-  const id = await page.locator('[data-action="task-notes"]').first().getAttribute('data-id');
-  await page.locator('[data-action="task-notes"]').first().click();
+  const t = await openTask(page), id = await t.getAttribute('data-id');
+  await t.click();
   await page.locator('[data-time-new]').fill('10:00');
   await page.locator('[data-time-new]').fill('15:30');
   await page.locator('[data-time-new]').fill('15:30');
@@ -913,9 +945,9 @@ await test('Relatório do mês: período automático até o dia anterior ao plan
   assert.equal(await page.locator('[data-month="end"]').inputValue(), day, 'caixa já vem preenchida');assert.equal(await page.locator('[data-month="start"]').inputValue(), '1');
   await page.locator('details.rb-month [data-report-section]').check();
   await page.locator('details.rb-month [data-report-key="MFY"]').fill('49');
-  assert.match(await page.locator('#report-preview').textContent(), new RegExp('do mês 1 a ' + day + '\\*'));
+  assert.match(await page.locator('#report-preview').textContent(), new RegExp('do mês 1 a ' + day + '(?!\\d)'));
   await page.locator('[data-month="end"]').fill('10');
-  assert.match(await page.locator('#report-preview').textContent(), /do mês 1 a 10\*/);
+  assert.match(await page.locator('#report-preview').textContent(), /do mês 1 a 10(?!\d)/);
 });
 
 await test('Permissões: quatro linhas iguais, Download, selo só quando o app sabe', async page => {
@@ -1205,8 +1237,8 @@ await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora e
   assert.equal(await page.locator('.sel-bar').count(), 0);
   await page.locator('[data-action="sel-start"]').click();
   await page.locator('.photo').first().locator('.photo-open').click();
-  page.once('dialog', d => d.accept());
   await page.locator('[data-action="sel-delete"]').click();
+  await askYes(page);
   await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).photos.length === 2, KEY);
   assert.equal(await page.locator('.sel-bar').count(), 0, 'sai da seleção depois de apagar');
 });
@@ -1221,10 +1253,12 @@ await test('Plantão sem turno: Ver histórico não encosta no Iniciar plantão'
 await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e backup', async page => {
   await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); save(); render(); });
   await more(page, 'historico');
+  await page.locator('[data-action="hist-open"][data-id="velho"]').click();
   await page.locator('[data-action="delete-shift"][data-id="velho"]').click();
   assert.ok(!(await data(page)).shifts.some(s => s.id === 'velho'));
   await page.locator('[data-action="undo"]').click();
   assert.ok((await data(page)).shifts.some(s => s.id === 'velho'), 'Desfazer volta');
+  await page.locator('[data-action="hist-open"][data-id="velho"]').click();
   await page.locator('[data-action="delete-shift"][data-id="velho"]').click();
   await more(page, 'backup');
   assert.match(await page.locator('.trash-box').textContent(), /Plantão de 01\/12/);
@@ -1459,7 +1493,7 @@ await test('Configurações › Pessoas por área: mudar a tabela muda a conta',
 
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
-  for (const v of ['historico', 'checklist', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
+  for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
 });
 
 await browser.close();

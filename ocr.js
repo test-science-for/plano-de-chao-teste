@@ -525,7 +525,7 @@
           done.push({ rows, text, rot, v: 'paddle' });
           if (fits(done[done.length - 1])) break;
         }
-      } catch (e) { usePaddle = false } // sem o leitor novo (ex.: sem internet na 1ª vez): segue com o Tesseract
+      } catch { usePaddle = false } // sem o leitor novo (ex.: sem internet na 1ª vez): segue com o Tesseract
       paddleRest();
     }
     const pad = done.find(fits);

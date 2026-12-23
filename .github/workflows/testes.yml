@@ -18,3 +18,29 @@ jobs:
         run: npm test
       - name: Testes de uso no tamanho do celular
         run: npm run test:e2e
+  juiz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Código sem erro bobo
+        run: npm run lint
+      - name: Medidas de tela em 5 aparências
+        run: npm run juiz
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps webkit
+      - name: Testes no motor do iPhone
+        run: npm run test:iphone

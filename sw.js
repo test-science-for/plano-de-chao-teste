@@ -1,11 +1,11 @@
-const CACHE='plano-de-chao-v88';
-const SHELL=['./','./index.html','./styles.css?v=88','./papel.css?v=88','./seed-data.js?v=88','./padrao-loja.json?v=88','./app.js?v=88','./manifest.webmanifest','./sobre.html','./sobre.css?v=88','./sobre.js?v=88','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
+const CACHE='plano-de-chao-v89';
+const SHELL=['./','./index.html','./styles.css?v=89','./papel.css?v=89','./seed-data.js?v=89','./padrao-loja.json?v=89','./uso.js?v=89','./app.js?v=89','./manifest.webmanifest','./sobre.html','./sobre.css?v=89','./sobre.js?v=89','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share'&&x!=='plano-ocr').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.
 self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='POST'||u.origin!==location.origin||!u.pathname.endsWith('/share-target'))return;
 e.respondWith((async()=>{let n=0;try{const f=await r.formData(),files=f.getAll('photos').filter(x=>x&&x.size),c=await caches.open('plano-share'),ts=Date.now();
-for(const x of files){await c.put('./shared/'+ts+'-'+n,new Response(x,{headers:{'content-type':x.type||'image/jpeg','x-name':encodeURIComponent(x.name||'foto.jpg')}}));n++}}catch(err){}
+for(const x of files){await c.put('./shared/'+ts+'-'+n,new Response(x,{headers:{'content-type':x.type||'image/jpeg','x-name':encodeURIComponent(x.name||'foto.jpg')}}));n++}}catch{}
 return Response.redirect(new URL('./?share='+n,self.location).href,303)})())});
 // Leitor de relatórios (arquivos grandes): cache primeiro; baixa uma vez e funciona sem internet.
 self.addEventListener('fetch',e=>{const r=e.request;const u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||!/\/ocr(\/|\.js)/.test(u.pathname))return;

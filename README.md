@@ -164,6 +164,17 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.79
+
+A partir desta versão, o nome segue o número da PR (PR 79 = v0.79). `APP_BUILD` continua só subindo, porque é ele que faz o celular achar a versão nova.
+
+- iPhone: câmera das fotos em tela cheia, câmera do relatório sem cobrir os botões, passo a passo de instalação do Safari, ícone da Tela de Início, sem opções que o iPhone não permite. `npm run test:iphone` testa no WebKit, o motor do Safari, e roda em toda PR.
+- Dupla checagem sem fundo limão nos itens conferidos; Histórico do mais novo para o mais antigo, com resumo ao tocar; Tarefas sem lápis na linha; Lançar mostra o menos e o Salvar lote só quando há quantidade.
+- Avisos e perguntas com um formato só, sem as janelas do navegador.
+- Tela Check-list removida. Os dados continuam guardados no celular.
+- `uso.js`: contagem de toques e tempo por tela, só no aparelho. Menu, 7 toques no número da versão, abre Desenvolvedor. Enviar uso fica em Configurações.
+- `npm run juiz`: mede borda, área de toque, larguras de botão, letra, limão e contraste em 5 aparências. `npm run lint`: Biome.
+
 ## v0.88
 
 - Dupla checagem › Editar lista › Loja: mais de uma loja. A loja aberta usa state.checks e state.duplaFora; as outras ficam em state.duplaLojas.outras[nome] = {cats, checks, fora}. Trocar de loja guarda a atual e carrega a outra; Nova loja começa com as listas vazias (mesmas categorias). Nada é apagado, e tudo vai junto no backup.

@@ -1,0 +1,32 @@
+{
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "correctness": {
+        "noUnusedVariables": "warn",
+        "noUnusedFunctionParameters": "off",
+        "noUndeclaredVariables": "off",
+        "noUnreachable": "error",
+        "noConstAssign": "error",
+        "noInvalidUseBeforeDeclaration": "off",
+        "noSelfAssign": "error",
+        "noUnsafeFinally": "error"
+      },
+      "suspicious": {
+        "noDuplicateObjectKeys": "error",
+        "noRedeclare": "error",
+        "noDuplicateCase": "error",
+        "noFallthroughSwitchClause": "error",
+        "noAssignInExpressions": "off",
+        "noDoubleEquals": "off"
+      },
+      "preset": "none"
+    }
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "files": {
+    "maxSize": 5000000
+  }
+}
