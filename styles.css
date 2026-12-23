@@ -241,7 +241,7 @@ main{padding:12px 14px 24px}
 .mini,.muted.mini{font-size:.8125rem;margin:4px 0}
 .inline-field{display:flex;align-items:center;gap:10px;font-weight:700}
 .inline-field .input,.inline-field .select{flex:1}
-.sc-grid{display:grid;grid-template-columns:auto 1.5fr repeat(3,.85fr);gap:5px;align-items:center}
+.sc-grid{display:grid;grid-template-columns:auto 1.3fr repeat(3,minmax(40px,.9fr));gap:4px;align-items:center}
 .sc-grid small{color:var(--muted);font-weight:800;font-size:.8125rem}
 .sc-grid b{font-size:.8125rem}
 .area-cam{position:relative;min-height:40px;padding:4px 7px;gap:5px;justify-content:flex-start}
@@ -559,7 +559,7 @@ a.button{text-decoration:none;color:inherit}
 .danger-zone{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
 .danger-zone .button{width:100%}
 .btn-grid>:only-child{grid-column:1/-1}
-.badge>span:last-child{flex:1}
+.badge>span:last-child{flex:1;min-width:0}
 .perm-main .pill{margin-right:6px}
 #app:has(.done-sheet){padding-bottom:190px}
 .link-btn{min-height:32px}
@@ -625,7 +625,7 @@ a.quick{color:var(--text);text-decoration:none}
 .badges{grid-template-columns:1fr 1fr}
 .badge{align-items:flex-start;padding:10px;gap:8px}
 .badge .badge-ic{width:30px;height:30px}
-.badge .link-btn{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
+.badge .link-btn{white-space:normal;text-align:left;display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
 .modal-close svg{width:22px;height:22px}
 .pill{font-style:normal}
 :is(.card,.item-box):not(.hero){box-shadow:-10px 0 0 -4px var(--green),var(--shadow)}

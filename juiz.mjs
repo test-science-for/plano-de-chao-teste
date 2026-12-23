@@ -83,6 +83,7 @@ const browser = await chromium.launch(), dia = n => { const d = new Date(Date.no
 await Promise.all(APARENCIAS.map(async ap => {
   const ctx = await browser.newContext({ viewport: { width: ap.w, height: 780 }, serviceWorkers: 'block', bypassCSP: true, reducedMotion: 'reduce' }), page = await ctx.newPage(), erros = [];
   page.on('pageerror', e => erros.push(e.message)); page.on('dialog', d => { anota('erro', 'Janela do navegador em vez do aviso do app', '-', d.message().slice(0, 40), ap); d.dismiss() });
+  await page.addInitScript(() => { if (navigator.storage) navigator.storage.persisted = async () => false; }); // o texto mais comprido do selo, igual em toda máquina
   await page.goto(url); await page.locator('.modal [data-action="close"]').click(); await page.locator('[data-action="start-shift"]').click();
   // Dados de um turno no meio: datas longe, perto e vencidas, itens marcados, lançamento e plantão antigo
   await page.evaluate(([k, a, dts]) => {
