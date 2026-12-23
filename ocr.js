@@ -54,18 +54,28 @@
   // Precisa de wasm com SIMD, OffscreenCanvas e DecompressionStream (Chrome de celular recente).
   const PADDLE = typeof OffscreenCanvas !== 'undefined' && typeof DecompressionStream !== 'undefined' && WebAssembly.validate(SIMD);
   // O celular guarda os arquivos do leitor para sempre: mudou o leitor.js, suba o número (o npm test cobra).
-  const LEITOR = 'paddle/leitor.js?v=2';
+  const LEITOR = 'paddle/leitor.js?v=3';
+  // Núcleos do celular para dividir a leitura (só com a página isolada pelo sw.js). Se não abrir assim, fica em um para sempre neste celular.
+  const TH = 'plano-ocr-1nucleo';
+  let cores = self.crossOriginIsolated && !localStorage.getItem(TH) ? Math.min(4, (navigator.hardwareConcurrency || 2) >> 1) || 1 : 1;
   let pw = null, pwSeq = 0, pwIdle = 0;
   const pwWait = new Map();
-  function paddleCall(bitmap) {
+  function paddleCall(bitmap, warm) {
     clearTimeout(pwIdle);
     if (!pw) {
       pw = new Worker(BASE + LEITOR);
       pw.onmessage = e => { const p = pwWait.get(e.data.id); if (!p) return; pwWait.delete(e.data.id); e.data.ok ? p.ok(e.data) : p.no(new Error(e.data.error)) };
       pw.onerror = e => { e.preventDefault && e.preventDefault(); const err = new Error('Leitor novo indisponível'); pwWait.forEach(p => p.no(err)); pwWait.clear(); pw && pw.terminate(); pw = null };
     }
-    return new Promise((ok, no) => { const id = ++pwSeq; pwWait.set(id, { ok, no }); pw.postMessage({ id, bitmap }, bitmap ? [bitmap] : []) });
+    return new Promise((ok, no) => { const id = ++pwSeq; pwWait.set(id, { ok, no }); pw.postMessage({ id, bitmap, warm, th: cores }, bitmap ? [bitmap] : []) });
   }
+  // Abre o leitor; com vários núcleos e sem sucesso, tenta de novo com um.
+  const paddleOpen = warm => paddleCall(null, warm).catch(e => {
+    if (cores < 2 || /internet|fetch/i.test(e.message)) throw e;
+    cores = 1; localStorage.setItem(TH, '1');
+    pw && pw.terminate(); pw = null;
+    return paddleCall(null, warm);
+  });
   // Parado por 2 minutos, o leitor novo também é fechado para devolver a memória.
   function paddleRest() {
     clearTimeout(pwIdle);
@@ -158,10 +168,12 @@
     }
     const q = (a, f) => { const s = a.slice().sort((m, n) => m - n); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : 0 };
     const paper = q(blocks.map(b => b.mx), 0.9);
-    // Pedaços com letra: claros (papel) e com contraste (tinta).
-    const text = blocks.filter(b => b.mx >= paper * 0.75 && b.con >= Math.max(25, paper * 0.18));
+    // Pedaços com letra: claros (papel) e com contraste (tinta). O corte acompanha a luz do papel e
+    // o chiado da câmera (o papel liso também "treme" no escuro), para valer com pouca luz.
+    const lit = blocks.filter(b => b.mx >= paper * 0.75), noise = q(lit.map(b => b.con), 0.1);
+    const text = lit.filter(b => b.con >= Math.max(8, paper * 0.18, noise * 1.5));
     const sharp = text.length ? q(text.map(b => b.lap / b.con), 0.5) : 0;
-    return { light: Math.round(paper), sharp: Math.round(sharp * 100) / 100, text: Math.round(text.length / blocks.length * 1000) / 1000 };
+    return { light: Math.round(paper), noise: Math.round(noise), sharp: Math.round(sharp * 100) / 100, text: Math.round(text.length / blocks.length * 1000) / 1000 };
   }
 
   const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] };
@@ -436,7 +448,7 @@
   // Problema da foto que impede a leitura: tremida ou relatório pequeno demais (longe).
   // Medido nas fotos de teste: as que ainda dão para ler ficam bem acima destes limites.
   function photoIssue(q) {
-    if (q.glyphs < 150 || q.lineH < 14) return 'far';
+    if (q.glyphs < 150 || q.lineH < 14) return q.light < 90 ? 'dark' : 'far';
     if (q.light >= 60 && q.sharp < 0.11) return 'blur';
     return null;
   }
@@ -460,7 +472,7 @@
     let usePaddle = PADDLE && !opt.tesseract;
     let pool = null;
     const tess = () => pool || (pool = getWorkers());
-    if (usePaddle) paddleCall(null).catch(() => {}); else tess().catch(() => {});
+    if (usePaddle) paddleOpen().catch(() => {}); else tess().catch(() => {});
     const parse = area === 'Cozinha' ? parseMFY : parseVendas, closed = area !== 'Cozinha';
     progress && progress({ tries: 1, status: 'preparing', p: 0 });
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -468,14 +480,57 @@
     // Foto como ela é (sem tirar a sombra), no mesmo tamanho da análise: é o que o leitor novo lê.
     let photo = null;
     if (usePaddle) { const sc = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)); photo = canvas(Math.round(bmp.width * sc), Math.round(bmp.height * sc)); photo.getContext('2d').drawImage(bmp, 0, 0, photo.width, photo.height) }
-    const a = await analyze(bmp);
-    q.glyphs = a.glyphs; q.lineH = Math.round(a.lineH);
-    // Foto ruim: avisa na hora, sem gastar tempo lendo (a pessoa pode pedir para ler assim mesmo).
-    const issue = photoIssue(q);
-    if (issue && !opt.force) return { rows: [], all: [], best: null, key: area === 'Cozinha' ? 'products' : 'gc', quality: q, issue, stop: true, tries: 0 };
     const good = rows => rows.filter(r => r.ok === 2).length;
     const want = shiftHours(period);
     const trace = [], done = [], thin = {};
+    // Posição errada quase não forma linhas com hora.
+    const fits = r => good(r.rows) >= 3 || r.rows.length >= 8;
+    // Hora ainda sem conferir (nem pela conta, nem por duas leituras iguais).
+    const weak = rows => {
+      const got = rows.filter(r => want.includes(r.h)).map(r => want.indexOf(r.h));
+      if (!got.length) return 1;
+      const i0 = Math.min(...got), i1 = Math.max(...got);
+      return want.filter((h, i) => i >= i0 && i <= i1 && !rows.some(r => r.h === h && (r.ok || r.votes >= 2))).length;
+    };
+    const paddle = async (img, rot, v) => {
+      progress && progress({ tries: 1, status: 'recognizing text', p: done.length ? 0.5 : 0.1 });
+      const { text } = await paddleCall(await createImageBitmap(img));
+      const rows = parse(text), r = { rows, text, rot, v };
+      trace.push(rot + v + ':' + good(rows));
+      done.push(r);
+      return r;
+    };
+    const finish = (rows, text, info, issue) => {
+      const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text), wrongKind = rows.length < 3 && other.length >= 3;
+      const peak = pickPeak(rows, area, period), paper = paperOf(text);
+      const poor = !peak.best || rows.filter(r => r.ok || r.votes >= 2).length < 3;
+      return { ...peak, all: rows, wrongKind, paper: paper !== area ? paper : null, quality: q, issue: poor ? weakReason(q) : issue || null, tries: trace.length, info: { paddle: usePaddle, workers: 0, ...info, trace } };
+    };
+    // 1) O caso comum: papel de pé na câmera. Uma faixa do meio diz se está de pé (linha que começa com
+    //    hora); aí o leitor novo lê a foto inteira, sem preparo nenhum. Se as horas conferirem, acabou.
+    let words = [];
+    if (usePaddle) {
+      try {
+        progress && progress({ tries: 1, status: 'loading', p: 0 });
+        await paddleOpen();
+        const band = canvas(photo.width, Math.round(photo.height * .16));
+        band.getContext('2d').drawImage(photo, 0, -Math.round(photo.height * .42));
+        const probe = await paddleCall(await createImageBitmap(band));
+        words = (probe.items || []).flat();
+        const up = /^\W{0,3}[012]?\d[:.]00\b.*\d/m.test(probe.text), r = up && await paddle(photo, 0, 'inteira'), rows = up ? combine([r.rows], closed) : [];
+        // Relatório de outro tipo (vendas no lugar do de tempos, ou o contrário): diz logo.
+        const swapped = up && !rows.length && good((area === 'Cozinha' ? parseVendas : parseMFY)(r.text)) >= 3;
+        if (swapped || (up && fits(r) && !weak(rows))) { bmp.close?.(); paddleRest(); return finish(rows, r.text, { rot: 0 }) }
+      } catch { usePaddle = false } // sem o leitor novo (ex.: sem internet na 1ª vez): segue com o Tesseract
+    }
+    // 2) Papel deitado, de cabeça para baixo, torto ou com hora sem conferir: prepara a foto.
+    const a = await analyze(bmp);
+    q.glyphs = a.glyphs; q.lineH = Math.round(a.lineH);
+    // Foto ruim: avisa, sem gastar tempo com o Tesseract (a pessoa pode pedir para ler assim mesmo).
+    // O leitor novo tenta antes: ele é rápido e lê foto escura ou com chiado que esta régua reprova.
+    const issue = !opt.force && photoIssue(q);
+    const stop = () => ({ rows: [], all: [], best: null, key: area === 'Cozinha' ? 'products' : 'gc', quality: q, issue, stop: true, tries: 0 });
+    if (issue && !usePaddle) return stop();
     let round = 0, ws = [];
     const view = v => { const o = VERSIONS[v]; return o.k ? (thin[o.k] || (thin[o.k] = thinner(a, o.k))) : a };
     // Lê várias versões da foto ao mesmo tempo, uma por leitor.
@@ -503,36 +558,22 @@
     // baixo (o ponto dos centavos fica embaixo dos números quando o papel está certo).
     const [lo, hi] = a.votes, sure = lo + hi >= 12 && (Math.max(lo, hi) + 1) / (Math.min(lo, hi) + 1) >= 1.6;
     const up = hi > lo;
-    const order = a.lying ? (up ? [270, 90, 0, 180] : [90, 270, 0, 180]) : (up ? [180, 0, 90, 270] : [0, 180, 90, 270]);
-    // Posição errada quase não forma linhas com hora.
-    const fits = r => good(r.rows) >= 3 || r.rows.length >= 8;
-    // Hora ainda sem conferir (nem pela conta, nem por duas leituras iguais).
-    const weak = rows => {
-      const got = rows.filter(r => want.includes(r.h)).map(r => want.indexOf(r.h));
-      if (!got.length) return 1;
-      const i0 = Math.min(...got), i1 = Math.max(...got);
-      return want.filter((h, i) => i >= i0 && i <= i1 && !rows.some(r => r.h === h && (r.ok || r.votes >= 2))).length;
-    };
-    // 1) Leitor novo na posição mais provável (e na seguinte, se não formou linhas com hora).
+    // Deitado ou em pé: a forma das palavras que o leitor novo achou vale mais que a análise (o chiado engana a análise).
+    const tall = words.filter(b => b[4] > b[3]).length, lying = words.length > 5 ? tall * 2 > words.length : a.lying;
+    const order = lying ? (up ? [270, 90, 0, 180] : [90, 270, 0, 180]) : (up ? [180, 0, 90, 270] : [0, 180, 90, 270]);
     if (usePaddle) {
       try {
-        progress && progress({ tries: 1, status: 'loading', p: 0 });
-        await paddleCall(null);
-        const pa = { ...a, clean: photo, soft: 0 };
-        for (const rot of order.slice(0, 2)) {
-          progress && progress({ tries: 1, status: 'recognizing text', p: done.length ? 0.5 : 0.1 });
-          const { text } = await paddleCall(await createImageBitmap(render(pa, rot)));
-          const rows = parse(text);
-          trace.push(rot + 'paddle:' + good(rows));
-          done.push({ rows, text, rot, v: 'paddle' });
-          if (fits(done[done.length - 1])) break;
-        }
-      } catch { usePaddle = false } // sem o leitor novo (ex.: sem internet na 1ª vez): segue com o Tesseract
+        // Já leu de pé: lê de novo endireitada e recortada, para a segunda opinião. Senão, as outras posições.
+        const pa = { ...a, clean: photo, soft: 0 }, turn = done[0] && fits(done[0]) ? [0] : order.slice(0, 2);
+        for (const rot of turn) if (fits(await paddle(render(pa, rot), rot, 'paddle'))) break;
+      } catch { usePaddle = false }
       paddleRest();
     }
-    const pad = done.find(fits);
+    const pad = done.find(fits), same = () => done.filter(r => r.rot === pad.rot);
+    // Foto ruim: vale só o que o leitor novo leu; o Tesseract levaria vários segundos à toa.
+    if (issue && !pad) return stop();
     // Tudo conferido pelo leitor novo: pronto, sem abrir o Tesseract.
-    if (!pad || weak(combine([pad.rows], closed))) {
+    if (!pad || (!issue && weak(combine(same().map(r => r.rows), closed)))) {
       ws = await tess();
       // Posição já achada pelo leitor novo: lê nela. Com certeza da posição: as duas primeiras
       // versões nela. Na dúvida: a mesma versão nas duas posições.
@@ -554,19 +595,14 @@
     const join = () => combine(versions().map(r => r.rows), closed);
     // Hora ainda sem conferir: lê mais versões.
     let rows = join();
-    for (let n = 0; n < 2 && weak(rows); n++) {
+    for (let n = 0; n < 2 && !issue && weak(rows); n++) {
       if (!ws.length) ws = await tess();
       const missing = [...FIRST, ...MORE].filter(v => !done.some(r => r.rot === rot && r.v === v));
       if (!missing.length) break;
       await runAll(missing.slice(0, Math.max(2, ws.length)).map(v => ({ rot, v })));
       rows = join();
     }
-    const text = versions().map(r => r.text).join('\n');
-    const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text);
-    const wrongKind = rows.length < 3 && other.length >= 3;
-    const peak = pickPeak(rows, area, period), paper = paperOf(text);
-    const poor = !peak.best || rows.filter(r => r.ok || r.votes >= 2).length < 3;
-    return { ...peak, all: rows, wrongKind, paper: paper !== area ? paper : null, quality: q, issue: poor ? weakReason(q) : null, tries: trace.length, info: { lying: a.lying, votes: a.votes, sure, skew: a.skew, scale: a.scale, rot, rounds: round, workers: ws.length, paddle: usePaddle, trace } };
+    return finish(rows, versions().map(r => r.text).join('\n'), { lying, votes: a.votes, sure, skew: a.skew, scale: a.scale, rot, rounds: round, workers: ws.length }, issue && weak(rows) ? issue : null);
   }
 
   // Baixa os arquivos do leitor para o aparelho (o app chama no Wi-Fi), sem abrir o leitor.
@@ -602,5 +638,5 @@
     return { items, w, h }
   }
 
-  window.OCR = { readBoard, read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
+  window.OCR = { readBoard, read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => (PADDLE ? paddleOpen(true).then(paddleRest) : getWorkers(1).then(rest)).catch(() => {}) };
 })();
