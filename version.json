@@ -4,6 +4,6 @@
   "build": "pwa-v87-android",
   "language": "pt-BR",
   "notes": [
-    "Dupla checagem com os itens e a ordem dos quadros da loja (Estoque seco, Câmara de resfriados e Câmara de congelados). As datas salvas continuam."
+    "Dupla checagem: ler o quadro pela foto e montar a lista na ordem do quadro."
   ]
 }

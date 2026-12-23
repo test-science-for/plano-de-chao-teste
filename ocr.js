@@ -575,5 +575,30 @@
     return Promise.all(files.map(f => fetch(BASE + f).then(r => r.ok && r.blob())));
   }
 
-  window.OCR = { read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
+  // Quadro de validades da Dupla checagem: devolve as palavras lidas com a posição de cada uma.
+  async function readBoard(file) {
+    if (!PADDLE) throw new Error('Este celular não consegue ler o quadro pela foto.');
+    let bmp = await createImageBitmap(file);
+    const sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    if (sc < 1) { const c = new OffscreenCanvas(Math.round(bmp.width * sc), Math.round(bmp.height * sc)); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); bmp = await createImageBitmap(c) }
+    const w = bmp.width, h = bmp.height, cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(bmp, 0, 0);
+    let items;
+    try { items = (await paddleCall(bmp)).items || [] } finally { paddleRest() }
+    // Cor da tinta de cada palavra: impresso é preto; escrito à mão no quadro é azul ou vermelho.
+    for (const l of items) for (const a of l) {
+      const [, x, y, bw, bh] = a; if (bw < 2 || bh < 2) { a.push(0); continue }
+      // Só o começo da palavra: no quadro, o escrito à mão costuma vir colado depois do nome impresso.
+      const d = cx.getImageData(Math.max(0, x), Math.max(0, y), Math.max(1, Math.min(Math.round(bw * .35), w - x)), Math.max(1, Math.min(bh, h - y))).data, px = [];
+      for (let i = 0; i < d.length; i += 4) px.push([d[i] + d[i + 1] + d[i + 2], d[i], d[i + 1], d[i + 2]]);
+      px.sort((p, q) => p[0] - q[0]);
+      const n = Math.max(1, px.length >> 3); let r = 0, g = 0, b = 0;
+      for (let i = 0; i < n; i++) { r += px[i][1]; g += px[i][2]; b += px[i][3] }
+      r /= n; g /= n; b /= n;
+      a.push(Math.round(Math.max(b - (r + g) / 2, r - (g + b) / 2)));
+    }
+    return { items, w, h }
+  }
+
+  window.OCR = { readBoard, read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => getWorkers(1).then(rest, () => {}) };
 })();

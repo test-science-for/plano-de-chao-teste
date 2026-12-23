@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.87
 
-- Dupla checagem na ordem dos quadros da loja: padrao-loja.json › dupla {versao, listas: {cat: [[nome, ...nomes antigos]]}}, settings.duplaPadrao. Só os itens impressos nos quadros (até Xarope Macadâmia, Fanta laranja lata e Queijo empanado). Itens da lista inicial fora do quadro saem; os que ele mesmo criou vão para o fim; datas mantidas.
+- Dupla checagem › Editar lista › Ler o quadro pela foto: o leitor (Paddle) devolve palavras com posição; o app pega a coluna de PRODUTOS até ATUALIZADO, separa impresso (preto) do escrito à mão (azul/vermelho, pela cor da tinta no começo da palavra), casa com os itens que já existem e mostra uma lista para conferir. Salvar põe a lista na ordem do quadro; itens fora vão para state.duplaFora com a data e voltam se reaparecerem. Sem lista fixa por loja (padrao-loja.json não tem mais `dupla`).
 
 ## v0.86
 
