@@ -1,5 +1,5 @@
-const CACHE='plano-de-chao-v89';
-const SHELL=['./','./index.html','./styles.css?v=89','./papel.css?v=89','./seed-data.js?v=89','./padrao-loja.json?v=89','./uso.js?v=89','./app.js?v=89','./manifest.webmanifest','./sobre.html','./sobre.css?v=89','./sobre.js?v=89','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
+const CACHE='plano-de-chao-v90';
+const SHELL=['./','./index.html','./styles.css?v=90','./papel.css?v=90','./seed-data.js?v=90','./padrao-loja.json?v=90','./uso.js?v=90','./app.js?v=90','./manifest.webmanifest','./sobre.html','./sobre.css?v=90','./sobre.js?v=90','./fonts/barlow-condensed-700.woff2','./icons/icon.svg','./icons/icon-192.png','./icons/badge-96.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/atalho-foto.png','./icons/atalho-rotas.png','./icons/atalho-lancar.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share'&&x!=='plano-ocr').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.

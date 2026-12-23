@@ -16,8 +16,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Testes dos arquivos
         run: npm test
-      - name: Testes de uso no tamanho do celular
-        run: npm run test:e2e
+      - name: Testes de uso no tamanho do celular, em 4 partes ao mesmo tempo
+        run: |
+          pids=()
+          for p in 1 2 3 4; do PARTE=$p/4 npm run -s test:e2e > parte-$p.txt 2>&1 & pids+=($!); done
+          falhou=0
+          for i in 0 1 2 3; do wait "${pids[$i]}" || falhou=1; cat "parte-$((i+1)).txt"; done
+          exit $falhou
   juiz:
     runs-on: ubuntu-latest
     timeout-minutes: 10

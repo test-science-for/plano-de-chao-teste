@@ -52,7 +52,11 @@ async function dragRow(page, row, by) {
   await page.mouse.up();
 }
 
+// PARTE=2/4 roda só a segunda de quatro partes (o GitHub roda as quatro ao mesmo tempo).
+const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
+let ordem = 0;
 async function test(name, fn) {
+  if (ordem++ % partes !== parte - 1) return;
   const t = await fresh(fn.options);
   try {
     await fn(t.page);
@@ -377,6 +381,30 @@ await test('Histórico: tocar no plantão mostra o resumo e as opções', async 
   await more(page, 'historico');
   await page.locator('[data-action="hist-open"]').first().click();
   assert.deepEqual((await page.locator('.modal .hist-acts .button').allTextContents()).map(x => x.trim()), ['Ir para o plantão', 'Editar', 'Excluir']);
+});
+
+await test('Dupla: Passar a limpo na ordem do quadro, vermelho no prazo escolhido, linha da vez avança', async page => {
+  await page.evaluate(() => {
+    const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return dateBR(x.toISOString().slice(0, 10)); };
+    state.checks['Estoque seco'] = [['a', 'Arroz', 200], ['b', 'Azeite', 40], ['c', 'Biju', 5]].map(([id, name, n]) => ({ id, name, date: d(n), done: false }));
+    save();
+  });
+  await more(page, 'dupla');
+  await page.locator('[data-action="limpo-open"]').click();
+  const linhas = page.locator('.limpo-row');
+  assert.deepEqual(await linhas.locator('span').allTextContents(), ['Arroz', 'Azeite', 'Biju']);
+  const vermelhos = () => page.locator('.limpo-row.is-red span').allTextContents();
+  assert.deepEqual(await vermelhos(), ['Biju'], 'padrão: até 30 dias');
+  await page.locator('[data-warn-days]').fill('60');
+  await page.locator('[data-warn-days]').blur();
+  assert.deepEqual(await vermelhos(), ['Azeite', 'Biju'], 'até 60 dias');
+  await linhas.nth(0).click();
+  assert.equal(await page.locator('.limpo-row.is-now span').textContent(), 'Azeite', 'tocar na linha da vez avança');
+  await linhas.nth(2).click();
+  assert.equal(await page.locator('.limpo-row.is-now span').textContent(), 'Biju', 'tocar em outra pula para ela');
+  await linhas.nth(2).click();
+  await page.locator('[data-action="limpo-next"]').click();
+  assert.match(await page.locator('.cat-pick summary').textContent(), /resfriados/);
 });
 
 await test('Pergunta do app: Cancelar não apaga nada', async page => {
