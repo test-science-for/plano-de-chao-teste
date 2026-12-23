@@ -52,11 +52,12 @@ async function dragRow(page, row, by) {
   await page.mouse.up();
 }
 
+// SO="parte do nome" roda só os testes com esse nome.
 // PARTE=2/4 roda só a segunda de quatro partes (o GitHub roda as quatro ao mesmo tempo).
 const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
 let ordem = 0;
 async function test(name, fn) {
-  if (ordem++ % partes !== parte - 1) return;
+  if (process.env.SO) { if (!name.includes(process.env.SO)) return; } else if (ordem++ % partes !== parte - 1) return;
   const t = await fresh(fn.options);
   try {
     await fn(t.page);

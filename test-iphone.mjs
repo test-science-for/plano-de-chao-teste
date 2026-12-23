@@ -20,9 +20,11 @@ const browser = await pw[process.env.MOTOR || 'webkit'].launch();
 let falhas = 0;
 
 async function test(nome, fn, instalado = false) {
+  if (process.env.SO && !nome.includes(process.env.SO)) return;
   const { defaultBrowserType, ...iphone } = pw.devices['iPhone 13'];
   const ctx = await browser.newContext({ ...iphone, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const page = await ctx.newPage(), erros = [];
+  page.setDefaultTimeout(8000);
   page.on('pageerror', e => erros.push(e.message));
   await page.addInitScript(inst => {
     for (const k of ['ImageCapture', 'BeforeInstallPromptEvent', 'Notification']) try { delete window[k]; } catch { /* já não existe */ }
@@ -88,6 +90,110 @@ await test('A câmera das fotos e a do relatório ocupam a tela, com qualquer im
   m = await mede();
   assert.ok(m.largura > .99 && m.altura > .7 && m.cabe, 'relatório: ' + JSON.stringify(m));
 }, true);
+await test('Nenhum botão fica com a cor padrão do iPhone', async page => {
+  await fecha(page);
+  // O iPhone pinta de azul o botão sem cor própria; neste motor o padrão é preto puro, que o app não usa.
+  const r = await page.evaluate(telas => telas.flatMap(v => {
+    go(v);
+    document.querySelectorAll('#app details').forEach(d => { d.open = true; });
+    const pai = getComputedStyle(document.body).color;
+    return [...document.querySelectorAll('button')].filter(b => getComputedStyle(b).color === 'rgb(0, 0, 0)' && pai !== 'rgb(0, 0, 0)').map(b => v + ': ' + b.textContent.trim().slice(0, 30));
+  }), TELAS);
+  assert.deepEqual(r, []);
+});
+await test('Baixar fotos abre a folha do iPhone uma vez, com todas', async page => {
+  await fecha(page);
+  await page.evaluate(() => {
+    window.folhas = []; window.baixou = 0;
+    navigator.canShare = () => true;
+    navigator.share = async d => { window.folhas.push(d); };
+    HTMLAnchorElement.prototype.click = function () { if (this.download) window.baixou++; };
+    photoBlob = async () => new Blob(['x'], { type: 'image/jpeg' });
+    state.photos = [1, 2, 3].map(n => ({ id: 'f' + n, name: 'Geral ' + n, context: 'Geral', createdAt: now() }));
+  });
+  await page.evaluate(() => downloadPhotos(state.photos));
+  const r = await page.evaluate(() => ({ folhas: folhas.map(f => f.files.length + (f.text ? ' com texto' : '')), baixou, enviadas: state.photos.filter(p => p.sharedAt).length, aviso: document.querySelector('#toast.show')?.textContent || '' }));
+  assert.deepEqual(r, { folhas: ['3'], baixou: 0, enviadas: 0, aviso: '' });
+  await page.evaluate(() => go('backup'));
+  await page.locator('[data-action="download-backup"]').click();
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => [folhas.length, folhas[1].files[0].name.startsWith('plano-de-chao-backup-'), baixou]), [2, true, 0], 'backup');
+}, true);
+await test('Aviso não tampa a janela nem segue para outra tela', async page => {
+  await fecha(page);
+  const aviso = () => page.evaluate(() => document.querySelector('#toast').classList.contains('show'));
+  await page.evaluate(() => { go('rotas'); toast('Rodada salva'); });
+  await page.waitForTimeout(500);
+  assert.equal(await aviso(), true);
+  await page.evaluate(() => go('tarefas'));
+  assert.equal(await aviso(), false, 'trocou de tela');
+  await page.evaluate(() => toast('Rodada salva'));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => modal('Teste', '<p>Corpo</p>'));
+  assert.equal(await aviso(), false, 'abriu a janela');
+  await page.evaluate(() => toast('Escolha a data'));
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => [document.querySelector('#toast').getBoundingClientRect().bottom, document.querySelector('.modal').getBoundingClientRect().top]);
+  assert.ok(r[0] <= r[1], 'aviso da própria janela fica acima dela: ' + r);
+}, true);
+await test('Salvar lote passa por baixo do topo', async page => {
+  await fecha(page);
+  const cobre = await page.evaluate(async () => {
+    state.shifts = [{ id: 'a', date: today(), period: 'dia', areas: {} }]; state.currentShiftId = 'a';
+    go('lancamentos');
+    document.querySelectorAll('[data-action="pq-plus"]')[0]?.click();
+    await new Promise(r => setTimeout(r, 100));
+    document.querySelectorAll('#app details').forEach(d => { d.open = true; });
+    const lote = document.querySelector('.lot-save'), topo = document.querySelector('.topbar');
+    if (!lote) return 'sem lote';
+    let viu = 0;
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 15) {
+      scrollTo(0, y);
+      const a = lote.getBoundingClientRect(), b = topo.getBoundingClientRect();
+      if (a.top + 14 < b.bottom && a.bottom > b.top + 20) { viu++; if (document.elementFromPoint(innerWidth / 2, Math.max(a.top + 14, b.top + 8))?.closest('.lot-save')) return 'cobre'; }
+    }
+    return viu ? 'ok' : 'não cruzou';
+  });
+  assert.equal(cobre, 'ok');
+}, true);
+await test('A barra de baixo some enquanto o teclado está aberto', async page => {
+  await fecha(page);
+  await page.evaluate(() => go('dupla'));
+  const barra = () => page.evaluate(() => getComputedStyle(document.querySelector('.bottom-nav')).visibility);
+  await page.locator('#app input:visible:not([type=file],[type=checkbox])').first().focus();
+  assert.equal(await barra(), 'hidden');
+  await page.evaluate(() => document.activeElement.blur());
+  assert.equal(await barra(), 'visible');
+  await page.evaluate(() => { modal('Teste', '<input class="input" id="campo">'); document.querySelector('#campo').focus(); });
+  assert.equal(await barra(), 'hidden');
+  await page.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; });
+  assert.equal(await barra(), 'visible', 'janela fechada com o campo ainda em uso');
+}, true);
+await test('Trocar a data tira o aviso de plantão repetido', async page => {
+  await fecha(page);
+  await page.evaluate(() => { state.shifts = [{ id: 'a', date: today(), period: 'dia', areas: {} }]; state.currentShiftId = null; go('plantao'); });
+  const data = page.locator('#app form input[name="date"], .modal form input[name="date"]').first();
+  if (!await data.isVisible()) await page.locator('[data-action="new-shift"]').first().click();
+  await data.fill(await page.evaluate(() => today()));
+  await page.locator('[data-action="start-shift"]').first().click();
+  assert.equal(await page.locator('.dup-note').count(), 1);
+  await data.fill('2026-01-02');
+  assert.equal(await page.locator('.dup-note').count(), 0);
+}, true);
+await test('Sobre o app tem Voltar no app instalado, e ele leva ao Menu', async page => {
+  await page.goto(url + 'sobre.html');
+  const v = page.locator('.voltar');
+  assert.equal(await v.isVisible(), true);
+  const c = await v.boundingBox();
+  assert.ok(c.width >= 44 && c.height >= 44);
+  await v.click();
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('#app h1').first().textContent(), 'Menu');
+}, true);
+await test('No navegador, Sobre não mostra Voltar', async page => {
+  await page.goto(url + 'sobre.html');
+  assert.equal(await page.locator('.voltar').isVisible(), false);
+});
 
 await browser.close();
 server.close();

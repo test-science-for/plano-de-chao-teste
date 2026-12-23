@@ -164,6 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.82 (PR 82)
+- Vem de três vídeos do app instalado num iPhone 11. Cada ponto tem teste em `test-iphone.mjs` (`SO="parte do nome"` roda um só).
+- iPhone: Baixar fotos e Salvar no celular (backup) usam `navigator.share` com os arquivos (`folha()`). Lá o `a.download` do app instalado abre uma página por arquivo (WebKit 275288). Não conta como envio de fotos.
+- Câmera no iPhone: o vídeo só aparece (`.acam-v.on`) depois de 350 ms sem mudar de tamanho, porque o Safari gira a imagem depois do primeiro quadro.
+- `button{color:inherit}`: sem cor própria, o iPhone pinta o botão de azul.
+- Aviso (`#toast`) fica no alto quando há janela aberta e some ao trocar de tela ou abrir janela (`somAviso`).
+- `.topbar` acima de `.lot-save`; `.ios:has(…:focus)` esconde a barra de baixo com o teclado do iPhone; Sobre tem Voltar no app instalado (`./?go=mais`).
+- Leitura do relatório: a barra só anda para a frente, somando as etapas.
+- O leitor segue com um núcleo no iPhone de propósito: módulos em paralelo com COOP/COEP vindos do service worker falham no Safari 26 e 27 (WebKit 322883).
+
 ## v0.81 (PR 81)
 - Câmera do relatório (`autoCam`): nitidez, movimento e a régua `OCR.quality` valem em proporção à luz do papel. Antes, no escuro, a foto automática não saía.
 - Lanterna (`torch`) acende sozinha quando o papel está escuro ou o foco não fecha em 1,5 s; o botão do raio manda nela até o app fechar. Aparece só em câmera que tem lanterna.

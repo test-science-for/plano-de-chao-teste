@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.81.0-beta",
-  "build": "pwa-v91-android",
+  "version": "0.82.0-beta",
+  "build": "pwa-v92-android",
   "language": "pt-BR",
   "notes": [
-    "Scanner de relatório: foto automática também com pouca luz, com lanterna, e leitura mais rápida."
+    "Melhor no iPhone: salvar fotos e backup, câmera, avisos, teclado e botão de voltar no Sobre."
   ]
 }
