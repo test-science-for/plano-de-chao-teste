@@ -59,7 +59,7 @@ for(const act of ['share-photos','share-lot']) assert.ok(js.includes("a==='"+act
 assert.match(js,/function shareText/,'Mensagem padrão das fotos');assert.match(js,/SHARE_LOT=30/,'Lotes de até 30 fotos');
 assert.match(js,/AbortError/,'Cancelar o envio deve avisar e manter as fotos');assert.match(js,/sharedAt/,'Fotos enviadas ficam marcadas');
 // v13: caixas de editar minimizáveis e atualização mais rápida
-assert.ok(js.includes('data-edit="Editar lista"')&&js.includes('class="section card edit-box" data-edit="\'+o.key+\'"'),'Caixa minimizável: Editar lista e editBox');for(const n of ['Editar rotas','Editar tarefas','Editar lançamentos']) assert.ok(js.includes("editBox({key:'"+n+"'"),'Caixa minimizável: '+n);
+assert.ok(js.includes('class="section card edit-box" data-edit="\'+o.key+\'"'),'Caixa minimizável: editBox');for(const n of ['Editar rotas','Editar tarefas','Editar lançamentos','Editar lista']) assert.ok(js.includes("editBox({key:'"+n+"'"),'Caixa minimizável: '+n);
 assert.match(js,/openEdits/,'Caixa aberta continua aberta depois de salvar');assert.match(sw,/Rede primeiro/,'Service worker busca a versão nova primeiro');
 // v14: renomear itens
 for(const act of ['rename-item','save-rename']) assert.ok(js.includes("a==='"+act+"'"),'Ação sem código: '+act);

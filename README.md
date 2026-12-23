@@ -167,6 +167,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.80 (PR 80)
 
 - Dupla checagem › Passar a limpo: a lista na ordem do quadro, em letra grande, para copiar com a caneta. Vermelho para o que vence no prazo escolhido (o mesmo número da Dupla), azul para o resto. A linha da vez fica em limão e a tela não apaga nessa tela.
+- Dupla checagem › Editar lista: mesma caixa de Editar tarefas (`editBox`), com a foto do quadro e a Loja fechada no fim.
 
 ## v0.79
 
