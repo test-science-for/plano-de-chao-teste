@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.87.0-beta",
-  "build": "pwa-v87-android",
+  "version": "0.88.0-beta",
+  "build": "pwa-v88-android",
   "language": "pt-BR",
   "notes": [
-    "Dupla checagem: ler o quadro pela foto e montar a lista na ordem do quadro."
+    "Dupla checagem: um quadro por loja, com listas e datas guardadas."
   ]
 }

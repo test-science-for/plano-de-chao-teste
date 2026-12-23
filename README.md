@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.88
+
+- Dupla checagem › Editar lista › Loja: mais de uma loja. A loja aberta usa state.checks e state.duplaFora; as outras ficam em state.duplaLojas.outras[nome] = {cats, checks, fora}. Trocar de loja guarda a atual e carrega a outra; Nova loja começa com as listas vazias (mesmas categorias). Nada é apagado, e tudo vai junto no backup.
+
 ## v0.87
 
 - Dupla checagem › Editar lista › Ler o quadro pela foto: o leitor (Paddle) devolve palavras com posição; o app pega a coluna de PRODUTOS até ATUALIZADO, separa impresso (preto) do escrito à mão (azul/vermelho, pela cor da tinta no começo da palavra), casa com os itens que já existem e mostra uma lista para conferir. Salvar põe a lista na ordem do quadro; itens fora vão para state.duplaFora com a data e voltam se reaparecerem. Sem lista fixa por loja (padrao-loja.json não tem mais `dupla`).
