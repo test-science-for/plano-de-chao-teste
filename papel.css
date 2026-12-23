@@ -60,7 +60,7 @@
 [data-skin=papel] .quick-list{border:1.5px solid var(--edge);box-shadow:var(--drop)}
 [data-skin=papel] .quick-list .quick{border:0!important;border-radius:0!important;box-shadow:none!important}
 [data-skin=papel] .quick-list .quick+.quick{border-top:1px solid var(--line)!important}
-/* Elementos de UI: Carimbo. Tudo que se toca tem contorno e sombra dura; o que está escolhido ou marcado afunda */
+/* Carimbo. Tudo que se toca tem contorno e sombra dura; o que está escolhido ou marcado afunda */
 [data-skin=papel] .check{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border:2px solid var(--box);border-radius:6px;background:var(--surface);box-shadow:2px 2px 0 var(--stripe)}
 [data-skin=papel] .check:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A18' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/17px no-repeat;border-color:#1A1A18;box-shadow:none;translate:2px 2px}
 [data-skin=papel] .switch{width:52px;height:30px;border-radius:7px;background:var(--surface);border:2px solid var(--box);box-shadow:2px 2px 0 var(--stripe)}
@@ -107,7 +107,6 @@
 /* Ordenar com o mesmo acabamento das caixas */
 [data-skin=papel] .order-list{border:1.5px solid var(--edge);border-radius:var(--r)}
 [data-skin=papel] .order-list .order-row+.order-row{border-top:1px solid var(--line)}
-/* mais cor: limão e verde em pontos que guiam o olho */
 [data-skin=papel] :is(.kicker:not(.hero .kicker),.now-tile b,.cat-n,.edit-add,.set-group,.upd-ok,.upd-details summary,.qty-control button,.section-title a){color:var(--text)}
 [data-skin=papel] :is(.upd-row .badge-ic:not(.is-new),.badge.is-ok .badge-ic){background:var(--text);color:var(--bg)}
 [data-skin=papel] .pbar{height:10px;border:1.5px solid var(--edge);background:var(--surface)}
@@ -176,7 +175,7 @@
 [data-radius=redondo] .item-box .compact-row{border-radius:20px!important}
 /* Câmera que tira sozinha */
 .acam{position:fixed;inset:0;z-index:1000;background:#000;display:flex;flex-direction:column}
-/* O vídeo fica solto dentro da caixa: no Safari, altura em % dentro de grade cobria os botões. */
+/* Safari: vídeo com altura em % dentro de grid cobre os botões */
 .acam-w{position:relative;flex:1;min-height:0}
 .acam-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .acam-frame{position:absolute;inset:0;margin:15%;border:2px dashed rgba(255,255,255,.8);border-radius:18px;pointer-events:none}
@@ -187,7 +186,6 @@
 [data-radius=redondo][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.quick-list,.now-tile,.done-sheet,.order-list,.report-block,.report-preview,.empty,.av-row,.data-counts div,.textarea){border-radius:26px!important}
 [data-radius=redondo][data-skin=papel] :is(.button,.input,.select,.seg-btn,.icon-button,.chip,.nav-item){border-radius:999px!important}
 [data-radius=redondo][data-skin=papel] :is(.brand-mark,.quick-icon){border-radius:50%!important}
-/* v0.79: auditoria */
 .ref-box>summary{justify-content:space-between;list-style:none}.ref-box>summary::-webkit-details-marker{display:none}
 #check-box .due-txt:empty::before{content:"\00a0"}
 .link-btn,.report-block .pill{white-space:nowrap;flex:none}
@@ -208,7 +206,6 @@
 [data-density=compacta][data-skin=papel] .av-row{min-height:44px}
 [data-density=compacta][data-skin=papel] .now-tile{padding-top:4px;padding-bottom:4px}
 .upd-find,.set-foot .button,.round-save{width:100%}.round-save{margin-top:12px}
-/* Janelas: mesmo respiro entre blocos em todas */
 .modal>*+*:not(.modal-head){margin-top:14px}.modal .form{gap:12px}.modal-actions{margin-top:14px}.modal p{margin-block:0}
 .time-add{display:flex;width:100%}
 /* v0.80: linha marcada não passa da borda arredondada da caixa */
@@ -234,3 +231,8 @@
 @supports (-webkit-touch-callout:none){input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;min-width:0}input::-webkit-date-and-time-value{text-align:left}}
 .steps-list .ic{width:20px;height:20px;vertical-align:-4px}
 @media (max-width:340px){.sc-grid{grid-template-columns:auto 1.2fr repeat(3,minmax(40px,1fr));gap:3px}.sc-grid .area-cam .ic{display:none}}
+.limpo-warn{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}.limpo-warn .input{width:64px;padding-inline:4px;text-align:center}
+.limpo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 6px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font-family:inherit;font-size:1.15rem;font-weight:600;line-height:1.2;text-align:left}.limpo-row:first-child{border-top:0}
+.limpo-row b{flex:none;color:var(--blue);font-size:1.35rem;text-align:right}.limpo-row.is-red b{color:var(--red)}.limpo-row small{display:block}
+.limpo-row.is-none b,.limpo-row.is-past :is(span,b){color:var(--muted);font-weight:500}.limpo-row.is-now{border-radius:10px;background:var(--accent);color:var(--on-accent)}.limpo-row.is-now b{color:#1F4E80}.limpo-row.is-now.is-red b{color:#A32A20}
+.limpo-fim{margin:12px 0}

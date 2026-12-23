@@ -146,9 +146,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .compact-row+.compact-row{border-top:0}
 .compact-row.is-done{background:color-mix(in srgb,#d9f5df 78%,var(--surface));border-radius:10px;padding-inline:8px}
 .check:checked{accent-color:var(--green)}
-.category-manager{display:grid;gap:6px;margin-top:14px}
-.category-line{display:flex;justify-content:space-between;border-top:1px solid var(--line)}
-.category-line .icon-button{font-size:.8125rem}
 .qty-control button{border:1px solid var(--line);background:var(--surface-2)}
 #fb-form .seg-btn input{accent-color:var(--green)}
 .preset-row{overflow:auto}
@@ -275,10 +272,6 @@ main{padding:12px 14px 24px}
 .preset-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .preset-row:first-child{border-top:0}
 .preset-row b{flex:1;min-width:0;font-size:.95rem}
-.category-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.category-line{grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;padding:4px 0}
-.category-line .icon-button{width:44px;height:40px}
-.category-line i{display:block}
 .date-cell{width:92px;min-height:44px;padding:4px 6px;text-align:center;font-size:.85rem;flex:none}
 .report-grid{grid-template-columns:repeat(4,1fr);gap:6px}
 .report-grid label{font-size:.8125rem;font-weight:700}
@@ -725,4 +718,4 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 .cat-pick>summary::after{margin-inline:0 2px!important}
 @media (max-width:340px){.hero .hero-dates h2{font-size:2.1rem}}
 .toast{left:16px}
-.board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin-top:10px}
+.board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin:10px 0}

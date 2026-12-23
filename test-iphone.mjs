@@ -43,7 +43,7 @@ async function test(nome, fn, instalado = false) {
 const fecha = page => page.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; });
 // iPhone SE, 13 a 16, 11, Plus e Pro Max.
 const TAMANHOS = [[375, 667], [390, 844], [414, 896], [430, 932], [440, 956]];
-const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'config', 'relatorios', 'dupla', 'validades', 'fotos', 'historico'];
+const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'config', 'relatorios', 'dupla', 'quadro', 'validades', 'fotos', 'historico'];
 
 await test('No Safari, a primeira abertura ensina a instalar do jeito do iPhone', async page => {
   const janela = page.locator('.modal');

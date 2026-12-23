@@ -2,10 +2,10 @@
 // Guarda só neste celular o nome do botão e da tela. Nunca o que foi escrito, nomes, fotos ou números.
 // Nada sai sozinho: a pessoa toca em Enviar uso e escolhe para quem mandar.
 const USO_KEY = 'plano-de-chao:uso:v1', EQUIPE_KEY = 'plano-de-chao:uso-equipe:v1', USO_DIAS = 90;
-const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor' };
+const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor' };
 const BOTOES = {
   'toggle-route': 'Marcar item de rota', 'toggle-task': 'Marcar tarefa', 'toggle-dashboard': 'Marcar no resumo por produto', 'notice-done': 'Marcar aviso',
-  'route-filter': 'Trocar de rota', 'task-filter': 'Trocar de lista', 'preset-filter': 'Trocar de tipo', 'check-filter': 'Trocar de quadro',
+  'route-filter': 'Trocar de rota', 'task-filter': 'Trocar de lista', 'preset-filter': 'Trocar de tipo', 'check-filter': 'Trocar de quadro', 'limpo-open': 'Passar a limpo', 'limpo-row': 'Copiar linha para o quadro', 'limpo-next': 'Próxima lista',
   'photo-shortcut': 'Foto', 'share-photos': 'Compartilhar fotos', 'download-photos': 'Baixar fotos', 'fotos-share': 'Compartilhar em Fotos', 'fotos-download': 'Baixar em Fotos',
   'clear-rounds': 'Salvar rodada', 'save-round': 'Salvar no Tudo feito', 'show-round': 'Ver rodada', 'order-toggle': 'Ordenar',
   'pq-plus': 'Mais (+) no Lançar', 'pq-minus': 'Menos (−) no Lançar', 'save-log': 'Salvar lote',

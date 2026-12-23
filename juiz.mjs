@@ -21,7 +21,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
 const so = process.argv.slice(2);
-const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'novidades', 'desenvolvedor'].filter(t => !so.length || so.includes(t));
+const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'novidades', 'desenvolvedor'].filter(t => !so.length || so.includes(t));
 const APARENCIAS = [
   { w: 360, theme: 'light', skin: 'papel', density: 'compacta' }, { w: 360, theme: 'dark', skin: 'papel', density: 'compacta' },
   { w: 320, theme: 'light', skin: 'papel', density: 'normal' }, { w: 412, theme: 'light', skin: 'capsula', density: 'compacta' }, { w: 412, theme: 'dark', skin: 'capsula', density: 'normal' }

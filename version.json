@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.79.0-beta",
-  "build": "pwa-v89-android",
+  "version": "0.80.0-beta",
+  "build": "pwa-v90-android",
   "language": "pt-BR",
   "notes": [
-    "iPhone: câmera em tela cheia e passo a passo certo para instalar. Telas mais leves e avisos padronizados."
+    "Dupla checagem: Passar a limpo, com a lista na ordem do quadro e em vermelho o que está perto de vencer."
   ]
 }

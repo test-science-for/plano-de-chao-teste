@@ -53,12 +53,14 @@
   // Leitor novo (PaddleOCR PP-OCRv6 tiny) num Worker: lê a foto como ela é, numa passada só.
   // Precisa de wasm com SIMD, OffscreenCanvas e DecompressionStream (Chrome de celular recente).
   const PADDLE = typeof OffscreenCanvas !== 'undefined' && typeof DecompressionStream !== 'undefined' && WebAssembly.validate(SIMD);
+  // O celular guarda os arquivos do leitor para sempre: mudou o leitor.js, suba o número (o npm test cobra).
+  const LEITOR = 'paddle/leitor.js?v=2';
   let pw = null, pwSeq = 0, pwIdle = 0;
   const pwWait = new Map();
   function paddleCall(bitmap) {
     clearTimeout(pwIdle);
     if (!pw) {
-      pw = new Worker(BASE + 'paddle/leitor.js');
+      pw = new Worker(BASE + LEITOR);
       pw.onmessage = e => { const p = pwWait.get(e.data.id); if (!p) return; pwWait.delete(e.data.id); e.data.ok ? p.ok(e.data) : p.no(new Error(e.data.error)) };
       pw.onerror = e => { e.preventDefault && e.preventDefault(); const err = new Error('Leitor novo indisponível'); pwWait.forEach(p => p.no(err)); pwWait.clear(); pw && pw.terminate(); pw = null };
     }
@@ -571,7 +573,7 @@
   function prefetch() {
     const core = WebAssembly.validate(SIMD) ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
     const files = ['tesseract.min.js', 'worker.min.js', core, 'eng.traineddata.gz'];
-    if (PADDLE) files.push('paddle/leitor.js', 'paddle/ort-wasm-simd-threaded.mjs', 'paddle/dict.txt', 'paddle/det.ort.gz', 'paddle/ort.wasm.gz', 'paddle/rec.ort.gz');
+    if (PADDLE) files.push(LEITOR, 'paddle/ort-wasm-simd-threaded.mjs', 'paddle/dict.txt', 'paddle/det.ort.gz', 'paddle/ort.wasm.gz', 'paddle/rec.ort.gz');
     return Promise.all(files.map(f => fetch(BASE + f).then(r => r.ok && r.blob())));
   }
 

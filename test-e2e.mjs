@@ -52,7 +52,11 @@ async function dragRow(page, row, by) {
   await page.mouse.up();
 }
 
+// PARTE=2/4 roda só a segunda de quatro partes (o GitHub roda as quatro ao mesmo tempo).
+const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
+let ordem = 0;
 async function test(name, fn) {
+  if (ordem++ % partes !== parte - 1) return;
   const t = await fresh(fn.options);
   try {
     await fn(t.page);
@@ -188,7 +192,7 @@ await test('Ordenar tarefas: descer a primeira e trocar a ordem das categorias',
 
 await test('Dupla checagem: Categorias mostra as listas da Dupla', async page => {
   await more(page, 'dupla');
-  const names = await page.locator('.category-manager .category-line span').allTextContents();
+  const names = await page.locator('details[data-edit="Editar lista-cats"] [data-action="edit-check-category"] span').allTextContents();
   assert.deepEqual(names, (await data(page)).checkCats);
 });
 
@@ -377,6 +381,54 @@ await test('Histórico: tocar no plantão mostra o resumo e as opções', async 
   await more(page, 'historico');
   await page.locator('[data-action="hist-open"]').first().click();
   assert.deepEqual((await page.locator('.modal .hist-acts .button').allTextContents()).map(x => x.trim()), ['Ir para o plantão', 'Editar', 'Excluir']);
+});
+
+await test('Dupla › Editar lista: item novo, categoria nova e loja nova, sem perder o quadro da outra loja', async page => {
+  await more(page, 'dupla');
+  const abre = async k => { const d = page.locator(`details[data-edit="${k}"]`); if (!(await d.evaluate(e => e.open))) await d.locator(':scope > summary').click(); await page.waitForTimeout(300) };
+  await abre('Editar lista');
+  await page.locator('[name=checkName]').fill('Item do teste');
+  await page.locator('[data-action="add-check-batch"]').click();
+  assert.ok(await page.evaluate(() => state.checks[checkFilter].some(x => x.name === 'Item do teste')), 'entrou na lista aberta');
+  await abre('Editar lista-cats');
+  await page.locator('[data-action="add-check-category"]').click();
+  await page.locator('#modal-root [name=category]').fill('Balcão gelado');
+  await page.locator('[data-action="save-category"]').click();
+  await page.waitForFunction(() => state.checkCats.includes('Balcão gelado'));
+  await abre('lojas');
+  assert.equal(await page.locator('[data-loja]').count(), 0, 'com uma loja só, não há o que escolher');
+  await page.locator('[data-action="new-loja"]').click();
+  await page.locator('#modal-root [name=loja]').fill('Loja de lá');
+  await page.locator('[data-action="save-loja"]').click();
+  await page.waitForFunction(() => lojaDe().atual === 'Loja de lá');
+  assert.ok(await page.evaluate(() => state.checkCats.every(c => !(state.checks[c] || []).length)), 'loja nova começa vazia');
+  await page.locator('[data-loja]').selectOption({ index: await page.evaluate(() => lojaNomes().findIndex(n => n !== lojaDe().atual)) });
+  await page.waitForFunction(() => lojaDe().atual !== 'Loja de lá');
+  assert.ok(await page.evaluate(() => Object.values(state.checks).flat().some(x => x.name === 'Item do teste')), 'o quadro da primeira loja volta inteiro');
+});
+
+await test('Dupla: Passar a limpo na ordem do quadro, vermelho no prazo escolhido, linha da vez avança', async page => {
+  await page.evaluate(() => {
+    const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return dateBR(x.toISOString().slice(0, 10)); };
+    state.checks['Estoque seco'] = [['a', 'Arroz', 200], ['b', 'Azeite', 40], ['c', 'Biju', 5]].map(([id, name, n]) => ({ id, name, date: d(n), done: false }));
+    save();
+  });
+  await more(page, 'dupla');
+  await page.locator('[data-action="limpo-open"]').click();
+  const linhas = page.locator('.limpo-row');
+  assert.deepEqual(await linhas.locator('span').allTextContents(), ['Arroz', 'Azeite', 'Biju']);
+  const vermelhos = () => page.locator('.limpo-row.is-red span').allTextContents();
+  assert.deepEqual(await vermelhos(), ['Biju'], 'padrão: até 30 dias');
+  await page.locator('[data-warn-days]').fill('60');
+  await page.locator('[data-warn-days]').blur();
+  assert.deepEqual(await vermelhos(), ['Azeite', 'Biju'], 'até 60 dias');
+  await linhas.nth(0).click();
+  assert.equal(await page.locator('.limpo-row.is-now span').textContent(), 'Azeite', 'tocar na linha da vez avança');
+  await linhas.nth(2).click();
+  assert.equal(await page.locator('.limpo-row.is-now span').textContent(), 'Biju', 'tocar em outra pula para ela');
+  await linhas.nth(2).click();
+  await page.locator('[data-action="limpo-next"]').click();
+  assert.match(await page.locator('.cat-pick summary').textContent(), /resfriados/);
 });
 
 await test('Pergunta do app: Cancelar não apaga nada', async page => {
@@ -978,9 +1030,9 @@ await test('Configurações: chave nunca cobre o texto, minuto junto da chave, t
 
 await test('Dupla checagem: menu de listas igual ao de Rotas', async page => {
   await more(page, 'dupla');
-  await page.locator('.cat-pick summary').click();
-  await page.locator('.cat-pick [data-action="check-filter"][data-filter="Câmara de congelados"]').click();
-  assert.match(await page.locator('.cat-pick summary').textContent(), /Câmara de congelados/);
+  await page.locator('.cat-pick > summary').first().click();
+  await page.locator('.cat-pick [data-action="check-filter"][data-filter="Câmara de congelados"]').first().click();
+  assert.match(await page.locator('.cat-pick > summary').first().textContent(), /Câmara de congelados/);
   assert.match(await page.locator('.ref-box summary').textContent(), /vence em até \d+ dias/);
 });
 

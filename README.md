@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.80 (PR 80)
+
+- Dupla checagem › Passar a limpo: a lista na ordem do quadro, em letra grande, para copiar com a caneta. Vermelho para o que vence no prazo escolhido (o mesmo número da Dupla), azul para o resto. A linha da vez fica em limão e a tela não apaga nessa tela.
+- Dupla checagem › Editar lista: mesma caixa de Editar tarefas (`editBox`), com a foto do quadro e a Loja fechada no fim.
+
 ## v0.79
 
 A partir desta versão, o nome segue o número da PR (PR 79 = v0.79). `APP_BUILD` continua só subindo, porque é ele que faz o celular achar a versão nova.
