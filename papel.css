@@ -231,7 +231,7 @@
 @supports (-webkit-touch-callout:none){input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;min-width:0}input::-webkit-date-and-time-value{text-align:left}}
 .steps-list .ic{width:20px;height:20px;vertical-align:-4px}
 @media (max-width:340px){.sc-grid{grid-template-columns:auto 1.2fr repeat(3,minmax(40px,1fr));gap:3px}.sc-grid .area-cam .ic{display:none}}
-.limpo-warn{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}.limpo-warn .input{width:64px;text-align:center}
+.limpo-warn{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}.limpo-warn .input{width:64px;padding-inline:4px;text-align:center}
 .limpo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 6px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font-family:inherit;font-size:1.15rem;font-weight:600;line-height:1.2;text-align:left}.limpo-row:first-child{border-top:0}
 .limpo-row b{flex:none;color:var(--blue);font-size:1.35rem;text-align:right}.limpo-row.is-red b{color:var(--red)}.limpo-row small{display:block}
 .limpo-row.is-none b,.limpo-row.is-past :is(span,b){color:var(--muted);font-weight:500}.limpo-row.is-now{border-radius:10px;background:var(--accent);color:var(--on-accent)}.limpo-row.is-now b{color:#1F4E80}.limpo-row.is-now.is-red b{color:#A32A20}
