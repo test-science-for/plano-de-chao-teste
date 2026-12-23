@@ -4,9 +4,14 @@
   "type": "module",
   "scripts": {
     "test": "node test-pwa.mjs",
-    "test:e2e": "node test-e2e.mjs"
+    "test:e2e": "node test-e2e.mjs",
+    "test:iphone": "node test-iphone.mjs",
+    "juiz": "node juiz.mjs",
+    "lint": "biome lint app.js uso.js ocr.js sw.js sobre.js juiz.mjs test-iphone.mjs"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "axe-core": "^4.14.1",
     "playwright": "^1.50.0"
   },
   "license": "PolyForm-Noncommercial-1.0.0"

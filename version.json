@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.88.0-beta",
-  "build": "pwa-v88-android",
+  "version": "0.79.0-beta",
+  "build": "pwa-v89-android",
   "language": "pt-BR",
   "notes": [
-    "Dupla checagem: um quadro por loja, com listas e datas guardadas."
+    "iPhone: câmera em tela cheia e passo a passo certo para instalar. Telas mais leves e avisos padronizados."
   ]
 }
