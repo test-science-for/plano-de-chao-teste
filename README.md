@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.87
 
-- Dupla checagem na ordem dos quadros da loja: padrao-loja.json › dupla {versao, listas: {cat: [[nome, ...nomes antigos]]}}, settings.duplaPadrao. Itens que faltavam entram; os que ele criou e não estão no quadro vão para o fim; datas mantidas.
+- Dupla checagem na ordem dos quadros da loja: padrao-loja.json › dupla {versao, listas: {cat: [[nome, ...nomes antigos]]}}, settings.duplaPadrao. Só os itens impressos nos quadros (até Xarope Macadâmia, Fanta laranja lata e Queijo empanado). Itens da lista inicial fora do quadro saem; os que ele mesmo criou vão para o fim; datas mantidas.
 
 ## v0.86
 
