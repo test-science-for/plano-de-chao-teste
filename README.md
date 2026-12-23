@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.87
+
+- Dupla checagem › Editar lista › Ler o quadro pela foto: o leitor (Paddle) devolve palavras com posição; o app pega a coluna de PRODUTOS até ATUALIZADO, separa impresso (preto) do escrito à mão (azul/vermelho, pela cor da tinta no começo da palavra), casa com os itens que já existem e mostra uma lista para conferir. Salvar põe a lista na ordem do quadro; itens fora vão para state.duplaFora com a data e voltam se reaparecerem. Sem lista fixa por loja (padrao-loja.json não tem mais `dupla`).
+
 ## v0.86
 
 - Menu: Turno em lista, como na v0.81. Instalar app na largura toda. Sobre: no navegador o botão do fim é Instalar app; no app instalado, Abrir o app.
