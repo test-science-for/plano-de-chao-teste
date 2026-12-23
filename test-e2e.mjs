@@ -1488,22 +1488,69 @@ await test('Leitura do relatório: tocar no número com ? abre a conferência e 
   assert.equal(await page.locator('.modal').count(), 1, 'Enter não salvou o plantão');
 });
 
-await test('Leitura do relatório: a câmera tira a foto sozinha, na hora, quando o papel fica firme e a letra nítida', async page => {
+// Câmera de mentira: um relatório desenhado na frente da lente. torto = graus.
+const camPapel = (page, { torto = 0, cabeca = 'POS:DT' } = {}) => page.evaluate(([torto, cabeca]) => {
+  const p = document.createElement('canvas'), c = document.createElement('canvas'); p.width = 580; p.height = 1160; c.width = 720; c.height = 1280;
+  const y = p.getContext('2d'), x = c.getContext('2d'); y.fillStyle = '#f4f4f0'; y.fillRect(0, 0, 580, 1160); y.fillStyle = '#333'; y.font = '24px monospace';
+  const linhas = ['Vendas por Hora', cabeca, 'Hora  TCs   Vendas     TM']; let total = 0;
+  for (const h of [0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]) { const tc = h === 12 ? 90 : h === 20 ? 95 : 10 + h, v = tc * (40 + h); total += v; linhas.push(String(h).padStart(2, '0') + ':00  ' + String(tc).padStart(3) + '  ' + v.toFixed(2).padStart(8) + '  ' + (40 + h).toFixed(2) + ' ' + total.toFixed(2).padStart(9)) }
+  linhas.forEach((t, i) => y.fillText(t, 20, 50 + i * 46));
+  let k = 0;
+  const tick = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#3a3a3a'; x.fillRect(0, 0, 720, 1280); x.translate(360 + (k++ % 2) * .3, 640); x.rotate(torto * Math.PI / 180); x.drawImage(p, -290, -580); requestAnimationFrame(tick) }; tick();
+  navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
+}, [torto, cabeca]);
+// Sem o leitor novo (celular antigo ou sem internet): a câmera volta a tirar a foto sozinha.
+const semVivo = page => page.evaluate(async () => { await loadOcr(); OCR.live = () => ({ ready: () => Promise.reject(new Error('sem leitor')), close() {} }) });
+
+await test('Scanner: lê com a câmera aberta, papel torto, mostra o pico e Usar preenche a área', async page => {
+  await camPapel(page, { torto: 5 });
+  await page.evaluate(() => { window.__foto = 0; const r = window.runOcr; window.runOcr = (...a) => { window.__foto++; return r(...a) } });
+  await page.locator('[data-action="edit-shift"]').first().click();
+  const per = await page.locator('.modal [name="period"]').inputValue();
+  await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
+  await page.locator('.scan.is-parado').waitFor({ timeout: 10000 });
+  assert.equal(await page.locator('.scan-mira.is-achou').count(), 1, 'os cantos grudaram no papel');
+  const fim = page.locator('.scan-fim');
+  await fim.waitFor({ timeout: 30000 });
+  assert.match(await fim.textContent(), per === 'noite' ? /Pico 20 - 21.*95 GCs/ : /Pico 12 - 13.*90 GCs/);
+  assert.equal(await page.locator('.scan-linha:visible').count(), 1, 'a linha do pico fica marcada no papel');
+  await fim.locator('[data-action="scan-usar"]').click();
+  assert.equal(await page.locator('.acam').count(), 0, 'a câmera fecha');
+  assert.equal(await page.locator('.modal [name="gc-Drive"]').inputValue(), per === 'noite' ? '95' : '90');
+  assert.equal(await page.evaluate(() => window.__foto), 0, 'não precisou tirar foto');
+});
+
+await test('Scanner: papel de outra área volta para o formulário com o aviso', async page => {
+  await camPapel(page, { cabeca: 'POS:DLV' });
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]');
+  await pn.waitFor({ timeout: 30000 });
+  assert.match(await pn.textContent(), /Este papel é do Delivery/);
+  assert.equal(await page.locator('.acam').count(), 0);
+});
+
+await test('Scanner: balcão sem papel não trava nem tira foto, e depois oferece Tirar foto', async page => {
   await page.evaluate(() => {
-    // Câmera de mentira: um relatório desenhado, parado na frente da lente.
-    const c = document.createElement('canvas'); c.width = 720; c.height = 1280;
-    const x = c.getContext('2d'); x.fillStyle = '#3a3a3a'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#f4f4f0'; x.fillRect(70, 60, 580, 1160); x.fillStyle = '#333'; x.font = '24px monospace';
-    const lines = ['Vendas por Hora', 'POS:DT', 'Hora  TCs   Vendas    TM'];
-    for (let h = 0; h < 24; h++) lines.push(String(h).padStart(2, '0') + ':00  ' + String(10 + h * 3).padStart(3) + '  ' + (400 + h * 137.31).toFixed(2).padStart(8) + '  ' + (40 + h).toFixed(2));
-    lines.forEach((t, i) => x.fillText(t, 100, 120 + i * 40));
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const x = c.getContext('2d'); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+    x.fillStyle = '#4a4642'; x.fillRect(0, 0, 720, 1280); for (let k = 0; k < 6000; k++) { const v = 40 + R() * 110 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(R() * 720, R() * 1280, 1 + R() * 6, 1 + R() * 6) }
     const tick = () => { x.fillRect(0, 0, 1, 1); requestAnimationFrame(tick) }; tick();
-    navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
-    window.__ocr = []; window.runOcr = (f, ar, blob) => window.__ocr.push([ar, blob.size]);
+    navigator.mediaDevices.getUserMedia = async () => c.captureStream(15); window.__ocr = []; window.runOcr = () => window.__ocr.push(1);
   });
   await page.locator('[data-action="edit-shift"]').first().click();
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
-  await page.locator('.acam').waitFor();
-  assert.equal(await page.locator('.acam .button-row .button').count(), 2, 'Cancelar e Tirar agora');
+  await page.locator('.scan [data-action="acam-shot"]').waitFor({ timeout: 12000 });
+  assert.equal(await page.locator('.scan.is-parado,.scan-mira.is-achou').count(), 0, 'os cantos não grudam no granito');
+  assert.equal(await page.evaluate(() => window.__ocr.length), 0);
+  await page.locator('.scan [data-action="acam-cancel"]').click();
+  assert.equal(await page.locator('.acam').count(), 0);
+});
+
+await test('Leitura do relatório: sem o leitor novo, a câmera tira a foto sozinha quando o papel fica firme e a letra nítida', async page => {
+  await camPapel(page); await semVivo(page);
+  await page.evaluate(() => { window.__ocr = []; window.runOcr = (f, ar, blob) => window.__ocr.push([ar, blob.size]) });
+  await page.locator('[data-action="edit-shift"]').first().click();
+  await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
   await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 15000 });
   assert.equal(await page.locator('.acam').count(), 0, 'a câmera fecha depois da foto');
   const [ar, size] = await page.evaluate(() => window.__ocr[0]);
@@ -1528,12 +1575,15 @@ const camEscura = (page, nitido, lanterna) => page.evaluate(([nitido, lanterna])
 
 await test('Leitura do relatório: com pouca luz a lanterna acende sozinha e a foto sai', async page => {
   await camEscura(page, true, true);
+  await semVivo(page);
+  // No escuro a letra não fica nítida; com a lanterna fica.
+  await page.evaluate(() => { const q = window.__q = OCR.quality; OCR.quality = c => window.__luz.at(-1) ? q(c) : { sharp: .05, text: .02 } });
   await page.locator('[data-action="edit-shift"]').first().click();
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
   await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 8000 });
   assert.deepEqual(await page.evaluate(() => window.__luz), [true], 'acendeu uma vez');
   // Quem desliga no botão manda: não acende de novo sozinha, e a foto sai mesmo no escuro.
-  await page.evaluate(() => { window.__ocr = []; window.__luz = []; const q = OCR.quality; window.__q = q; OCR.quality = () => ({ sharp: 0, text: 0 }) });
+  await page.evaluate(() => { window.__ocr = []; window.__luz = []; OCR.quality = () => ({ sharp: 0, text: 0 }) });
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
   await page.locator('.acam-luz.is-on').click();
   assert.equal(await page.locator('.acam-luz').getAttribute('aria-pressed'), 'false');
@@ -1545,6 +1595,7 @@ await test('Leitura do relatório: com pouca luz a lanterna acende sozinha e a f
 
 await test('Leitura do relatório: sem lanterna e sem foco perfeito, a foto sai mesmo assim em poucos segundos', async page => {
   await camEscura(page, false, false);
+  await semVivo(page);
   await page.locator('[data-action="edit-shift"]').first().click();
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
   await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 9000 });

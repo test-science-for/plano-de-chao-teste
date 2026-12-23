@@ -7,7 +7,7 @@
     "test:e2e": "node test-e2e.mjs",
     "test:iphone": "node test-iphone.mjs",
     "juiz": "node juiz.mjs",
-    "lint": "biome lint app.js uso.js ocr.js sw.js sobre.js juiz.mjs test-iphone.mjs"
+    "lint": "biome lint app.js uso.js scanner.js ocr.js sw.js sobre.js juiz.mjs test-iphone.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

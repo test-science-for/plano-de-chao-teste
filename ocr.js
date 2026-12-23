@@ -467,6 +467,98 @@
     return null;
   }
 
+  // Horas do plantão ainda sem conferir (nem pela conta, nem por duas leituras iguais), entre a primeira e a última lidas.
+  const checked = r => r.ok || r.votes >= 2;
+  function missing(rows, want) {
+    const got = rows.filter(r => want.includes(r.h)).map(r => want.indexOf(r.h));
+    if (!got.length) return want;
+    const i0 = Math.min(...got), i1 = Math.max(...got);
+    return want.filter((h, i) => i >= i0 && i <= i1 && !rows.some(r => r.h === h && checked(r)));
+  }
+
+  // Resultado que o app mostra: o pico do plantão, as horas em volta e o que avisar.
+  function report(rows, text, area, period, q, info, issue) {
+    const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text), wrongKind = rows.length < 3 && other.length >= 3;
+    const peak = pickPeak(rows, area, period), paper = paperOf(text);
+    const poor = !peak.best || rows.filter(checked).length < 3;
+    return { ...peak, all: rows, wrongKind, paper: paper !== area ? paper : null, quality: q, issue: poor ? weakReason(q) : issue || null, tries: info.trace.length, info };
+  }
+
+  // Quantos graus as linhas estão tortas: testa ângulos numa cópia pequena e fica com o que deixa a tinta em faixas mais marcadas.
+  function tilt(c) {
+    const w = 360, h = Math.round(w * c.height / c.width), x = ctx2d(canvas(w, h));
+    x.drawImage(c, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h), ink = [];
+    for (let p = 0; p < g.length; p++) g[p] = d[p * 4] * .3 + d[p * 4 + 1] * .59 + d[p * 4 + 2] * .11;
+    // Tinta = mais escuro que os vizinhos de cima e de baixo (traço fino); borda de papel e sombra não entram.
+    for (let y = 5; y < h - 5; y++) for (let k = y * w + 2; k < y * w + w - 2; k++) {
+      const up = g[k - 5 * w], dn = g[k + 5 * w], v = Math.min(up, dn) - g[k];
+      if (v > Math.max(8, g[k] * .12) && Math.abs(up - dn) < v) ink.push(k % w - w / 2, y - h / 2, v);
+    }
+    let best = 0, top = -1; const all = [];
+    for (let a = -12; a <= 12; a += .5) {
+      const sn = Math.sin(a * Math.PI / 180), cs = Math.cos(a * Math.PI / 180), bins = new Float32Array(h * 2 + w);
+      for (let k = 0; k < ink.length; k += 3) bins[Math.round(ink[k + 1] * cs - ink[k] * sn + h / 2 + w / 2)] += ink[k + 2];
+      let v = 0; for (let k = 1; k < bins.length; k++) v += (bins[k] - bins[k - 1]) ** 2;
+      all.push(v); if (v > top * 1.001) { top = v; best = a }
+    }
+    // rows: o quanto as faixas aparecem. Texto em linhas passa de 2; granito e bagunça ficam perto de 1.
+    return ink.length > 900 ? { deg: best, rows: top / median(all) } : { deg: 0, rows: 0 };
+  }
+
+  // Leitura ao vivo: a câmera fica aberta, cada quadro nítido é lido inteiro e as horas vão se juntando até completar.
+  function live(area, period) {
+    const parse = area === 'Cozinha' ? parseMFY : parseVendas, other = area === 'Cozinha' ? parseVendas : parseMFY, closed = area !== 'Cozinha';
+    const want = shiftHours(period), core = want.filter(h => h >= 8), good = rows => rows.filter(r => r.ok === 2).length;
+    const lists = [], texts = [], trace = [];
+    let rot = 0, before = -1, rows = [];
+    const turn = (c, deg) => {
+      const t = deg * Math.PI / 180, sn = Math.abs(Math.sin(t)), cs = Math.abs(Math.cos(t)), o = canvas(Math.round(c.width * cs + c.height * sn), Math.round(c.width * sn + c.height * cs)), x = o.getContext('2d');
+      x.fillStyle = '#777'; x.fillRect(0, 0, o.width, o.height);
+      x.translate(o.width / 2, o.height / 2); x.rotate(t); x.drawImage(c, -c.width / 2, -c.height / 2);
+      return o;
+    };
+    const hourOf = l => { const m = /^\W{0,3}([012]?\d)[:.]00\b/.exec(l.map(a => a[0]).join(' ')); return m ? +m[1] : -1 };
+    const boxOf = ls => { const a = ls.flat(), x = Math.min(...a.map(b => b[1])), y = Math.min(...a.map(b => b[2])); return [x, y, Math.max(...a.map(b => b[1] + b[3])) - x, Math.max(...a.map(b => b[2] + b[4])) - y] };
+    return {
+      ready: () => PADDLE ? paddleOpen(true) : Promise.reject(new Error('Leitor novo indisponível')),
+      async frame(c) {
+        let img = rot ? turn(c, rot) : c;
+        const lean = tilt(img).deg;
+        if (lean) img = turn(c, rot - lean);
+        const { text, items = [] } = await paddleCall(await createImageBitmap(img)), now = parse(text), n = good(now);
+        trace.push(rot + (lean ? '/' + lean : '') + 'vivo:' + n);
+        // Relatório de outro tipo (vendas no lugar do de tempos, ou o contrário): não adianta insistir.
+        if (!now.length && good(other(text)) >= 3) { texts.push(text); return { ok: true, done: true, missing: [] } }
+        if (n < 3 && now.length < 8) {
+          // Tem letra, mas não forma linhas com hora: papel deitado ou de cabeça para baixo. O próximo quadro já vai virado.
+          const words = items.flat(), tall = words.filter(b => b[4] > b[3]).length * 2 > words.length;
+          if (words.length >= 12) rot = tall !== (rot % 180 === 90) ? (rot === 90 ? 270 : 90) : (rot === 0 ? 180 : 0);
+          return { ok: false, words: words.length };
+        }
+        lists.push(now); texts.push(text); rows = combine(lists, closed);
+        const { best, key } = pickPeak(rows, area, period), got = rows.filter(r => want.includes(r.h)).length;
+        // Hora em dúvida que não chega perto do pico (as vizinhas são bem menores) não segura a leitura: sai com "?".
+        const val = h => rows.find(r => r.h === h)?.[key] ?? -1, near = h => { const i = want.indexOf(h); return Math.max(val(h), val(want[i - 1]), val(want[i + 1])) };
+        const miss = missing(rows, want).filter(h => !best || !checked(best) || near(h) < 0 || near(h) >= best[key] * .6);
+        // Pronto: as horas cheias do plantão lidas; ou, se o papel tem menos horas, outra leitura sem nada novo.
+        const done = !miss.length && got > 0 && (core.every(h => val(h) >= 0) || got === before);
+        before = miss.length ? -1 : got;
+        const hours = items.filter(l => hourOf(l) >= 0), line = best && hours.find(l => hourOf(l) === best.h);
+        // Altura de uma linha: distância entre uma hora e a próxima.
+        const mids = hours.map(l => { const b = boxOf([l]); return b[1] + b[3] / 2 }), pitch = median(mids.slice(1).map((m, i) => m - mids[i]));
+        // Do papel endireitado de volta para o quadro da câmera: centro, tamanho e inclinação.
+        const back = ls => {
+          const [x, y, w, u] = boxOf(ls), h = ls.length > 1 ? u : Math.min(u, pitch || u), t = (lean - rot) * Math.PI / 180, dx = x + w / 2 - img.width / 2, dy = y + u / 2 - img.height / 2;
+          return { x: dx * Math.cos(t) - dy * Math.sin(t) + c.width / 2, y: dx * Math.sin(t) + dy * Math.cos(t) + c.height / 2, w, h, deg: lean - rot };
+        };
+        return { ok: true, done, missing: miss, good: n, box: hours.length > 2 ? back(hours) : null, line: line ? back([line]) : null };
+      },
+      result: q => report(rows, texts.join('\n'), area, period, q, { paddle: true, live: true, workers: 0, rot, trace }),
+      close: paddleRest,
+    };
+  }
+
   async function readPhoto(file, area, period, progress, opt) {
     // Com o leitor novo, o Tesseract só abre se alguma hora ficar sem conferir.
     let usePaddle = PADDLE && !opt.tesseract;
@@ -485,13 +577,7 @@
     const trace = [], done = [], thin = {};
     // Posição errada quase não forma linhas com hora.
     const fits = r => good(r.rows) >= 3 || r.rows.length >= 8;
-    // Hora ainda sem conferir (nem pela conta, nem por duas leituras iguais).
-    const weak = rows => {
-      const got = rows.filter(r => want.includes(r.h)).map(r => want.indexOf(r.h));
-      if (!got.length) return 1;
-      const i0 = Math.min(...got), i1 = Math.max(...got);
-      return want.filter((h, i) => i >= i0 && i <= i1 && !rows.some(r => r.h === h && (r.ok || r.votes >= 2))).length;
-    };
+    const weak = rows => missing(rows, want).length;
     const paddle = async (img, rot, v) => {
       progress && progress({ tries: 1, status: 'recognizing text', p: done.length ? 0.5 : 0.1 });
       const { text } = await paddleCall(await createImageBitmap(img));
@@ -500,12 +586,7 @@
       done.push(r);
       return r;
     };
-    const finish = (rows, text, info, issue) => {
-      const other = area === 'Cozinha' ? parseVendas(text) : parseMFY(text), wrongKind = rows.length < 3 && other.length >= 3;
-      const peak = pickPeak(rows, area, period), paper = paperOf(text);
-      const poor = !peak.best || rows.filter(r => r.ok || r.votes >= 2).length < 3;
-      return { ...peak, all: rows, wrongKind, paper: paper !== area ? paper : null, quality: q, issue: poor ? weakReason(q) : issue || null, tries: trace.length, info: { paddle: usePaddle, workers: 0, ...info, trace } };
-    };
+    const finish = (rows, text, info, issue) => report(rows, text, area, period, q, { paddle: usePaddle, workers: 0, ...info, trace }, issue);
     // 1) O caso comum: papel de pé na câmera. Uma faixa do meio diz se está de pé (linha que começa com
     //    hora); aí o leitor novo lê a foto inteira, sem preparo nenhum. Se as horas conferirem, acabou.
     let words = [];
@@ -638,5 +719,5 @@
     return { items, w, h }
   }
 
-  window.OCR = { readBoard, read, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => (PADDLE ? paddleOpen(true).then(paddleRest) : getWorkers(1).then(rest)).catch(() => {}) };
+  window.OCR = { readBoard, read, live, tilt, quality, paperOf, prefetch, parseVendas, parseMFY, combine, pickPeak, shiftHours, analyze, thinner, render, warm: () => (PADDLE ? paddleOpen(true).then(paddleRest) : getWorkers(1).then(rest)).catch(() => {}) };
 })();

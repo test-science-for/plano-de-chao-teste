@@ -9,7 +9,7 @@ const BOTOES = {
   'photo-shortcut': 'Foto', 'share-photos': 'Compartilhar fotos', 'download-photos': 'Baixar fotos', 'fotos-share': 'Compartilhar em Fotos', 'fotos-download': 'Baixar em Fotos',
   'clear-rounds': 'Salvar rodada', 'save-round': 'Salvar no Tudo feito', 'show-round': 'Ver rodada', 'order-toggle': 'Ordenar',
   'pq-plus': 'Mais (+) no Lançar', 'pq-minus': 'Menos (−) no Lançar', 'save-log': 'Salvar lote',
-  'acam-luz': 'Lanterna', 'acam-shot': 'Tirar agora', 'acam-cancel': 'Cancelar câmera', 'check-all': 'Marcar todos', 'check-clear': 'Limpar quadro', 'board-save': 'Salvar quadro lido', 'new-loja': 'Nova loja',
+  'acam-luz': 'Lanterna', 'acam-shot': 'Tirar foto do relatório', 'acam-cancel': 'Fechar câmera', 'scan-usar': 'Usar pico lido na câmera', 'scan-ver': 'Ver as horas lidas', 'check-all': 'Marcar todos', 'check-clear': 'Limpar quadro', 'board-save': 'Salvar quadro lido', 'new-loja': 'Nova loja',
   'share-report': 'Compartilhar relatório', 'copy-report': 'Copiar relatório', 'clear-report': 'Limpar tempos', 'save-crew': 'Salvar G.P. e G.A.',
   'open-shift': 'Novo plantão', 'start-shift': 'Abrir plantão', 'save-shift': 'Salvar plantão', 'edit-shift': 'Editar plantão', 'hist-open': 'Ver plantão antigo', 'open-shift-id': 'Abrir plantão antigo',
   'rename-item': 'Editar item', 'task-notes': 'Editar tarefa', 'add-route-batch': 'Criar item de rota', 'add-task-batch': 'Criar tarefa', 'add-preset-batch': 'Criar produto', 'add-check-batch': 'Criar item de quadro',
