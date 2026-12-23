@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.87
+
+- Dupla checagem na ordem dos quadros da loja: padrao-loja.json › dupla {versao, listas: {cat: [[nome, ...nomes antigos]]}}, settings.duplaPadrao. Itens que faltavam entram; os que ele criou e não estão no quadro vão para o fim; datas mantidas.
+
 ## v0.86
 
 - Menu: Turno em lista, como na v0.81. Instalar app na largura toda. Sobre: no navegador o botão do fim é Instalar app; no app instalado, Abrir o app.

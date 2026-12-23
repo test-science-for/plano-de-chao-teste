@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.86.0-beta",
-  "build": "pwa-v86-android",
+  "version": "0.87.0-beta",
+  "build": "pwa-v87-android",
   "language": "pt-BR",
   "notes": [
-    "Menu com o Turno em lista, como na v0.81. Instalar app na largura toda e no fim do Sobre quando aberto pelo navegador."
+    "Dupla checagem com os itens e a ordem dos quadros da loja (Estoque seco, Câmara de resfriados e Câmara de congelados). As datas salvas continuam."
   ]
 }
