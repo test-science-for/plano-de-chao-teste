@@ -16,6 +16,7 @@
     addEventListener('DOMContentLoaded',()=>{const a=document.querySelector('.cta');if(!a)return;a.textContent='Instalar app';a.href='./?go=instalar';
       a.addEventListener('click',async e=>{if(!ev)return;e.preventDefault();ev.prompt();const c=await ev.userChoice.catch(()=>null);ev=null;if(c?.outcome==='accepted'){a.textContent='Abrir o app';a.href='./?go=plantao'}})});
   }
+  else addEventListener('DOMContentLoaded',()=>{document.querySelector('.voltar').hidden=false});
   // Blocos aparecem suavemente conforme a pessoa desce a tela (só com Animações ligadas).
   if(st.motion!==false&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     r.classList.add('js-reveal');
