@@ -40,12 +40,12 @@ jobs:
   iphone:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Imagem pronta com o WebKit: baixar as peças dele do Ubuntu a cada vez já travou o teste (23/12). A versão é a mesma do playwright no package.json.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps webkit
       - name: Testes no motor do iPhone
         run: npm run test:iphone
+        env:
+          HOME: /root

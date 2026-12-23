@@ -12,7 +12,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "axe-core": "^4.14.1",
-    "playwright": "^1.50.0"
+    "playwright": "1.66.1"
   },
   "license": "PolyForm-Noncommercial-1.0.0"
 }

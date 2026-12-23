@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.80.0-beta",
-  "build": "pwa-v90-android",
+  "version": "0.81.0-beta",
+  "build": "pwa-v91-android",
   "language": "pt-BR",
   "notes": [
-    "Dupla checagem: Passar a limpo, com a lista na ordem do quadro e em vermelho o que está perto de vencer."
+    "Scanner de relatório: foto automática também com pouca luz, com lanterna, e leitura mais rápida."
   ]
 }
