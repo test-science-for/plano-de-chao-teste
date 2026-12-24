@@ -10,7 +10,7 @@ function numerosRow(){const on=numeros().resp!=='nao';return SERVIDOR_AVISOS?'<d
 const limpaErro=m=>String(m||'').replace(/(reading|setting) '([\w$]{1,30})'/g,'$1 $2').replace(/"[^"]*"?|“[^”]*”?|`[^`]*`?/g,'…').replace(/(^|[^A-Za-zÀ-ú])'[^']*'?/g,'$1…').replace(/\d{5,}/g,'…').slice(0,160);
 // O aviso só vale se ficou na tela. Sem ele, nem o número sorteado existe; o envio começa na abertura seguinte.
 const AVISO_NUMEROS='O app envia erros de uso';
-function avisaNumeros(){const t=document.querySelector('#toast');if(!SERVIDOR_AVISOS||apagando||document.visibilityState!=='visible'||t.classList.contains('show')||document.querySelector('#modal-root').innerHTML)return false;toast(AVISO_NUMEROS);const dito=t.textContent;setTimeout(()=>{const x=numeros();if(!x.id&&!x.resp&&t.textContent===dito&&t.classList.contains('show')&&document.visibilityState==='visible')guardaNumeros(novoNumero())},1800);return false}
+function avisaNumeros(){const t=document.querySelector('#toast');if(!SERVIDOR_AVISOS||apagando||document.visibilityState!=='visible'||t.classList.contains('show')||document.querySelector('#modal-root').innerHTML)return false;toast(AVISO_NUMEROS);t.classList.add('leve');const dito=t.textContent;setTimeout(()=>{const x=numeros();if(!x.id&&!x.resp&&t.textContent===dito&&t.classList.contains('show')&&document.visibilityState==='visible')guardaNumeros(novoNumero())},1800);return false}
 async function enviaNumeros(){if(numTeste)return false;const x=numeros(),h=today();
 if(!x.id&&!x.resp)return avisaNumeros();
 if(x.resp==='nao'||!x.id||x.dia===h||!SERVIDOR_AVISOS||apagando||navigator.onLine===false||Date.now()-numTentou<36e5)return false;numTentou=Date.now();

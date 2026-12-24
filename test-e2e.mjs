@@ -1989,7 +1989,7 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
     return r.fulfill({ headers: cors, json: { ok: true } });
   });
   await page.waitForFunction(() => !document.querySelector('#toast').classList.contains('show'));
-  await page.evaluate(() => { numTeste = false; guardaNumeros({}); return enviaNumeros() }); await page.locator('.toast.show', { hasText: 'O app envia erros de uso' }).waitFor();
+  await page.evaluate(() => { numTeste = false; guardaNumeros({}); return enviaNumeros() }); await page.locator('.toast.show.leve', { hasText: 'O app envia erros de uso' }).waitFor();
   assert.deepEqual(await page.evaluate(() => numeros()), {}, 'o aviso só vale depois de ficar na tela'); await page.waitForFunction(() => numeros().id); assert.equal(mandou.length, 0, 'na abertura do aviso, não envia');
   await page.evaluate(() => enviaNumeros()); await page.waitForFunction(() => numeros().dia); assert.equal(mandou.length, 1, 'ligado de padrão: envia na abertura seguinte');
   assert.deepEqual(Object.keys(mandou[0][1]), ['id', 'versao', 'sistema', 'instalado', 'erros']); assert.deepEqual(mandou[0][1].erros, []);

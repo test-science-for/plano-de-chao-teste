@@ -1,5 +1,6 @@
 // Tela Novidades. Versão nova entra no topo da lista. Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
+['24/12/2026','0.101','home','Aviso mais leve','O aviso de envio de erros ficou menor e sem a caixa escura.'],
 ['24/12/2026','0.99','star','O app envia erros de uso','Ajuda a consertar o que falha. O que vai e a chave para desligar ficam em Configurações › Permissões.'],
 ['24/12/2026','0.98','home','Ajustes internos','Melhorias por dentro do app. Suas telas continuam iguais.'],
 ['24/12/2026','0.96','star','Novidades mais curtas','A lista ficou menor, só com o que muda no seu dia a dia.'],
