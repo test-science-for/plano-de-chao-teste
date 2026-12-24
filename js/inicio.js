@@ -25,6 +25,7 @@ render();
 if(document.visibilityState==='hidden')abriu(performance.now());else requestAnimationFrame(()=>setTimeout(()=>abriu(performance.now()),0));
 setTimeout(padraoLoja,600);
 setTimeout(perguntaVelho,900);
+setTimeout(ligAbre,1500);
 setTimeout(()=>checkUpdate(false),3000);
 setTimeout(prefetchOcr,8000);
 setTimeout(enviaNumeros,5000);

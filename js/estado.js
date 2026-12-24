@@ -22,7 +22,7 @@ if(!state.settings.defaultsV18){const rv='Rota de Validade';if(state.routeCats.i
 if(!state.settings.unarchiveV11){state.tasks.forEach(t=>{if(t.archived)t.archived=false});state.settings.unarchiveV11=true;migrated=true}
 if(migrated){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function shift(){return state.shifts.find(x=>x.id===state.currentShiftId)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));applyTheme()}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));applyTheme()}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return}ligMudou()}
 let undoSnap=null,undoTimer=null,undoAfter=null;
 const undoKey=()=>JSON.stringify({...state,photos:0,settings:0});
 const WEEK=7*864e5;

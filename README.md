@@ -168,6 +168,13 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 - Permissões: a linha do envio fica só com "Enviar erros e uso" e a chave (escolha do dono). A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
 
+## v0.100 (PR 100)
+
+- Ligar outro celular (`js/ligar.js`, `servidor/ligar.js`), em teste na tela Desenvolvedor. Um celular mostra um código de 6 números, o outro digita, os dois conferem o mesmo número e passam a trocar o que mudou. Quem não liga não manda nada.
+- Cada dado leva a hora em que mudou: quando os dois mexem na mesma coisa, vale a mais nova; o resto se soma. Sem internet, guarda e manda depois. Antes de juntar, guarda uma cópia dos dados de cada celular (`ligar:antes`, no mesmo banco das fotos). Se muita coisa some de uma vez, para e pergunta.
+- O servidor recebe tudo embaralhado (AES-GCM) com uma chave que só os dois celulares têm. Fotos, aparência e lembretes ficam em cada celular.
+- `npm run test:ligar`: dois celulares simulados com o servidor de mentira.
+
 ## v0.101 (PR 101)
 
 - O aviso de envio de erros aparece leve: letra pequena em cinza, sem caixa escura (`#toast.leve`). Continua legível nos dois temas.

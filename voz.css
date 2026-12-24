@@ -22,3 +22,6 @@
 /* Uso do app: as quatro listas numa linha só. */
 .uso-abas .filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .uso-abas .chip{padding-inline:2px}
+/* Ligar outro celular: código e campo grandes. */
+#lig-passo .lig-codigo{margin:14px 0;font:700 3.2rem/1 var(--sign);text-align:center;font-variant-numeric:tabular-nums}
+.lig-campo{font:700 2rem/1.2 var(--sign);text-align:center}
