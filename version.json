@@ -4,6 +4,6 @@
   "build": "pwa-v105-android",
   "language": "pt-BR",
   "notes": [
-    "Você escolhe se o app pode enviar erros e uso, sem nome nem dados do plantão."
+    "O app envia erros e uso, sem nome nem dados do plantão. Dá para desligar em Configurações › Permissões."
   ]
 }

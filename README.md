@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.97 (PR 97)
 
-- Números de uso (`js/painel.js`): o app pergunta no Plantão e só envia depois de Pode enviar, uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.
+- Números de uso (`js/painel.js`): ligados de padrão, por escolha do dono. Um aviso curto aparece uma vez; nada sai antes dele, e o envio começa na abertura seguinte. A Ajuda e o Sobre também contam. Vai uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.
 - Os totais aparecem na tela Desenvolvedor só com a senha do dono (segredo `SENHA_DONO` na Cloudflare). A senha não fica guardada no celular, só a chave que ela gera.
 
 ## v0.96 (PR 96)
