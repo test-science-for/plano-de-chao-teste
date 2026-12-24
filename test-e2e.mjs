@@ -1260,7 +1260,7 @@ await test('Lançar: Salvar lote fixo embaixo diz quantos produtos vão', async 
 });
 
 await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio diz Nada ainda', async page => {
-  await page.evaluate(() => { state.tasks.push({ id: 'atr', name: 'Tarefa atrasada', categories: [state.taskCats[0]], times: ['00:00'] }); save(); render(); });
+  await page.evaluate(() => { state.tasks.push({ id: 'atr', name: 'Tarefa atrasada', categories: [state.taskCats[0]], times: ['05:00'] }); save(); render(); });
   const tiles = page.locator('.now-tile');
   assert.match(await tiles.nth(0).textContent(), /Lançar\s*—\s*Nada ainda/);
   assert.equal(await tiles.nth(0).locator('i.is-late').count(), 0, 'Nada ainda não fica vermelho');
@@ -1370,6 +1370,43 @@ await test('Fechar o app não perde as quantidades do Lançar nem a rota aberta'
   await page.evaluate(() => { state.currentShiftId = 'outro'; state.shifts.push({ id: 'outro', date: '2026-12-25', areas: {} }); save(); apagando = true });
   await page.reload();
   assert.equal(await page.evaluate(() => Object.keys(presetQty).length), 0, 'contagem de um plantão não entra em outro');
+});
+
+await test('Plantão de outro dia: pergunta uma vez, e o da noite vale depois da meia-noite', async page => {
+  const abre = async (hora, date) => {
+    await page.clock.setFixedTime(new Date(hora));
+    await page.evaluate(d => { document.querySelector('#modal-root').innerHTML = ''; shift().date = d; state.settings.velhoVisto = ''; save(); view = 'plantao'; render(); perguntaVelho() }, date);
+    return [await page.locator('.modal').count(), await page.locator('button.av-row[data-action="open-shift"]').count()];
+  };
+  assert.deepEqual(await abre('2026-12-22T23:30:00', '2026-12-22'), [0, 0], 'no próprio dia');
+  assert.deepEqual(await abre('2026-12-23T02:50:00', '2026-12-22'), [0, 0], 'madrugada do mesmo plantão');
+  assert.deepEqual(await abre('2026-12-23T04:59:00', '2026-12-22'), [0, 0], 'até 5h');
+  assert.equal(await page.evaluate(() => diaLoja()), '2026-12-22', 'plantão criado de madrugada leva a data da noite');
+  assert.equal(await page.evaluate(() => lateMin({ time: '23:00', t: { doneBy: [] } }, shift())), 359, 'tarefa das 23h segue atrasada depois da meia-noite');
+  assert.deepEqual(await abre('2026-12-22T20:00:00', '2026-12-22'), [0, 0]);
+  assert.equal(await page.evaluate(() => lateMin({ time: '01:00', t: { doneBy: [] } }, shift())), 0, 'tarefa de 1h não está atrasada às 20h');
+  assert.deepEqual(await abre('2026-12-24T17:00:00', '2026-12-22'), [1, 1], 'outro dia');
+  assert.equal(await page.locator('.modal h2').textContent(), 'Este plantão é de terça');
+  await page.locator('.modal [data-action="close"].button').click();
+  await page.evaluate(() => perguntaVelho());
+  assert.equal(await page.locator('.modal').count(), 0, 'não insiste no mesmo dia');
+  await page.locator('button.av-row[data-action="open-shift"]').click();
+  assert.equal(await page.locator('[name="date"]').inputValue(), '2026-12-24');
+  await page.locator('[data-action="start-shift"]').click();
+  assert.equal(await page.locator('button.av-row[data-action="open-shift"]').count(), 0);
+  assert.equal(await page.evaluate(() => state.shifts.length), 2, 'o antigo continua guardado');
+});
+
+await test('Fotos: segurar uma foto da lixeira não liga a seleção', async page => {
+  await addPhotos(page, 2);
+  await page.waitForFunction(k => (JSON.parse(localStorage.getItem(k)).photos || []).length >= 2, KEY);
+  await page.evaluate(() => { trashPhotos([state.photos[0]]); openEdits.add('foto-lixo'); render() });
+  const blocked = await page.locator('.foto-lixo img').first().evaluate(img => !img.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  assert.ok(blocked, 'segurar não abre o menu do navegador');
+  assert.equal(await page.locator('.sel-bar').count(), 0, 'nada de "1 selecionada" sem foto marcada');
+  assert.equal(await page.locator('.foto-lixo .photo').count(), 1, 'a lixeira continua na tela');
+  await page.locator('.foto-lixo .photo-open').first().click();
+  assert.equal(await page.evaluate(() => state.photos.length), 2, 'tocar restaura');
 });
 
 await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora em cima', async page => {

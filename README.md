@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.90 (PR 90)
+
+- Aviso quando o plantão aberto é de outro dia (uma pergunta por dia e uma linha no Plantão). O dia da loja vira às 5h (`diaLoja`), também nas tarefas com horário e na data do plantão novo.
+- Carimbo das fotos com nome e data centralizados.
+- Segurar uma foto da Lixeira não liga mais a seleção.
+
 ## v0.89 (PR 89)
 
 - Fotos: um grupo por plantão (o mais novo aberto), com Baixar e Compartilhar em cada um. Visualizador em tela cheia com o PhotoSwipe 5.4.4 (MIT, pasta `photoswipe/`, carregado só ao abrir a primeira foto), observação por foto, lixeira de 7 dias e miniaturas guardadas em `mini-<id>`.

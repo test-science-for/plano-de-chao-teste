@@ -1,5 +1,6 @@
 // Tela Novidades. Versão nova entra no topo da lista.
 const NOVIDADES=[
+['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],
 ['24/12/2026','0.89','img','Fotos separadas por plantão','Cada plantão tem o seu grupo, com Baixar e Compartilhar próprios. Toque numa foto para ver em tela cheia, deslizar para a próxima e dar zoom. Dá para escrever uma observação, que vai junto na mensagem. Foto apagada fica 7 dias na lixeira. A tela também ficou mais leve. Em Lançar, as quantidades não salvas continuam lá se o app fechar, e Rotas reabre na rota em que você estava.'],
 ['24/12/2026','0.88','home','Abre em cerca de 1 segundo','Com sinal ruim, o app não fica mais esperando a internet: depois de 1 segundo, abre com o que já está no celular.'],
 ['24/12/2026','0.87','home','Abre melhor com sinal ruim','O app usa os arquivos já guardados no celular, sem baixar de novo a cada abertura. Por dentro, o código foi separado por tela. Nada muda no visual nem nos seus dados.'],

@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.89.0-beta",
-  "build": "pwa-v99-android",
+  "version": "0.90.0-beta",
+  "build": "pwa-v100-android",
   "language": "pt-BR",
   "notes": [
-    "Fotos por plantão, em tela cheia e com lixeira. O app também lembra as quantidades e a rota em que você parou."
+    "O app avisa quando o plantão aberto é de outro dia. O plantão da noite vale até as 5h."
   ]
 }
