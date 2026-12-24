@@ -1,7 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.102.0-beta",
-  "build": "pwa-v111-android",
+  "version": "0.104.0-beta",
+  "build": "pwa-v113-android",
   "language": "pt-BR",
-  "notes": []
+  "notes": [
+    "Os lembretes agora chegam mesmo com o app fechado. Ligue em Configurações › Notificações e lembretes."
+  ]
 }
