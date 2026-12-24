@@ -1,0 +1,34 @@
+# Servidor dos avisos
+
+Faz o lembrete tocar na hora certa mesmo com o Plano de Chão fechado. Roda na Cloudflare, no plano grátis. O app continua no GitHub Pages e funciona sem ele.
+
+## O que ele guarda
+
+Por celular, e só de quem ligar a opção no app:
+
+- o endereço do aviso, que o próprio navegador cria (não diz quem é a pessoa);
+- os horários dos próximos avisos e o tipo de cada um (rota, relatório, pico, tarefa).
+
+Não recebe nome, foto, item de rota, número do plantão nem texto digitado. Depois do último aviso, apaga tudo daquele celular.
+
+## Como funciona
+
+1. O app manda a lista de horários (`POST /avisos`). A lista nova sempre troca a antiga.
+2. Na hora, o servidor manda o aviso pelo serviço do Google (Android) ou da Apple (iPhone).
+3. O celular troca o texto geral pelo completo, que nunca saiu dele.
+
+`POST /apagar` tira o celular do servidor. `GET /chave` devolve a chave pública. `GET /` só diz que está funcionando.
+
+A chave secreta é criada pelo próprio servidor na primeira vez e não sai de lá. **Não há segredo neste repositório, e nenhum deve ser colocado aqui.**
+
+## Limites
+
+- Só aceita pedidos vindos do endereço do app (`APP`, em `wrangler.jsonc`), e só chama os serviços de aviso do Google, Apple, Mozilla e Microsoft.
+- Até 100 avisos por celular, nas próximas 24 horas.
+- Plano grátis: 100 mil pedidos por dia. Se passar, os avisos com o app fechado param até as 21h de Brasília e não há cobrança.
+
+## Publicar
+
+A Cloudflare lê o `wrangler.jsonc` na raiz e publica sozinha a cada mudança no `main`. O nome lá dentro precisa ser igual ao nome do projeto na Cloudflare: `plano-de-chao-teste`.
+
+Teste: `node servidor/teste.mjs` (também roda no `npm test`).
