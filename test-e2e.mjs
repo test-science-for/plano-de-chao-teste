@@ -1667,11 +1667,11 @@ await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page =
   assert.equal(a.people, '1234');
 });
 
-await test('Mais › Novidades: linha do tempo com a versão atual no topo', async page => {
+await test('Mais › Novidades: linha do tempo, sem passar da versão atual', async page => {
   await more(page, 'novidades');
   const first = page.locator('.news-card').first();
   assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
-  assert.equal(await first.locator('footer b').textContent(), await page.evaluate(() => APP_VERSION));
+  const n = v => +v.split('.').pop(); assert.ok(n(await first.locator('footer b').textContent()) <= n(await page.evaluate(() => APP_VERSION)));
   assert.ok(await page.locator('.news-card').count() >= 10);
 });
 
@@ -1988,9 +1988,11 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
     if (c === '/painel') return r.fulfill(senhaOk ? { headers: cors, json: { hoje: 1, semana: 4, mes: 9, instalados: 7, sistemas: [{ nome: 'Android', n: 8 }, { nome: 'iPhone', n: 1 }], versoes: [{ nome: 'v0.97', n: 9 }], dias: [{ dia: '2026-12-24', n: 1 }], erros: [{ msg: '<b>oi', tela: 'rotas', versao: 'v0.97', n: 3, ultimo: '2026-12-24' }], cota: [] } } : { status: 401, headers: cors, json: {} });
     return r.fulfill({ headers: cors, json: { ok: true } });
   });
-  await page.waitForFunction(() => !document.querySelector('#toast').classList.contains('show'));
-  await page.evaluate(() => { numTeste = false; guardaNumeros({}); return enviaNumeros() }); await page.locator('.toast.show', { hasText: 'O app envia erros de uso' }).waitFor();
-  assert.deepEqual(await page.evaluate(() => numeros()), {}, 'o aviso só vale depois de ficar na tela'); await page.waitForFunction(() => numeros().id); assert.equal(mandou.length, 0, 'na abertura do aviso, não envia');
+  // Espera passar o envio automático da abertura (5 s). Outro aviso na tela adia este, então tenta até ele aparecer.
+  await page.waitForFunction(() => performance.now() > 5600); await page.evaluate(() => { numTeste = false; guardaNumeros({}) });
+  const antes = await page.waitForFunction(() => { const t = document.querySelector('#toast'); if (!t.matches('.show.leve')) enviaNumeros(); return t.matches('.show.leve') && [t.textContent, JSON.stringify(numeros())] });
+  assert.deepEqual(await antes.jsonValue(), ['O app envia erros de uso', '{}'], 'o aviso só vale depois de ficar na tela');
+  await page.waitForFunction(() => { if (!numeros().id) avisaNumeros(); return numeros().id }); assert.equal(mandou.length, 0, 'na abertura do aviso, não envia');
   await page.evaluate(() => enviaNumeros()); await page.waitForFunction(() => numeros().dia); assert.equal(mandou.length, 1, 'ligado de padrão: envia na abertura seguinte');
   assert.deepEqual(Object.keys(mandou[0][1]), ['id', 'versao', 'sistema', 'instalado', 'erros']); assert.deepEqual(mandou[0][1].erros, []);
   await page.evaluate(() => { numTentou = 0; return enviaNumeros() }); assert.equal(mandou.length, 1, 'uma vez por dia');

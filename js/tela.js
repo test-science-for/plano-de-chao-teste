@@ -6,10 +6,10 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.match
 let avisoEm=0;
 // Aviso que já estava na tela sai quando a pessoa abre uma janela ou troca de tela. O que nasceu junto com a troca fica.
 function somAviso(){if(Date.now()-avisoEm>400)document.querySelector('#toast')?.classList.remove('show','has-undo')}
-function undoToast(text){avisoEm=Date.now();undoAfter=undoSnap?undoKey():null;const x=document.querySelector('#toast');if(!x)return;clearTimeout(undoTimer);x.innerHTML='<span>'+esc(avisoTxt(text))+'</span>'+(undoSnap?'<button type="button" class="undo-btn" data-action="undo">Desfazer</button>':'');x.classList.add('show','has-undo');undoTimer=setTimeout(()=>{x.classList.remove('show','has-undo');undoSnap=null},6000)}
+function undoToast(text){avisoEm=Date.now();undoAfter=undoSnap?undoKey():null;const x=document.querySelector('#toast');if(!x)return;clearTimeout(undoTimer);x.innerHTML='<span>'+esc(avisoTxt(text))+'</span>'+(undoSnap?'<button type="button" class="undo-btn" data-action="undo">Desfazer</button>':'');x.classList.remove('leve');x.classList.add('show','has-undo');undoTimer=setTimeout(()=>{x.classList.remove('show','has-undo');undoSnap=null},6000)}
 // Todo aviso rápido passa por aqui: uma frase sai sem ponto, duas ou mais saem com ponto, e texto longo fica mais tempo.
 const avisoTxt=t=>{t=String(t||'').trim();return /[.!?…:]\s+\S/.test(t)&&!/^[^.!?…]*:\s[^.!?…]*$/.test(t)?t.replace(/([^.!?…])$/,'$1.'):t.replace(/\.$/,'')},avisoMs=t=>Math.max(2200,Math.min(7000,900+t.length*55));
-function toast(text){avisoEm=Date.now();const x=document.querySelector('#toast');if(!x)return;const t=avisoTxt(text);clearTimeout(undoTimer);x.classList.remove('has-undo');x.textContent=t;x.classList.add('show');undoTimer=setTimeout(()=>x.classList.remove('show'),avisoMs(t))}
+function toast(text){avisoEm=Date.now();const x=document.querySelector('#toast');if(!x)return;const t=avisoTxt(text);clearTimeout(undoTimer);x.classList.remove('has-undo','leve');x.textContent=t;x.classList.add('show');undoTimer=setTimeout(()=>x.classList.remove('show'),avisoMs(t))}
 // Pergunta antes do que não tem volta (ou leva vários itens junto). O resto não pergunta: tem Desfazer.
 let askRes=null;
 function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(title),'<p>'+esc(text)+'</p><div class="button-row modal-actions">'+btn('Cancelar','ask-no')+btn(yes,'ask-yes','','danger')+'</div>')})}

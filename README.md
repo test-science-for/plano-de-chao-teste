@@ -171,6 +171,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - O servidor recebe tudo embaralhado (AES-GCM) com uma chave que só os dois celulares têm. Fotos, aparência e lembretes ficam em cada celular.
 - `npm run test:ligar`: dois celulares simulados com o servidor de mentira.
 
+## v0.101 (PR 101)
+
+- O aviso de envio de erros aparece leve: letra pequena em cinza, sem caixa escura (`#toast.leve`). Continua legível nos dois temas.
+- Novidades mostra só o que dá para usar no app. Saíram os cartões 0.96, 0.98 e 0.99, e versão sem novidade para quem usa não ganha mais cartão.
+
 ## v0.99 (PR 99)
 
 - Envio de erros e uso ligado de padrão, por escolha do dono. A pergunta saiu do Plantão e deu lugar a um aviso curto, uma vez só. Nada sai antes dele, e o envio começa na abertura seguinte. O que vai está escrito por inteiro em Configurações › Permissões, junto da chave de desligar; as Novidades apontam para lá. Quem já tinha tocado em Não enviar continua desligado, também depois de Apagar dados.
