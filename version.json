@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.92.0-beta",
-  "build": "pwa-v101-android",
+  "version": "0.93.0-beta",
+  "build": "pwa-v102-android",
   "language": "pt-BR",
   "notes": [
-    "A tela Desenvolvedor ganhou a Dupla com voz, em teste."
+    "Avisos com o app fechado, em teste na tela Desenvolvedor."
   ]
 }

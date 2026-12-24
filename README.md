@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.93 (PR 93)
+
+- Avisos com o app fechado (`js/fechado.js` e `servidor/`), em teste na tela Desenvolvedor e desligados até a pessoa ligar. O app manda só os horários e o tipo; os textos ficam no celular (`plano-avisos`) e o `sw.js` junta os dois quando o aviso chega. Só toca no horário do turno: 7h às 18h ou 18h às 4h.
+
 ## v0.92 (PR 92)
 
 - Desenvolvedor vira o lugar dos testes: Telas e Botões começam fechados e há a Dupla com voz (`js/voz.js`), com datas à parte (`plano-de-chao:voz-teste`). A Dupla do app só muda em Levar para a Dupla.

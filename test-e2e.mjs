@@ -1883,6 +1883,35 @@ await test('Configurações › Procurar nova versão: insiste até achar, com a
   assert.equal(await page.locator('[data-action="check-update"]').isEnabled(), true);
 });
 
+// Servidor e serviço de avisos de mentira: confere o que o app manda e quando.
+await test('Avisos com o app fechado: manda só horários, só quando muda, e apaga ao desligar', async page => {
+  await page.route('**/js/fechado.js*', async r => r.fulfill({ contentType: 'text/javascript', body: (await readFile(join(root, 'js/fechado.js'), 'utf8')).replace(/SERVIDOR_AVISOS='[^']*'/, "SERVIDOR_AVISOS='https://avisos.teste'") }));
+  await page.reload();
+  await page.evaluate(() => {
+    window.pediu = []; falaServidor = async (caminho, corpo) => { window.pediu.push([caminho, corpo && JSON.parse(JSON.stringify(corpo))]); return caminho === '/chave' ? { chave: 'BO5a6dWcplaHC0Cx7Zl6Po6qfSGc2QlkarcQEEUtkkokajhzrPbFBOos9HoQhrQ4GDTJH-uAuDp6F0YPwFVjbQA' } : { ok: true } };
+    let sub = null; const reg = { pushManager: { getSubscription: async () => sub, subscribe: async o => sub = { options: { applicationServerKey: o.applicationServerKey.buffer }, toJSON: () => ({ endpoint: 'x', keys: {} }), unsubscribe: async () => { sub = null } } } };
+    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg), getRegistration: async () => reg } });
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    const sh = shift(); sh.period = 'noite'; sh.areas = { Cozinha: { peak: '20 - 21' }, Balcão: { peak: '00 - 01' } };
+    Object.assign(state.settings, { remindPeak: true, remindHourly: true, remindReport: true, remindTasks: true });
+    state.tasks.push({ id: 't9', name: 'Pães', categories: ['Cozinha'], doneBy: [], doneAt: {}, times: ['02:30'] }); save();
+  });
+  const ag = await page.evaluate(() => { const [y, m, d] = shift().date.split('-').map(Number), em = (h, mi) => new Date(y, m - 1, d, h, mi).getTime(), l = agenda(em(17, 30)), v = x => { const t = new Date(x.at); return t.getDate() - new Date(y, m - 1, d).getDate() + ' ' + timeBR(t) }; return { n: l.length, pico: l.filter(x => x.tipo === 'pico').map(v), tarefa: l.filter(x => x.tipo === 'tarefa').map(v), fim: v(l.at(-1)), depois: agenda(em(28, 30)).length } });
+  assert.equal(ag.n, 23, '10 rotas, 10 relatórios, 2 picos e 1 tarefa');
+  assert.ok(ag.pico[0] === '0 19:45' && ag.pico[1] === '0 23:45' && /02:30$/.test(ag.tarefa[0]) && !ag.tarefa[0].startsWith('0 ') && /03:01$/.test(ag.fim), JSON.stringify(ag));
+  assert.equal(ag.depois, 0, 'depois do turno não toca');
+  const r = await page.evaluate(async () => {
+    const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 19, 0, 30).getTime();
+    await ligaFechado(); const ligou = window.pediu.length; await syncFechado(); const parado = window.pediu.length;
+    state.settings.remindPeak = false; await syncFechado(); const mudou = window.pediu.at(-1); await desligaFechado();
+    return { ligou, parado, mudou, fim: window.pediu.at(-1)[0], guardado: fechado() };
+  });
+  assert.equal(r.ligou, 2, 'chave e lista'); assert.equal(r.parado, 2, 'sem mudança, não manda');
+  assert.equal(r.mudou[0], '/avisos'); assert.deepEqual(Object.keys(r.mudou[1]), ['assinatura', 'lista']);
+  assert.ok(r.mudou[1].lista.length && r.mudou[1].lista.every(x => x.length === 2 && Number.isInteger(x[0]) && x[1] !== 'pico'), 'só horário e tipo');
+  assert.equal(r.fim, '/apagar'); assert.equal(r.guardado, null);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
