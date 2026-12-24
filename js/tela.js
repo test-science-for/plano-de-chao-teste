@@ -34,11 +34,11 @@ if(view!=='fotos')photoSel=null;
 try{sessionStorage.setItem('plano-current-view',view)}catch{}
 const app=document.querySelector('#app');
 app.classList.remove('view-enter');
-const map={novidades,plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor},html=(map[view]||plantao)();
+const map={novidades,plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor,duplavoz},html=(map[view]||plantao)();
 if(drawnView===view&&app.firstChild){const t=document.createElement('div');t.innerHTML=html;morphKids(app,t)}else app.innerHTML=html;
 if(drawnView!==view)setTimeout(wakeSync,0);
 drawnView=view;
-document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor'].includes(view)?'mais':view)));
+document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'].includes(view)?'mais':view)));
 paintUpdate();
 hydratePhotos();
 if(view==='fotos'||view==='backup')updateStorage();

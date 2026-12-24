@@ -1372,6 +1372,86 @@ await test('Fechar o app não perde as quantidades do Lançar nem a rota aberta'
   assert.equal(await page.evaluate(() => Object.keys(presetQty).length), 0, 'contagem de um plantão não entra em outro');
 });
 
+// Microfone de mentira: o teste diz o que o navegador "ouviu".
+const comVoz = async (page, api = true) => {
+  await page.addInitScript(tem => {
+    const fala = class { start() { window.__voz = this; window.__inicios = (window.__inicios || 0) + 1 } abort() {} };
+    delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+    if (tem) window.webkitSpeechRecognition = fala;
+  }, api);
+  await page.reload();
+  await page.evaluate(() => { vozLista = 'Estoque seco'; go('duplavoz') });
+  await page.locator('[data-action="voz-liga"]').click();
+};
+const ouve = async (page, ...partes) => { await page.evaluate(l => window.__voz.onresult({ results: l.map(t => [{ transcript: t }]) }), partes); await page.waitForTimeout(600); };
+const dataDe = (page, nome) => page.evaluate(n => { const x = Object.values(state.checks).flat().find(y => y.name === n); return [vozData(x), vozT.datas[x.id] !== undefined] }, nome);
+
+await test('Voz: falar produto e data preenche o item certo, em qualquer lista', async page => {
+  await comVoz(page);
+  await ouve(page, 'batata doce 12 do 3 de 27');
+  assert.deepEqual(await dataDe(page, 'BATATA DOCE'), ['12/03/27', true]);
+  assert.equal(await page.locator('.voz-linha b').first().textContent(), '12/03/27');
+  assert.equal(await page.locator('[aria-label="Validade de BATATA DOCE"]').inputValue(), '12/03/27', 'a lista mostra na hora');
+  await ouve(page, 'batata doce 12 do 3 de 27', 'batata doce 12 do 3 de 27 suco de laranja vinte de abril de vinte e sete');
+  assert.deepEqual(await dataDe(page, 'SUCO LARANJA'), ['20/04/27', true], 'item de outra lista');
+  await ouve(page, 'batata doce 12 do 3 de 27 suco de laranja 21 de abril de 27');
+  assert.deepEqual(await dataDe(page, 'SUCO LARANJA'), ['21/04/27', true], 'o navegador corrigiu, o app corrige');
+  await page.locator('[data-action="voz-volta"]').first().click();
+  assert.deepEqual(await dataDe(page, 'SUCO LARANJA'), ['', false], 'desfaz só aquele');
+  assert.deepEqual(await dataDe(page, 'BATATA DOCE'), ['12/03/27', true]);
+  const real = () => page.evaluate(() => { const x = state.checks['Estoque seco'].find(y => y.name === 'BATATA DOCE'); return [x.date, x.done] });
+  assert.deepEqual(await real(), ['', false], 'a Dupla do app não muda sozinha');
+  await page.locator('[data-action="voz-para"]').click();
+  await page.locator('[data-action="voz-levar"]').click();
+  assert.deepEqual(await real(), ['12/03/27', true], 'só muda com o toque');
+});
+
+await test('Voz: na dúvida ou sem o ano, não anota; nome novo é aprendido', async page => {
+  await comVoz(page);
+  await ouve(page, 'batata 12 do 3 de 27');
+  assert.equal(await page.locator('.voz-duvida').count(), 1, 'batata serve a dois itens: pergunta');
+  assert.deepEqual(await dataDe(page, 'BATATA DOCE'), ['', false]);
+  await page.locator('.voz-op .button', { hasText: /tempero/i }).click();
+  assert.deepEqual(await dataDe(page, 'BATATA COM TEMPERO'), ['12/03/27', true]);
+  assert.equal(await page.evaluate(() => Object.keys(vozT.apelidos).length), 0, 'nome que serve a dois não é aprendido');
+  await page.evaluate(() => window.__voz.onend()); await page.waitForTimeout(200);
+  await ouve(page, 'óleo especial 1 do 5 de 27');
+  await page.locator('[data-voz-outro]').selectOption({ label: await page.evaluate(() => nice('GORDURA')) });
+  assert.deepEqual(await dataDe(page, 'GORDURA'), ['01/05/27', true]);
+  await page.evaluate(() => window.__voz.onend()); await page.waitForTimeout(200);
+  await ouve(page, 'óleo especial 2 do 6 de 27');
+  assert.deepEqual(await dataDe(page, 'GORDURA'), ['02/06/27', true], 'da segunda vez já sabe');
+  await page.evaluate(() => window.__voz.onend()); await page.waitForTimeout(200);
+  await ouve(page, 'azeite 12 do 3 vinagre 10 do 4 de 27');
+  assert.deepEqual(await dataDe(page, 'AZEITE'), ['', false], 'sem ano não adivinha');
+  assert.ok(await page.locator('.voz-linha.is-falta', { hasText: 'Faltou o ano' }).isVisible());
+  assert.deepEqual(await dataDe(page, 'VINAGRE'), ['10/04/27', true]);
+});
+
+await test('Voz: a escuta volta sozinha, junta a frase cortada e para ao sair da tela', async page => {
+  await comVoz(page);
+  await ouve(page, 'azeite 12 do 3');
+  await page.evaluate(() => window.__voz.onend()); await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.__inicios), 2, 'ligou de novo');
+  await ouve(page, 'de 27');
+  assert.deepEqual(await dataDe(page, 'AZEITE'), ['12/03/27', true], 'o ano veio na escuta seguinte');
+  await nav(page, 'rotas');
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => voz), null, 'microfone desligado fora da Dupla');
+});
+
+await test('Voz: sem reconhecimento no navegador ou sem internet, usa o microfone do teclado', async page => {
+  await comVoz(page, false);
+  await page.locator('[data-voz-campo]').fill('molho tasty 10 do 4 de 27');
+  await page.waitForTimeout(600);
+  assert.deepEqual(await dataDe(page, 'MOLHO TASTY'), ['10/04/27', true]);
+  await page.locator('[data-action="voz-para"]').click();
+  assert.equal(await page.locator('.voz-bar').count(), 0);
+  await comVoz(page);
+  await page.evaluate(() => window.__voz.onerror({ error: 'network' }));
+  assert.match(await page.locator('.voz-campo').textContent(), /Sem internet/);
+});
+
 await test('Plantão de outro dia: pergunta uma vez, e o da noite vale depois da meia-noite', async page => {
   const abre = async (hora, date) => {
     await page.clock.setFixedTime(new Date(hora));
