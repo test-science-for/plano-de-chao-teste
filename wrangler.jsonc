@@ -9,8 +9,9 @@
   "durable_objects": {
     "bindings": [
       { "name": "CELULAR", "class_name": "Celular" },
-      { "name": "COFRE", "class_name": "Cofre" }
+      { "name": "COFRE", "class_name": "Cofre" },
+      { "name": "PAINEL", "class_name": "Painel" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Celular", "Cofre"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Celular", "Cofre"] }, { "tag": "v2", "new_sqlite_classes": ["Painel"] }]
 }

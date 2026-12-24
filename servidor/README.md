@@ -1,4 +1,4 @@
-# Servidor dos avisos
+# Servidor do Plano de Chão
 
 Faz o lembrete tocar na hora certa mesmo com o Plano de Chão fechado. Roda na Cloudflare, no plano grátis. O app continua no GitHub Pages e funciona sem ele.
 
@@ -20,6 +20,16 @@ Não recebe nome, foto, item de rota, número do plantão nem texto digitado. De
 `POST /apagar` tira o celular do servidor. `GET /chave` devolve a chave pública. `GET /` só diz que está funcionando.
 
 A chave secreta é criada pelo próprio servidor na primeira vez e não sai de lá. **Não há segredo neste repositório, e nenhum deve ser colocado aqui.**
+
+## Números de uso (`painel.js`)
+
+Só de quem aceitou no app. Uma vez por dia o celular manda um número sorteado por ele mesmo, a versão, o sistema (Android, iPhone ou outro), se o app está instalado e até 5 erros novos. Não guarda o endereço de internet. O dono vê só os totais. Quem desliga sai da conta na hora, e o que tem mais de 90 dias (erros, 30) some sozinho.
+
+`GET /painel` exige a senha do dono, criada por ele na Cloudflare como segredo `SENHA_DONO` (10 letras ou mais). Trocar a senha tira o acesso de todos os celulares.
+
+## Rota nova
+
+Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
 
 ## Limites
 

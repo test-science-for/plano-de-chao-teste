@@ -1,9 +1,14 @@
-// Servidor dos avisos do Plano de Chão: toca o lembrete na hora certa, mesmo com o app fechado.
-// Guarda por celular só o endereço do aviso (que o próprio navegador cria), os horários e o tipo de cada um. Nada do plantão passa por aqui.
+// Servidor do Plano de Chão: toca o lembrete na hora certa com o app fechado, e soma quantos celulares usam o app (painel.js).
+// Avisos: guarda por celular só o endereço do aviso (que o próprio navegador cria), os horários e o tipo de cada um. Nada do plantão passa por aqui.
 import { DurableObject } from 'cloudflare:workers';
+import { lerUso } from './painel.js';
+import { ehDono, entrar, temSenha } from './porta.js';
 import { assinar, deB64, embaralhar, novaChave } from './push.js';
+export { Painel } from './painel.js';
 
 const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN;
+// Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
+const GRANDES = {};
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
 const TIPOS = {
   rota: ['Rota da hora', 'Hora de passar a rota', 'rotas'],
@@ -39,27 +44,55 @@ function lerLista(l, agora) {
 
 const nome = async endpoint => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+// Uma linha por rota: recebe o pedido, o ambiente e `diz`, que responde em JSON. As que custam cota usam ehDono e gasta (porta.js).
+const ROTAS = {
+  'GET /chave': async (req, env, diz) => diz({ chave: await env.COFRE.getByName('cofre').publica() }),
+  'POST /avisos': async (req, env, diz) => avisos(req, env, diz, d => lerLista(d.lista, Date.now())),
+  'POST /apagar': async (req, env, diz) => avisos(req, env, diz, () => []),
+  'POST /uso': async (req, env, diz) => {
+    const u = lerUso(await lerCorpo(req));
+    if (!u) return diz({ erro: 'formato' }, 400);
+    return await env.PAINEL.getByName('painel').contar(u) ? diz({ ok: true }) : diz({ erro: 'limite do dia' }, 429);
+  },
+  'POST /esquecer': async (req, env, diz) => {
+    const d = await lerCorpo(req);
+    if (typeof d?.id !== 'string' || d.id.length > 40) return diz({ erro: 'formato' }, 400);
+    await env.PAINEL.getByName('painel').esquecer(d.id); return diz({ ok: true });
+  },
+  'POST /dono': async (req, env, diz) => {
+    if (!temSenha(env)) return diz({ erro: 'sem senha' }, 503);
+    const d = await lerCorpo(req);
+    if (typeof d?.senha !== 'string' || !d.senha || d.senha.length > 200) return diz({ erro: 'formato' }, 400);
+    if (!await env.PAINEL.getByName('painel').podeTentar(req.headers.get('CF-Connecting-IP') || '')) return diz({ erro: 'muitas tentativas' }, 429);
+    const chave = await entrar(d.senha, env);
+    return chave ? diz({ chave }) : diz({ erro: 'senha' }, 401);
+  },
+  'GET /painel': async (req, env, diz) => await ehDono(req, env) ? diz(await env.PAINEL.getByName('painel').resumo()) : diz({ erro: 'senha' }, 401),
+};
+
+async function lerCorpo(req) { try { const t = await req.text(); return t.length > MAX_CORPO ? null : JSON.parse(t); } catch { return null; } }
+
+async function avisos(req, env, diz, listaDe) {
+  const d = await lerCorpo(req), sub = lerAssinatura(d?.assinatura, env);
+  if (!sub) return diz({ erro: 'assinatura' }, 400);
+  const lista = listaDe(d);
+  if (!lista) return diz({ erro: 'lista' }, 400);
+  await env.CELULAR.getByName(await nome(sub.endpoint)).guardar(sub, lista);
+  return diz({ ok: true, avisos: lista.length });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origem = new URL(env.APP).origin;
     const cab = { 'Access-Control-Allow-Origin': origem, 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'no-store', Vary: 'Origin' };
     const diz = (corpo, status = 200) => Response.json(corpo, { status, headers: cab });
     if (req.method === 'GET' && url.pathname === '/') return new Response('Servidor de avisos do Plano de Chão: funcionando.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cab, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
-    if (req.method === 'GET' && url.pathname === '/chave') return diz({ chave: await env.COFRE.getByName('cofre').publica() });
-    if (req.method !== 'POST' || !['/avisos', '/apagar'].includes(url.pathname)) return diz({ erro: 'não existe' }, 404);
-    if (req.headers.get('Origin') !== origem) return diz({ erro: 'origem' }, 403);
-    if (+(req.headers.get('Content-Length') || 0) > MAX_CORPO) return diz({ erro: 'grande demais' }, 413);
-    const texto = await req.text();
-    if (texto.length > MAX_CORPO) return diz({ erro: 'grande demais' }, 413);
-    let d; try { d = JSON.parse(texto); } catch { return diz({ erro: 'formato' }, 400); }
-    const sub = lerAssinatura(d?.assinatura, env);
-    if (!sub) return diz({ erro: 'assinatura' }, 400);
-    const lista = url.pathname === '/apagar' ? [] : lerLista(d.lista, Date.now());
-    if (!lista) return diz({ erro: 'lista' }, 400);
-    const celular = env.CELULAR.getByName(await nome(sub.endpoint));
-    await celular.guardar(sub, lista);
-    return diz({ ok: true, avisos: lista.length });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cab, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' } });
+    const chave = req.method + ' ' + url.pathname, rota = Object.hasOwn(ROTAS, chave) && ROTAS[chave];
+    if (!rota) return diz({ erro: 'não existe' }, 404);
+    if (req.method === 'POST' && req.headers.get('Origin') !== origem) return diz({ erro: 'origem' }, 403);
+    if (+(req.headers.get('Content-Length') || 0) > (GRANDES[chave] || MAX_CORPO)) return diz({ erro: 'grande demais' }, 413);
+    return rota(req, env, diz);
   },
 };
 
