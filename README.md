@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.105 (PR 105)
+
+- Lembrete ligado chega com o app fechado, sem chave à parte (pedido do dono). Sem nenhum lembrete ligado, o app avisa o servidor para esquecer o celular. Testar aviso manda pelo servidor quando o celular aceita.
+- Se o servidor não responde, o app espera 2 minutos para tentar de novo.
+
 ## v0.104 (PR 104)
 
 - Avisos com o app fechado para todos, depois do teste do dono no Moto G34 e no iPhone 11. A chave saiu do Desenvolvedor e fica em Configurações › Notificações e lembretes, desligada até a pessoa tocar nela ou ligar um lembrete. Vale para todos os lembretes: pico, tarefas, rota e relatório da hora. Quem desliga a chave não é ligado de novo sozinho.
