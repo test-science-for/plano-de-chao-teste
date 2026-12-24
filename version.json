@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.96.0-beta",
-  "build": "pwa-v104-android",
+  "version": "0.97.0-beta",
+  "build": "pwa-v105-android",
   "language": "pt-BR",
   "notes": [
-    "Lista de Novidades mais curta."
+    "Você escolhe se o app pode enviar erros e uso, sem nome nem dados do plantão."
   ]
 }

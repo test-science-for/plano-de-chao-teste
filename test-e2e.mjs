@@ -1915,6 +1915,31 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.equal(r.fim, '/apagar'); assert.equal(r.guardado, null);
 });
 
+await test('Números de uso: nada sai antes do sim, erro vai sem texto da pessoa, e desligar apaga', async page => {
+  const mandou = [], cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' }; let senhaOk = true;
+  await page.route('**/*.workers.dev/**', async r => {
+    const q = r.request(), c = new URL(q.url()).pathname; if (q.method() !== 'OPTIONS') mandou.push([c, q.postDataJSON(), q.headers().authorization]);
+    if (c === '/dono') return r.fulfill(q.postDataJSON().senha === 'certa' ? { headers: cors, json: { chave: 'K' } } : { status: 401, headers: cors, json: {} });
+    if (c === '/painel') return r.fulfill(senhaOk ? { headers: cors, json: { hoje: 1, semana: 4, mes: 9, instalados: 7, sistemas: [{ nome: 'Android', n: 8 }, { nome: 'iPhone', n: 1 }], versoes: [{ nome: 'v0.97', n: 9 }], dias: [{ dia: '2026-12-24', n: 1 }], erros: [{ msg: '<b>oi', tela: 'rotas', versao: 'v0.97', n: 3, ultimo: '2026-12-24' }], cota: [] } } : { status: 401, headers: cors, json: {} });
+    return r.fulfill({ headers: cors, json: { ok: true } });
+  });
+  assert.equal(await page.evaluate(() => enviaNumeros()), false); assert.equal(mandou.length, 0, 'sem resposta, não envia');
+  await page.locator('[data-action="numeros-sim"]').click();
+  await page.waitForFunction(() => numeros().dia); assert.equal(await page.locator('[data-action="numeros-sim"]').count(), 0, 'pergunta uma vez só');
+  assert.deepEqual(Object.keys(mandou[0][1]), ['id', 'versao', 'sistema', 'instalado', 'erros']); assert.deepEqual(mandou[0][1].erros, []);
+  await page.evaluate(() => { numTentou = 0; return enviaNumeros() }); assert.equal(mandou.length, 1, 'uma vez por dia');
+  await page.evaluate(async () => { logError(`Unexpected token 'M', "Maria 9998" is not valid JSON`); logError(`Cannot read properties of undefined (reading 'date')`); logError(`Can't find variable: foo`); guardaNumeros({ ...numeros(), dia: '', ate: '2020' }); numTentou = 0; await enviaNumeros() });
+  assert.deepEqual(mandou[1][1].erros.map(e => e.msg), ["Can't find variable: foo", 'Cannot read properties of undefined (reading date)', 'Unexpected token …, … is not valid JSON']);
+  await page.evaluate(async () => { guardaNumeros({ ...numeros(), dia: '' }); numTentou = 0; await enviaNumeros() }); assert.deepEqual(mandou[2][1].erros, [], 'o mesmo erro não vai duas vezes');
+  await page.evaluate(() => { state.settings.dev = true; openEdits.add('dev-painel'); save(); go('desenvolvedor') });
+  const cx = page.locator('[data-edit="dev-painel"]');
+  await cx.locator('[name=senha]').fill('errada'); await cx.locator('[data-action="dono-entrar"]').click(); await page.locator('.toast', { hasText: 'Senha errada' }).waitFor();
+  await cx.locator('[name=senha]').fill('certa'); await cx.locator('[name=senha]').press('Enter'); await cx.getByText('9 celulares').first().waitFor();
+  assert.equal(mandou.at(-1)[2], 'Bearer K'); assert.ok((await cx.textContent()).includes('<b>oi')); assert.ok(!(await page.evaluate(() => JSON.stringify(state))).includes('Bearer'), 'a chave fica fora do backup');
+  senhaOk = false; await cx.locator('[data-action="painel-ler"]').click(); await cx.locator('[name=senha]').waitFor();
+  const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => numeros()), { resp: 'nao' });
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
