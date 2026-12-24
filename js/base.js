@@ -29,7 +29,7 @@ const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 function read(form){return Object.fromEntries(new FormData(form).entries())}
 function buzz(p){if(state.settings.haptics===false||!navigator.vibrate)return false;try{return navigator.vibrate(p)}catch{return false}}
 // APP_BUILD só sobe (é ele que acha versão nova); o nome da versão segue o número da PR.
-const APP_BUILD=107,APP_VERSION='v0.99';
+const APP_BUILD=108,APP_VERSION='v0.100';
 const fcat=(f,list)=>list.includes(f)?f:list[0];
 const str=v=>typeof v==='string'?v:'';
 I.lanterna='<path d="M8 2h8v4l-2 3v11a2 2 0 0 1-4 0V9L8 6zM8 6h8M12 12v2"/>';

@@ -164,12 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
-## v0.99 (PR 99)
+## v0.100 (PR 100)
 
 - Ligar outro celular (`js/ligar.js`, `servidor/ligar.js`), em teste na tela Desenvolvedor. Um celular mostra um código de 6 números, o outro digita, os dois conferem o mesmo número e passam a trocar o que mudou. Quem não liga não manda nada.
 - Cada dado leva a hora em que mudou: quando os dois mexem na mesma coisa, vale a mais nova; o resto se soma. Sem internet, guarda e manda depois. Antes de juntar, guarda uma cópia dos dados de cada celular (`ligar:antes`, no mesmo banco das fotos). Se muita coisa some de uma vez, para e pergunta.
 - O servidor recebe tudo embaralhado (AES-GCM) com uma chave que só os dois celulares têm. Fotos, aparência e lembretes ficam em cada celular.
 - `npm run test:ligar`: dois celulares simulados com o servidor de mentira.
+
+## v0.99 (PR 99)
+
+- Envio de erros e uso ligado de padrão, por escolha do dono. A pergunta saiu do Plantão e deu lugar a um aviso curto, uma vez só. Nada sai antes dele, e o envio começa na abertura seguinte. O que vai está escrito em Permissões, com a chave de desligar, na Ajuda, no Sobre e nas Novidades. Quem já tinha tocado em Não enviar continua desligado, também depois de Apagar dados.
 
 ## v0.98 (PR 98)
 

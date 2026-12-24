@@ -1,8 +1,8 @@
 // Tela Novidades. Versão nova entra no topo da lista. Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
-['24/12/2026','0.99','home','Ajustes internos','Preparação para as próximas novidades. Suas telas continuam iguais.'],
+['24/12/2026','0.100','home','Ajustes internos','Preparação para as próximas novidades. Suas telas continuam iguais.'],
+['24/12/2026','0.99','star','Erros e uso ajudam a melhorar o app','Uma vez por dia, o app envia ao criador que este celular usou, a versão, o tipo de celular e os erros que deram. Nunca nome, foto ou dados do plantão. Para desligar: Configurações › Permissões.'],
 ['24/12/2026','0.98','home','Ajustes internos','Melhorias por dentro do app. Suas telas continuam iguais.'],
-['24/12/2026','0.97','star','Ajudar a melhorar o app','O app pergunta se pode enviar, uma vez por dia, que este celular usou, a versão, o tipo de celular e os erros que deram. Nunca nome, foto ou dados do plantão. Nada sai antes de você aceitar, e dá para desligar em Configurações › Permissões.'],
 ['24/12/2026','0.96','star','Novidades mais curtas','A lista ficou menor, só com o que muda no seu dia a dia.'],
 ['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
 ['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],
