@@ -1,6 +1,6 @@
 // Tela Fotos: guardar, câmera, baixar e compartilhar.
 function shareButtons(context,limpar=false){const cat=photoCat(context),n=photoNames(context,cat),c='data-context="'+esc(context)+'"';const sent=n.filter(p=>p.sharedAt).length;return '<div class="photo-bar '+(limpar?'pb-4':'pb-3')+'"><input class="photo-capture" type="file" aria-label="Escolher fotos" tabindex="-1" aria-hidden="true" accept="image/*" multiple data-photo-input '+c+'>'+btn(ic('bk')+'<span>Baixar</span>','download-photos',c,'big')+btn(ic('share')+'<span>Compartilhar</span>','share-photos',c,'big')+btn(ic('cam')+'<span>Foto</span>','photo-shortcut',c,'big')+(limpar?btn(ic('save')+'<span>Salvar</span>','clear-rounds','','big'):'')+'</div>'+(n.length?'<details class="photo-names"><summary>'+n.length+(n.length>1?' fotos tiradas':' foto tirada')+' · '+esc(cat||context)+(sent?' · '+sent+(sent>1?' enviadas':' enviada'):'')+'</summary><ol>'+n.map(p=>'<li>'+esc(p.name)+(p.sharedAt?' ✓':'')+'</li>').join('')+'</ol></details>':'')}
-document.addEventListener('contextmenu',e=>{const f=e.target.closest?.('.photo');if(e.target.tagName==='IMG'||f||e.target.closest?.('a[href]'))e.preventDefault();if(f&&view==='fotos'&&!photoSel){photoSel=new Set([f.dataset.photo]);buzz(60);render()}});
+document.addEventListener('contextmenu',e=>{const f=e.target.closest?.('.photo');if(e.target.tagName==='IMG'||f||e.target.closest?.('a[href]'))e.preventDefault();if(f?.dataset.photo&&view==='fotos'&&!photoSel){photoSel=new Set([f.dataset.photo]);buzz(60);render()}});
 // Cada foto fica no grupo do seu plantão. Sem plantão (ou de plantão excluído), fica no dia em que foi tirada.
 function fotoGrupos(list){const m=new Map();for(const p of list){const s=state.shifts.find(x=>x.id===p.shiftId),d=iso(new Date(p.createdAt||Date.now())),k=s?s.id:'dia-'+d;if(!m.has(k))m.set(k,{k,t:diaBR(s?s.date:d),sub:s?(s.period?periodName(s.period):'Plantão')+(s.id===state.currentShiftId?' · aberto':''):'Fora de plantão',l:[]});m.get(k).l.push(p)}return[...m.values()]}
 const fotoLista=()=>fotoGrupos(photosFor(photoContext).slice().reverse().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))));
@@ -94,13 +94,14 @@ x.fillStyle='#C8F560';
 x.fillRect(X,Y,bar,h);
 x.restore();
 x.textBaseline='middle';
-x.textAlign='left';
+x.textAlign='center';
+const mx=X+bar+(w-bar)/2;
 x.fillStyle='#fff';
 x.font='800 '+Math.round(f*1.15)+'px'+fam;
-x.fillText(title,X+bar+pad,Y+pad+f*.65,w-bar-pad*2);
+x.fillText(title,mx,Y+pad+f*.65,w-bar-pad*2);
 x.fillStyle='#C8F560';
 x.font='700 '+f+'px'+fam;
-x.fillText(day+'  ·  '+hour,X+bar+pad,Y+pad+f*1.9,w-bar-pad*2)}
+x.fillText(day+'  ·  '+hour,mx,Y+pad+f*1.9,w-bar-pad*2)}
 async function imgToBlob(file,cat){const bmp=await createImageBitmap(file).catch(()=>null);if(!bmp)return file;const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);stampCanvas(c,cat,file.lastModified);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.78))}
 async function addPhotoFiles(files,context,category){let n=0;for(const f of files){if(!f.type.startsWith('image/')||f.size>40*1048576){toast('Foto muito grande (mais de 40 MB). Escolha outra.');continue}if(!await storePhoto(await imgToBlob(f,category||context),photoMeta(context,category))){toast('Celular sem espaço para fotos. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');break}n++}if(n){save();askPersist();render();toast(n+(n>1?' fotos salvas':' foto salva'))}}
 function hydratePhotos(){document.querySelectorAll('img[data-photo-id]').forEach(async img=>{const p=state.photos.find(x=>x.id===img.dataset.photoId);if(!p)return;const u=await photoUrl(p);if(u&&img.isConnected)img.src=u});
