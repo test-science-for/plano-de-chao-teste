@@ -6,13 +6,14 @@ import { lerUso } from './painel.js';
 import { ehDono, entrar, temSenha } from './porta.js';
 import { assinar, deB64, embaralhar, novaChave } from './push.js';
 import { MAX_FOLHA, quadro } from './quadro.js';
+import { MAX_RELATORIO, relatorio } from './relatorio.js';
 import { MAX_VOZ, voz } from './voz.js';
 export { Convite, Sala } from './ligar.js';
 export { Painel } from './painel.js';
 
 const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN;
 // Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
-const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /quadro': MAX_FOLHA, 'POST /ligar/troca': MAX_TROCA };
+const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /quadro': MAX_FOLHA, 'POST /relatorio': MAX_RELATORIO, 'POST /ligar/troca': MAX_TROCA };
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
 const TIPOS = {
   rota: ['Rota da hora', 'Hora de passar a rota', 'rotas'],
@@ -74,6 +75,7 @@ const ROTAS = {
   },
   'POST /voz': voz,
   'POST /quadro': quadro,
+  'POST /relatorio': relatorio,
   'GET /painel': async (req, env, diz) => await ehDono(req, env) ? diz(await env.PAINEL.getByName('painel').resumo()) : diz({ erro: 'senha' }, 401),
 };
 

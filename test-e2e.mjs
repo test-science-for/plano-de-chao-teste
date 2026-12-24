@@ -2019,6 +2019,35 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
 });
 
+await test('Relatório com IA (teste): só sai no toque, e linha que não fecha a conta do papel fica com ?', async page => {
+  let pedidos = 0, corpo, linhas = [[0, 19, 1086.2, 57.17, 1086.2], [17, 9, 594.3, 66.03, 7890.91], [18, 32, 2163.23, 67.6, 10054.14], [19, 50, 3268.61, 65.37, 13322.75], [20, 58, 3077.49, 58.07, 16400.24], [21, 1, 18.5, 18.5, 18.5]];
+  await page.route('**/relatorio?*', async r => { pedidos++; corpo = r.request(); await r.fulfill({ json: { linhas }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await page.evaluate(() => {
+    localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); window.loadOcr = async () => {};
+    window.OCR = { quality: () => ({ text: window.tremida ? .05 : .3 }), shiftHours: () => [18, 19, 20, 21, 22, 23, 0, 1, 2, 3], read: async () => ({ key: 'gc', info: { rot: 90 }, rows: [{ h: 18, gc: 32, ok: 2 }, { h: 19, gc: 50, ok: 2 }, { h: 20, gc: 53, ok: 2 }, { h: 22, gc: 39, ok: 0 }] }) };
+    go('desenvolvedor');
+  });
+  await page.locator('[data-action="ri-abre"]').click(); await page.locator('[data-action="ri-per"]', { hasText: 'Noturno' }).click();
+  // Papel claro com riscos no meio de um fundo escuro: vai só o papel, já virado como o leitor do celular achou.
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#ddd'; g.fillRect(500, 200, 700, 800); g.fillStyle = '#333'; for (let y = 240; y < 960; y += 24) for (let x = 540; x < 1160; x += 16) g.fillRect(x, y, 7, 12); return c.toDataURL().split(',')[1]; });
+  await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.waitForFunction(() => ri.cel);
+  const [w, h] = await page.evaluate(() => [ri.papel.width, ri.papel.height]); assert.ok(w > h && w < 1000 && h > 600, 'Papel recortado e virado: ' + w + 'x' + h);
+  assert.equal(pedidos, 0, 'Nada sai do celular antes do toque');
+  await page.locator('[data-action="ri-ler"]').click(); await page.locator('.ri-tab').waitFor();
+  assert.equal(pedidos, 1); assert.match(corpo.url(), /tipo=vendas&periodo=noite$/); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
+  assert.deepEqual(await page.locator('.ri-tab span').allTextContents(), ['18h', '32', '32', '19h', '50', '50', '20h', '53', '58?', '21h', '—', '1?', '22h', '39?', '—', '00h', '—', '19']);
+  assert.equal(await page.locator('.ri-tab .is-dif').count(), 2, 'O que não bate fica marcado nos dois');
+  // Foto tremida: não oferece o envio, porque nela a IA inventa número.
+  await page.evaluate(() => { window.tremida = true; }); await page.locator('[data-action="ri-outra"]').click();
+  await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('.ri', { hasText: 'Foto tremida' }).waitFor(); assert.equal(await page.locator('[data-action="ri-ler"]').count(), 0); assert.equal(pedidos, 1);
+  // Cozinha: produtos ÷ pedidos = média. Sem senha do dono, nem abre.
+  assert.deepEqual(await page.evaluate(() => riConfere([[18, 80, 163, 2.04], [19, 121, 212, 2.25], [20, null, 298, 2.06], [21, 0, 0, 0]], true).map(x => x.ok)), [true, false, false, true]);
+  await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); localStorage.removeItem('plano-de-chao:dono'); }); await page.waitForTimeout(200);
+  await page.locator('[data-action="ri-abre"]').click(); await page.locator('#toast', { hasText: 'senha do dono' }).waitFor(); assert.equal(await page.locator('.ri').count(), 0);
+});
+
 await test('Datas do quadro (teste): só leva o que as duas leituras disseram igual, e campo vazio não apaga', async page => {
   const linhas = ['ARROZ', 'AZEITE', 'BATATA DOCE', 'CAFÉ MOÍDO', 'GORDURA', 'MILHO'];
   let folhas = 0, corpo;

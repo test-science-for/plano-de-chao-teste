@@ -20,14 +20,15 @@ function acamLuz(on) {
 const tela = (w = 0, h = 0) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
 
 // Acha o papel com letras numa amostra pequena em cinza (blocos de 8x8): claro como papel e com tinta. Devolve a caixa em fração do quadro.
-function acharPapel(q, tx, bw, bh, claro) {
+// inteiro: numa foto parada, junta todos os pedaços da folha (letra apagada separa a coluna das horas) e aceita papel longe.
+function acharPapel(q, tx, bw, bh, claro, inteiro) {
   const on = new Uint8Array(bw * bh), k = 170 / claro, lisos = [];
   for (let i = 0; i < q.length; i++) if (q[i] > claro * .5) lisos.push(tx[i] * k);
   lisos.sort((a, b) => a - b);
   const corte = Math.max(4.5, (lisos[lisos.length >> 3] || 0) * 2);
   for (let i = 0; i < q.length; i++) on[i] = q[i] > claro * .5 && tx[i] * k > corte ? 1 : 0;
   // Junta blocos vizinhos (2 para os lados, 1 para cima e para baixo) e fica com o maior grupo: a tabela, não o balcão.
-  const visto = new Uint8Array(bw * bh); let maior = null;
+  const visto = new Uint8Array(bw * bh), grupos = []; let maior = null;
   for (let i = 0; i < on.length; i++) {
     if (!on[i] || visto[i]) continue;
     const xs = [], ys = [], fila = [i]; visto[i] = 1;
@@ -38,12 +39,14 @@ function acharPapel(q, tx, bw, bh, claro) {
         if (X >= 0 && Y >= 0 && X < bw && Y < bh && on[n] && !visto[n]) { visto[n] = 1; fila.push(n) }
       }
     }
-    if (!maior || xs.length > maior.xs.length) maior = { xs, ys };
+    grupos.push({ xs, ys });
+    if (!maior || xs.length > maior.xs.length) maior = grupos.at(-1);
   }
-  if (!maior || maior.xs.length < q.length * .06) return null;
+  if (!maior || maior.xs.length < q.length * (inteiro ? .01 : .06)) return null;
+  if (inteiro) { const l = grupos.filter(g => g.xs.length >= Math.max(6, maior.xs.length * .08)); maior = { xs: l.flatMap(g => g.xs), ys: l.flatMap(g => g.ys) } }
   const f = (a, p) => a.sort((m, n) => m - n)[Math.min(a.length - 1, a.length * p | 0)];
   const x0 = f(maior.xs, .01), x1 = f(maior.xs, .99) + 1, y0 = f(maior.ys, .01), y1 = f(maior.ys, .99) + 1;
-  return x1 - x0 < bw * .3 ? null : { x: x0 / bw, y: y0 / bh, w: (x1 - x0) / bw, h: (y1 - y0) / bh };
+  return x1 - x0 < bw * (inteiro ? .15 : .3) ? null : { x: x0 / bw, y: y0 / bh, w: (x1 - x0) / bw, h: (y1 - y0) / bh };
 }
 
 async function autoCam(f, ar, input) {

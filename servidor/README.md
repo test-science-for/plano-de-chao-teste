@@ -39,6 +39,10 @@ Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos
 
 `POST /quadro?n=4`, só para o dono. Recebe uma foto montada no celular com as datas recortadas (o app manda 4 por vez), sem nome de produto nem assinatura, e devolve as datas lidas. A foto vai para a inteligência artificial da própria Cloudflare (Workers AI, `gemma-4-26b-a4b-it`) e não é guardada. Até 400 folhas por dia, uns 2 mil dos 10 mil neurons grátis. Passou do grátis, para de ler, sem cobrança.
 
+## Relatório por hora (`relatorio.js`, em teste)
+
+`POST /relatorio?tipo=vendas&periodo=noite`, só para o dono. `tipo` é `vendas` ou `cozinha`; `periodo` é `dia` ou `noite`. Recebe a foto do relatório impresso, recortada no papel pelo celular, e devolve só as horas do plantão e os números de cada linha. Usa a mesma inteligência artificial do quadro (`ia.js`) e a foto não é guardada. Quem confere as contas do papel é o app. Até 150 fotos por dia, uns 2 mil dos 10 mil neurons grátis.
+
 ## Rota nova
 
 Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
