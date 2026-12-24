@@ -722,3 +722,4 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 .toast{left:16px}
 .board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin:10px 0}
 #toast.leve{padding:4px 10px;border:0;background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--muted);box-shadow:none;font-size:.8125rem}
+.num-nome,.num-i{display:flex;align-items:center}.num-i{width:40px;height:40px;border:0;background:0;color:var(--muted)}

@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.102 (PR 102)
+
+- Permissões: a linha do envio fica só com "Enviar erros de uso" e a chave. O que é enviado abre no "i" ao lado, o único lugar do app que explica tudo. A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
+
 ## v0.101 (PR 101)
 
 - O aviso de envio de erros aparece leve: letra pequena em cinza, sem caixa escura (`#toast.leve`). Continua legível nos dois temas.

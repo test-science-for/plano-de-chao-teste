@@ -34,6 +34,7 @@ if(a==='toggle-motion'){state.settings.motion=state.settings.motion===false;save
 if(a==='toggle-haptics'){state.settings.haptics=state.settings.haptics===false;save();render();if(state.settings.haptics)buzz(60);return}
 if(a==='test-haptics'){let ok=false;try{ok=!!navigator.vibrate?.([200,100,200])}catch{}toast(ok?'Vibrou? Se não sentiu, tire o celular do modo silencioso: o Chrome não vibra no silencioso.':'Este navegador não deixa o app vibrar.');return}
 if(a==='numeros-sim'){ligaNumeros();return}
+if(a==='numeros-info'){modal('O que é enviado','<p>Vai para o criador do app uma vez por dia: que este celular usou o app, a versão, o tipo de celular e os erros. Nunca nome, foto ou dados do plantão.</p>');return}
 if(a==='numeros-nao'){desligaNumeros();return}
 if(a==='dono-entrar'){await entraDono(el.closest('.form').querySelector('[name=senha]').value.trim());return}
 if(a==='dono-sair'){localStorage.removeItem(DONO_KEY);painelDados=null;painelErro='';render();return}

@@ -2005,6 +2005,7 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   await cx.locator('[name=senha]').fill('certa'); await cx.locator('[name=senha]').press('Enter'); await cx.getByText('9 celulares').first().waitFor();
   assert.equal(mandou.at(-1)[2], 'Bearer K'); assert.ok((await cx.textContent()).includes('<b>oi')); assert.ok(!(await page.evaluate(() => JSON.stringify(state))).includes('Bearer'), 'a chave fica fora do backup');
   senhaOk = false; await cx.locator('[data-action="painel-ler"]').click(); await cx.locator('[name=senha]').waitFor();
+  await page.evaluate(() => { openEdits.add('cfg-pm'); go('config') }); await page.locator('[data-action="numeros-info"]').click(); await page.locator('.modal', { hasText: 'que este celular usou o app' }).waitFor(); await page.locator('.modal [data-action="close"]').click();
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
 });
 
