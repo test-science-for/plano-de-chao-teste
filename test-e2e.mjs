@@ -1573,22 +1573,28 @@ const camEscura = (page, nitido, lanterna) => page.evaluate(([nitido, lanterna])
   window.__ocr = []; window.runOcr = (f, ar, blob) => window.__ocr.push([ar, blob.size]);
 }, [nitido, lanterna]);
 
-await test('Leitura do relatório: com pouca luz a lanterna acende sozinha e a foto sai', async page => {
+await test('Leitura do relatório: a lanterna só acende no botão, mesmo com pouca luz', async page => {
   await camEscura(page, true, true);
   await semVivo(page);
   // No escuro a letra não fica nítida; com a lanterna fica.
   await page.evaluate(() => { const q = window.__q = OCR.quality; OCR.quality = c => window.__luz.at(-1) ? q(c) : { sharp: .05, text: .02 } });
   await page.locator('[data-action="edit-shift"]').first().click();
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
+  await page.locator('.acam-luz:visible').waitFor();
+  await page.waitForTimeout(2600);
+  assert.deepEqual(await page.evaluate(() => window.__luz), [], 'não acendeu sozinha');
+  assert.equal(await page.locator('.acam-msg').textContent(), 'Pouca luz', 'avisa que está escuro; quem decide é a pessoa');
+  await page.locator('.acam-luz').click();
+  assert.equal(await page.locator('.acam-luz').getAttribute('aria-pressed'), 'true');
   await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 8000 });
-  assert.deepEqual(await page.evaluate(() => window.__luz), [true], 'acendeu uma vez');
-  // Quem desliga no botão manda: não acende de novo sozinha, e a foto sai mesmo no escuro.
+  assert.deepEqual(await page.evaluate(() => window.__luz), [true], 'acendeu só no toque');
+  // Na próxima leitura a câmera abre apagada de novo, e lê no escuro sem lanterna.
   await page.evaluate(() => { window.__ocr = []; window.__luz = []; OCR.quality = () => ({ sharp: 0, text: 0 }) });
   await page.locator('.modal .area-cam:has([data-ocr="Drive"])').click();
-  await page.locator('.acam-luz.is-on').click();
+  await page.locator('.acam-luz:visible').waitFor();
   assert.equal(await page.locator('.acam-luz').getAttribute('aria-pressed'), 'false');
   await page.waitForTimeout(2200);
-  assert.equal(await page.evaluate(() => window.__luz.at(-1)), false, 'continua apagada');
+  assert.deepEqual(await page.evaluate(() => window.__luz), [], 'continua apagada');
   await page.evaluate(() => { OCR.quality = window.__q });
   await page.waitForFunction(() => window.__ocr.length > 0, null, { timeout: 8000 });
 });

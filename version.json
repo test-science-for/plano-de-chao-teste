@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.83.0-beta",
-  "build": "pwa-v93-android",
+  "version": "0.84.0-beta",
+  "build": "pwa-v94-android",
   "language": "pt-BR",
   "notes": [
-    "Scanner ao vivo: lê o relatório com a câmera aberta, com os cantos grudando no papel e o pico marcado na linha."
+    "A lanterna do scanner só acende quando você toca no botão."
   ]
 }
