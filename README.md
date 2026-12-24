@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.107 (PR 107)
+
+- Plantão: na fila dos picos, "Próximo" virou o tempo que falta ("em 25 min", "em 1h25"), em todos os picos que ainda vêm. "Agora" e ✓ continuam. `paintPico()` atualiza a caixa a cada 20 segundos e quando o app volta para a tela.
+
 ## v0.106 (PR 106)
 
 - Lembrete ligado chega com o app fechado, sem chave à parte (pedido do dono). Sem nenhum lembrete ligado, o app avisa o servidor para esquecer o celular. Testar aviso manda pelo servidor quando o celular aceita.

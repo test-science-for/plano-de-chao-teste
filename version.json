@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.106.0-beta",
-  "build": "pwa-v115-android",
+  "version": "0.107.0-beta",
+  "build": "pwa-v116-android",
   "language": "pt-BR",
   "notes": [
-    "Os lembretes chegam mesmo com o app fechado, sem precisar ligar nada além do lembrete."
+    "No Plantão, cada pico mostra quanto tempo falta."
   ]
 }
