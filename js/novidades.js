@@ -1,6 +1,7 @@
 // Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
 // Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
+['24/12/2026','0.104','bell','Avisos com o app fechado','Todos os lembretes agora chegam mesmo com o app fechado: pico, tarefas, rota e relatório da hora. Para ligar: Configurações › Notificações e lembretes. No iPhone, o app precisa estar instalado na Tela de Início. Os avisos tocam só no horário do seu turno.'],
 ['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
 ['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],
 ['24/12/2026','0.89','img','Fotos separadas por plantão','Cada plantão tem o seu grupo, com Baixar e Compartilhar próprios. Toque numa foto para ver em tela cheia, deslizar para a próxima e dar zoom. Dá para escrever uma observação, que vai junto na mensagem. Foto apagada fica 7 dias na lixeira. A tela também ficou mais leve. Em Lançar, as quantidades não salvas continuam lá se o app fechar, e Rotas reabre na rota em que você estava.'],
