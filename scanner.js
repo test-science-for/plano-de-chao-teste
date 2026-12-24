@@ -2,14 +2,14 @@
 // Os cantos grudam no papel, o quadro nítido congela enquanto é lido e as horas vão se juntando até completar.
 // Sem o leitor novo (celular antigo, ou sem internet na primeira vez), tira a foto sozinho e lê depois.
 let acam = null;
-// Lanterna: null = o app decide; true/false = a pessoa tocou no botão. luzAuto guarda a última vez que o app precisou acender.
-let luzEsc = null, luzAuto = 0;
 
 function acamClose() {
   if (!acam) return;
   clearInterval(acam.t); acam.s?.getTracks().forEach(t => t.stop()); acam.vivo?.close(); acam.el.remove();
   removeEventListener('popstate', acamClose); acam = null;
 }
+// Lanterna: só o botão acende. A câmera sempre abre com ela apagada.
+// biome-ignore lint/correctness/noUnusedVariables: chamada pelo app.js
 function acamLuz(on) {
   const c = acam, tr = c?.s?.getVideoTracks()[0];
   if (!tr) return;
@@ -162,7 +162,7 @@ async function autoCam(f, ar, input) {
   eu.t = setInterval(() => {
     if (!vale() || eu.busy || !v.videoWidth) return;
     const now = Date.now(), vw = v.videoWidth, vh = v.videoHeight, B = 8, W = 208, bw = W / B, bh = Math.max(4, Math.round(W * vh / vw / B)), H = bh * B;
-    if (lb.hidden && !eu.semLuz && tr.getCapabilities?.().torch) { lb.hidden = false; if (luzEsc || (luzEsc === null && now - luzAuto < 6e5)) acamLuz(true) }
+    if (lb.hidden && !eu.semLuz && tr.getCapabilities?.().torch) lb.hidden = false;
     if (eu.novo) { eu.novo = false; hist.length = 0; prev = null; visto = 0; best = 0 }
     if (eu.luzAt && now - eu.luzAt < 450) return;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; prev = null }
@@ -191,10 +191,8 @@ async function autoCam(f, ar, input) {
     const folha = papel && faixas > 1.8;
     if (!gelo) cantos(folha && lugar({ x: papel.x * vw, y: papel.y * vh, w: papel.w * vw, h: papel.h * vh }, vw, vh));
     if (far) { visto = 0; best = 0 } else { visto ||= now; longe = now }
-    if (!lendo && !lidas) diz(now - longe > 2500 ? 'Aponte para as horas do relatório' : now - qFail < 900 ? 'Focando…' : nome);
+    if (!lendo && !lidas) diz(now - longe > 2500 ? 'Aponte para as horas do relatório' : claro < 95 && !eu.luz && now - t0 > 1500 ? 'Pouca luz' : now - qFail < 900 ? 'Focando…' : nome);
     if (now - t0 > 7000 && !lidas) $('.scan-foto').hidden = false;
-    // Escuro, ou o foco não fecha: acende a lanterna sozinho (se a pessoa não mexeu no botão).
-    if (!far && !gelo && !lb.hidden && !eu.luz && luzEsc === null && now - t0 > 600 && !lidas && (claro < 95 || now - visto > 1500)) { luzAuto = now; acamLuz(true); return }
     if (!far && mo < 4 && sh > best * 1.03) { best = sh; guarda(melhor) }
     if (lendo || far) return;
     // Lê na hora se achou o papel e a letra está nítida. Se o foco não fecha, tenta com o quadro mais nítido que passou: a conta do papel confere os números.

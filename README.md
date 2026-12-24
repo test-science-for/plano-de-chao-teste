@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.84 (PR 84)
+
+- Scanner: a lanterna não acende mais sozinha. A câmera abre sempre com ela apagada e só o botão manda (`acamLuz`). No escuro, sem leitura, o topo mostra "Pouca luz".
+
 ## v0.83 (PR 83)
 - Scanner do relatório ao vivo, no jeito do leitor de QR do iPhone (vídeo do dono): `scanner.js` e `scanner.css`, fora do `app.js`.
 - `OCR.live(area, turno)`: cada quadro nítido vai inteiro para o leitor novo e as horas se juntam (`combine`) até conferir. Hora em dúvida que não chega a 60% do pico não segura a leitura.
