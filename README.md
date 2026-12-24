@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.102 (PR 102)
 
-- Permissões: a linha do envio fica só com "Enviar erros de uso" e a chave. O que é enviado abre no "i" ao lado, o único lugar do app que explica tudo. A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
+- Permissões: a linha do envio fica só com "Enviar erros e uso" e a chave (escolha do dono). A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
 
 ## v0.101 (PR 101)
 
