@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.102 (PR 102)
+
+- Permissões: a linha do envio fica só com "Enviar erros e uso" e a chave (escolha do dono). A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
+
 ## v0.100 (PR 100)
 
 - Ligar outro celular (`js/ligar.js`, `servidor/ligar.js`), em teste na tela Desenvolvedor. Um celular mostra um código de 6 números, o outro digita, os dois conferem o mesmo número e passam a trocar o que mudou. Quem não liga não manda nada.
