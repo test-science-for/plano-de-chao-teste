@@ -1640,6 +1640,22 @@ await test('Configurações › Pessoas por área: mudar a tabela muda a conta',
   assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '6');
 });
 
+await test('Configurações › Procurar nova versão: insiste até achar, com a roda redonda', async page => {
+  let vez = 0;
+  // Primeira conferência falha, a segunda diz que está em dia, a terceira já tem versão nova.
+  await page.route('**/version.json*', r => ++vez === 1 ? r.abort() : r.fulfill({ json: { version: vez > 2 ? '0.999.0-beta' : '0.1.0-beta', build: vez > 2 ? 'pwa-v9999' : 'pwa-v1', notes: [] } }));
+  await more(page, 'config');
+  vez = 0;
+  await page.locator('[data-action="check-update"]').click();
+  const roda = await page.locator('.upd-find .spin').evaluate(e => { const c = getComputedStyle(e); return [c.width, c.height, c.borderRadius, /^(round|superellipse\(1\))$/.test(c.cornerTopLeftShape ?? 'round')] });
+  assert.deepEqual(roda, ['18px', '18px', '50%', true], 'roda redonda, sem o canto suave dos cartões');
+  await page.waitForTimeout(5000);
+  assert.equal(await page.locator('#upd-status').textContent(), 'Procurando nova versão…', 'continua procurando');
+  await page.locator('.upd-new').waitFor({ timeout: 8000 });
+  assert.equal(vez, 3, 'para assim que acha');
+  assert.equal(await page.locator('[data-action="check-update"]').isEnabled(), true);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
