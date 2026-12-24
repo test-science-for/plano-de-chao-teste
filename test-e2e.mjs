@@ -1970,7 +1970,7 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.equal(ag.depois, 0, 'depois do turno não toca');
   const r = await page.evaluate(async () => {
     const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 19, 0, 30).getTime();
-    await ligaFechado(); const ligou = window.pediu.length; await syncFechado(); const parado = window.pediu.length;
+    await syncFechado(); const ligou = window.pediu.length; await syncFechado(); const parado = window.pediu.length;
     state.settings.remindPeak = false; await syncFechado(); const mudou = window.pediu.at(-1); await desligaFechado();
     return { ligou, parado, mudou, fim: window.pediu.at(-1)[0], guardado: fechado() };
   });
@@ -1979,13 +1979,12 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.ok(r.mudou[1].lista.length && r.mudou[1].lista.every(x => x.length === 2 && Number.isInteger(x[0]) && x[1] !== 'pico'), 'só horário e tipo');
   assert.equal(r.fim, '/apagar'); assert.equal(r.guardado, null);
   await page.evaluate(() => { openEdits.add('cfg-nt'); go('config') }); const lem = page.locator('[data-edit="cfg-nt"]');
-  await lem.locator('[data-action="test-notify"]').waitFor(); await lem.locator('[data-action="toggle-fechado"][aria-checked="false"]').click();
-  await lem.locator('[data-action="toggle-fechado"][aria-checked="true"]').waitFor(); await lem.locator('[data-action="test-fechado"]').waitFor();
-  await lem.locator('[data-action="toggle-fechado"]').click(); await lem.locator('[data-action="toggle-fechado"][aria-checked="false"]').waitFor();
-  const pico = lem.locator('[data-action="toggle-remind-peak"]'), rota = lem.locator('[data-action="toggle-remind-hourly"]');
-  await pico.click(); await lem.locator('[data-action="toggle-remind-peak"][aria-checked="true"]').waitFor(); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => fechado()), null, 'quem desligou a chave continua desligado');
-  await page.evaluate(() => localStorage.removeItem(FECHADO_KEY + ':nao')); await rota.click(); await rota.click(); await page.waitForFunction(() => fechado()?.lista); await lem.locator('[data-action="toggle-fechado"][aria-checked="true"]').waitFor();
-  await page.evaluate(() => { state.settings.dev = true; go('desenvolvedor') }); assert.equal(await page.locator('[data-action="toggle-fechado"]').count(), 0, 'saiu do Desenvolvedor');
+  assert.equal(await page.locator('[data-action="toggle-fechado"]').count(), 0, 'sem chave à parte'); await lem.getByText('Chegam mesmo com o app fechado').waitFor();
+  await page.evaluate(() => { for (const k of ['remindPeak', 'remindHourly', 'remindReport', 'remindTasks']) state.settings[k] = false; save(); render(); window.pediu = [] });
+  await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.some(x => x[0] === '/avisos') && fechado()?.lista);
+  await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[0] === '/apagar' && !fechado());
+  await lem.locator('[data-action="test-notify"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[1]?.lista?.some(x => x[1] === 'teste'));
+  assert.equal(await page.evaluate(async () => { testeAt = 0; await sincronizando; await syncFechado(); state.settings.remindPeak = true; falaServidor = async () => { window.falhas = (window.falhas || 0) + 1; throw new Error('fora') }; await syncFechado(); await syncFechado(); return window.falhas }), 1, 'falhou: não insiste a cada volta');
 });
 
 await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pessoa, e desligar apaga', async page => {

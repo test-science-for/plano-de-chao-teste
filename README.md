@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.106 (PR 106)
+
+- Lembrete ligado chega com o app fechado, sem chave à parte (pedido do dono). Sem nenhum lembrete ligado, o app avisa o servidor para esquecer o celular. Testar aviso manda pelo servidor quando o celular aceita.
+- Se o servidor não responde, o app espera 2 minutos para tentar de novo.
+
 ## v0.105 (PR 105)
 
 - Em teste, só na tela Desenvolvedor: Datas do quadro pela foto. O celular recorta as datas, a inteligência artificial do servidor lê duas vezes, e o que der dúvida fica vazio. A pessoa confere ao lado do recorte antes de levar para a Dupla. Precisa da senha do dono.
