@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.84.0-beta",
-  "build": "pwa-v94-android",
+  "version": "0.85.0-beta",
+  "build": "pwa-v95-android",
   "language": "pt-BR",
   "notes": [
-    "A lanterna do scanner só acende quando você toca no botão."
+    "Procurar nova versão dura mais e confere várias vezes, e a roda de carregamento ficou redonda."
   ]
 }

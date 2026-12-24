@@ -163,7 +163,7 @@
 .vt-box .compact-row:first-child,.vt-box .vh+.compact-row{border-top:0!important}
 
 
-@supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.rb-include input,.nav-item,.nav-item span){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
+@supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.rb-include input,.nav-item,.nav-item span,.spin,.scan .icon-button){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel]:not([data-kit=capsula]) :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
 .ocr-hours button{display:grid;padding:4px 0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:center;outline:2px dashed var(--sun);outline-offset:-2px;box-shadow:none}
 .ocr-fix{display:grid;gap:10px;margin-top:10px;padding:12px;border:1.5px solid var(--edge);border-radius:var(--r)}
 .ocr-fix-zoom{max-height:42vh;overflow:auto;border-radius:10px;background:var(--surface-2)}.ocr-fix-img{display:block;width:220%;max-width:none}
@@ -190,7 +190,7 @@
 .link-btn,.report-block .pill{white-space:nowrap;flex:none}
 .set-foot{grid-template-columns:minmax(0,1fr)}
 .upd-find{margin-top:12px}
-.spin{display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+.spin{width:18px;height:18px;border:2.5px solid color-mix(in srgb,currentColor 20%,transparent);border-top-color:currentColor;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{rotate:360deg}}
 .news-list{margin:0;padding-left:18px}.news-list li+li{margin-top:3px}
 /* Densidade Compacta: tudo encolhe na mesma medida (botões, campos, linhas e caixas), sem toque menor que 40px */
