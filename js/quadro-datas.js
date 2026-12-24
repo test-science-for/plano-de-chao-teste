@@ -130,7 +130,7 @@ async function qdLer() {
   if (parou) return qdMostra(vez.c, '<p>' + esc(parou instanceof TypeError ? 'Sem internet ou servidor fora do ar.' : parou.message) + '</p>' + btn('Tentar de novo', 'qd-ler', '', 'primary wide'));
   vez.linhas.filter(l => l.tem).forEach((l, i) => Object.assign(l, qdJunta(lido[0][i], lido[1][i])));
   const n = vez.linhas.filter(l => l.duvida).length;
-  qdMostra(vez.c, '<p class="muted">Confira com o recorte.' + (n ? ' <b>' + n + (n > 1 ? ' ficaram vazias' : ' ficou vazia') + ' por dúvida.</b>' : '') + '</p><div class="qd-lista">' + vez.linhas.map((l, i) => '<div class="qd-linha' + (l.duvida ? ' is-duvida' : '') + '"><b>' + esc(nice(l.nome)) + '</b><img src="' + l.foto + '" alt="Recorte da foto"><input class="input" inputmode="numeric" maxlength="8" placeholder="' + (l.duvida ? 'Qual é?' : 'sem data') + '" data-qd-data="' + i + '" value="' + l.v + '" aria-label="Validade de ' + esc(nice(l.nome)) + '"></div>').join('') + '</div>' + btn('Levar para a Dupla', 'qd-levar', '', 'primary wide'));
+  qdMostra(vez.c, '<p class="muted">Confira com o recorte.' + (n ? ' <b>' + n + (n > 1 ? ' ficaram vazias' : ' ficou vazia') + ' por dúvida.</b>' : '') + '</p><div class="qd-lista">' + vez.linhas.map((l, i) => '<div class="qd-linha' + (l.duvida ? ' is-duvida' : '') + '"><b>' + esc(nice(l.nome)) + '</b><img src="' + l.foto + '" alt="Recorte da foto"><input class="input" inputmode="numeric" maxlength="10" placeholder="' + (l.duvida ? 'Qual é?' : 'sem data') + '" data-qd-data="' + i + '" value="' + l.v + '" aria-label="Validade de ' + esc(nice(l.nome)) + '"></div>').join('') + '</div>' + btn('Levar para a Dupla', 'qd-levar', '', 'primary wide'));
 }
 // Campo vazio não apaga a data que já estava na Dupla.
 function qdLevar() {

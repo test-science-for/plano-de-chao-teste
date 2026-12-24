@@ -1,7 +1,15 @@
 // Avisos no Plantão e lembretes.
 const remindSent=new Set();
 async function notify(title,body,tag,go,at=Math.floor(Date.now()/6e4)*6e4){toast(title+(body?' · '+body:''));buzz([200,100,200]);try{if('Notification'in window&&Notification.permission==='granted'){const reg=await navigator.serviceWorker?.getRegistration?.();if(reg&&(await reg.getNotifications({tag}).catch(()=>[])).some(n=>n.data?.at===at))return;if(reg)reg.showNotification(title,{body,tag,icon:'icons/icon-192.png',badge:'icons/badge-96.png',renotify:true,vibrate:state.settings.haptics===false?[]:[200,100,200],data:{go:go||'',at}});else new Notification(title,{body,tag})}}catch{}}
-function hourDoneAt(sh){const hc=hourCat();if(!hc)return 0;const l=roundItems(hc),r=state.rounds.filter(x=>x.shiftId===sh.id&&x.category===hc&&!(x.missing||[]).length).map(x=>new Date(x.at).getTime()),f=l.length&&l.every(x=>x.checkedBy?.includes(sh.id))?Math.max(...l.map(x=>new Date(x.checkedAt?.[sh.id]||0).getTime())):0;return Math.max(0,f,...r)||0}
+// Quando uma rota foi feita neste plantão: por uma rodada salva sem faltar nada ou por todas as marcações de agora. 0 = não foi; 1 = foi, sem hora guardada.
+const emMs=v=>v&&new Date(v).getTime()||0;
+function rotaFeitaAt(sh,c){const l=roundItems(c);return Math.max(0,...state.rounds.filter(r=>r.shiftId===sh.id&&r.category===c&&!(r.missing||[]).length).map(r=>emMs(r.at)),l.length&&l.every(r=>r.checkedBy?.includes(sh.id))?Math.max(1,...l.map(r=>emMs(r.checkedAt?.[sh.id]))):0)}
+const hourDoneAt=sh=>rotaFeitaAt(sh,hourCat());
+// As outras rotas do plantão: quais faltam e a hora em que a última ficou pronta.
+function rotasGerais(sh){const hc=hourCat(),l=state.routeCats.filter(c=>!isCk(c)&&c!==hc&&roundItems(c).length),falta=l.filter(c=>!rotaFeitaAt(sh,c));return {falta,at:l.length&&!falta.length?Math.max(...l.map(c=>rotaFeitaAt(sh,c))):0}}
+const rotaEstoque=()=>state.routeCats.find(c=>/estocag/i.test(c)&&!isCk(c));
+// Tarefa da lista do turno que fecha sozinha: a hora em que as rotas dela ficaram prontas, ou 0. As de hora em hora não fecham.
+function fechaSozinha(t,sh){const n=fold(t.name);if(!sh||t.times?.length||!(t.categories||[]).includes(periodList(sh))||/relatorio|desperdicio/.test(n)||/validade/.test(n)&&/hora/.test(n))return 0;if(/rota.*validade/.test(n))return rotasGerais(sh).at;const ec=/estocag/.test(n)&&rotaEstoque();return ec?rotaFeitaAt(sh,ec):0}
 function remindTick(){const st=state.settings,sh=shift();
 if(!sh||(!st.remindHourly&&!st.remindPeak&&!st.remindReport&&!st.remindTasks))return;
 const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=today(),rm=+(st.remindReportMin||0);
@@ -17,19 +25,17 @@ function backupNotice(){const lb=state.settings.lastBackup,d=lb?Math.floor((Date
 const redDays=()=>7,lower=n=>{n=nice(n);return n.charAt(0)+n.slice(1).toLowerCase()};
 function dueNotices(){return state.checkCats.map(c=>{const l=(state.checks[c]||[]).map(x=>({x,d:dueInfo(x.date)})).filter(o=>o.d&&o.d.diff<=redDays(c)).sort((a,b)=>a.d.diff-b.d.diff);if(!l.length)return null;const o=l[0],n=l.length-1;return {k:'due-'+c,red:1,diff:o.d.diff,t:lower(o.x.name)+' '+(o.d.diff<0?'vencido há '+-o.d.diff+(o.d.diff===-1?' dia':' dias'):o.d.diff===0?'vence hoje':o.d.diff===1?'vence amanhã':'vence em '+o.d.diff+' dias'),s:c+(n?' · mais '+n+(n>1?' itens':' item'):''),v:'dupla',f:c}}).filter(Boolean).sort((a,b)=>a.diff-b.diff)}
 const periodList=sh=>state.taskCats.find(c=>fold(c)===fold(periodName(sh.period)));
-function shiftNotices(sh){const T=v=>v?new Date(v).getTime():0,cat=periodList(sh),start=T(sh.createdAt),out=[];
+function shiftNotices(sh){const cat=periodList(sh),start=emMs(sh.createdAt),out=[];
 if(!cat)return out;
-const roundAt=c=>Math.max(0,...state.rounds.filter(r=>r.shiftId===sh.id&&r.category===c&&!(r.missing||[]).length).map(r=>T(r.at)));
-const fullAt=c=>{const l=roundItems(c);return l.length&&l.every(r=>r.checkedBy?.includes(sh.id))?Math.max(1,...l.map(r=>T(r.checkedAt?.[sh.id]))):0};
-const catAt=c=>Math.max(roundAt(c),fullAt(c)),hc=hourCat(),gen=state.routeCats.filter(c=>!isCk(c)&&c!==hc&&roundItems(c).length),left=gen.filter(c=>!catAt(c)),genAt=gen.length&&!left.length?Math.max(...gen.map(catAt)):0;
-const logAt=Math.max(0,...state.logs.filter(l=>l.shiftId===sh.id&&/desperd/i.test(l.type)).map(l=>T(l.at)));
-state.tasks.filter(t=>!t.archived&&(t.categories||[]).includes(cat)).forEach(t=>{const n=fold(t.name),k=t.doneBy?.includes(sh.id)?T(t.doneAt?.[sh.id])||1:0,add=(s,v,f)=>out.push({k:t.id,t:t.name,s,v,f});
+const hc=hourCat(),{falta:left,at:genAt}=rotasGerais(sh);
+const logAt=Math.max(0,...state.logs.filter(l=>l.shiftId===sh.id&&/desperd/i.test(l.type)).map(l=>emMs(l.at)));
+state.tasks.filter(t=>!t.archived&&(t.categories||[]).includes(cat)).forEach(t=>{const n=fold(t.name),k=t.doneBy?.includes(sh.id)?emMs(t.doneAt?.[sh.id])||1:0,add=(s,v,f)=>out.push({k:t.id,t:t.name,s,v,f});
 const every=(hrs,last,v,f)=>{last=Math.max(k,last);const m=Math.floor((Date.now()-Math.max(last,start))/6e4);if(m>=hrs*60)add(last>1?'Última às '+timeBR(new Date(last))+', há '+lateTxt(m):'Ainda não feito neste plantão',v,f)};
-if(/validade/.test(n)&&/hora/.test(n)){const b=out.length;every(1,Math.max(hc?catAt(hc):0,genAt),'rotas',hc);const sl=hc?roundItems(hc).map(r=>[r,vOf(hc,r.name)]).filter(([r,v])=>v&&vHours(v.validade)<=2).map(([r,v])=>r.name.replace(/^Quadro Validade:\s*/i,'')+' '+v.validade):[];if(out.length>b&&sl.length)out[b].s+=' · '+sl.slice(0,3).join(', ')+(sl.length>3?' e mais '+(sl.length-3):'')}
-else if(/relatorio/.test(n))every(1,T(state.reportSentAt),'relatorios','');
+if(/validade/.test(n)&&/hora/.test(n)){const b=out.length;every(1,Math.max(rotaFeitaAt(sh,hc),genAt),'rotas',hc);const sl=hc?roundItems(hc).map(r=>[r,vOf(hc,r.name)]).filter(([r,v])=>v&&vHours(v.validade)<=2).map(([r,v])=>r.name.replace(/^Quadro Validade:\s*/i,'')+' '+v.validade):[];if(out.length>b&&sl.length)out[b].s+=' · '+sl.slice(0,3).join(', ')+(sl.length>3?' e mais '+(sl.length-3):'')}
+else if(/relatorio/.test(n))every(1,emMs(state.reportSentAt),'relatorios','');
 else if(/desperdicio/.test(n))every(2,logAt,'lancamentos','');
 else if(/rota.*validade/.test(n)){if(!k&&!genAt)add(left.length?'Falta '+left.slice(0,2).join(', ')+(left.length>2?' e mais '+(left.length-2):''):'',left.length?'rotas':'tarefas',left[0]||cat)}
-else if(/estocag/.test(n)){const ec=state.routeCats.find(c=>/estocag/i.test(c)&&!isCk(c));if(!k&&!(ec&&catAt(ec)))add('',ec?'rotas':'tarefas',ec||cat)}else if(t.times?.length){const r=taskRows([t],sh).find(x=>!rowDone(x)&&lateMin(x,sh));if(r)out.push({k:t.id+'|'+r.k,t:t.name,s:'Era às '+r.time,v:'tarefas',f:cat})}else if(!k)add('','tarefas',cat)});
+else if(/estocag/.test(n)){const ec=rotaEstoque();if(!k&&!fechaSozinha(t,sh))add('',ec?'rotas':'tarefas',ec||cat)}else if(t.times?.length){const r=taskRows([t],sh).find(x=>!rowDone(x)&&lateMin(x,sh));if(r)out.push({k:t.id+'|'+r.k,t:t.name,s:'Era às '+r.time,v:'tarefas',f:cat})}else if(!k)add('','tarefas',cat)});
 return out}
 function noticeRow(n){return '<div class="av-row'+(n.red?' is-red':'')+'"><button type="button" class="av-go" data-action="go" data-view="'+n.v+'"'+(n.f?' data-filter="'+esc(n.f)+'"':'')+'><b>'+esc(n.t)+'</b>'+(n.s?'<small>'+esc(n.s)+'</small>':'')+'</button>'+(n.red?'<span class="av-ar" aria-hidden="true">›</span>':'<label class="check-hit"><input class="check" type="checkbox" data-action="notice-done" data-k="'+n.k+'" aria-label="'+esc(n.t)+' já feito"></label>')+'</div>'}
 function avisos(sh){const red=dueNotices(),yel=shiftNotices(sh),top=yel.slice(0,2),rest=yel.slice(2);if(!red.length&&!yel.length)return '';return '<section class="section avisos" aria-label="Avisos">'+[...red,...top].map(noticeRow).join('')+(rest.length?'<details class="av-more" data-edit="avisos"'+(openEdits.has('avisos')?' open':'')+'><summary>Ver mais '+rest.length+'</summary>'+rest.map(noticeRow).join('')+'</details>':'')+'</section>'}

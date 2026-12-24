@@ -1,6 +1,7 @@
 // Peças de tela e desenho: tema, avisos rápidos, botões, caixas, janelas e render().
 function applyTheme(){const t=state.settings.theme||'light',r=document.documentElement,c=state.settings.contrast||'system';r.dataset.theme=t;const st=state.settings,dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.radius=st.radius||'medio';r.dataset.density=st.density||'compacta';r.dataset.skin='papel';r.dataset.kit=st.skin==='capsula'?'capsula':'carimbo';r.dataset.motion=st.motion===false?'off':'on';r.dataset.contrast=(c==='high'||(c==='system'&&matchMedia('(prefers-contrast: more)').matches))?'high':'normal';const tb=document.querySelector('#theme-btn');if(tb&&tb.dataset.dark!==String(dark)){tb.dataset.dark=dark;tb.innerHTML=ic(dark?'moon':'sun');tb.setAttribute('aria-label',dark?'Trocar para o tema claro':'Trocar para o tema escuro')}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dark?'#161614':'#FBFAF7')}
-const openEdits=new Set();
+// Caixas abertas. A parte da última hora do relatório já nasce aberta: é a que se usa toda hora.
+const openEdits=new Set(['rep-last']);
 document.addEventListener('change',e=>{const k=e.target?.dataset?.shareMsg;if(k==null)return;state.shareMsgs={...(state.shareMsgs||{}),[k]:e.target.value.trim()};save();toast('Mensagem salva')});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
 let avisoEm=0;
@@ -53,6 +54,12 @@ function catPick(cur,n,list,word,note,lab='Mostrando'){return '<details class="c
 function editBox(o){const n=o.items?.length,lb=o.label||(x=>x);
 return '<details class="section card edit-box" data-edit="'+o.key+'"'+(openEdits.has(o.key)?' open':'')+'><summary><h2>'+o.title+'</h2></summary>'+catPick(lb(o.cur),o.cats.length,chips(o.cats,o.cur,o.filter,lb,true),o.word,'','Categoria')+(o.items?'<details class="edit-list" data-edit="'+o.key+'-itens"'+(openEdits.has(o.key+'-itens')?' open':'')+'><summary><span>'+o.itemsWord+'</span><small>'+n+'</small></summary>'+(n?o.items.map(o.line).join(''):'<p class="muted mini">Nenhum ainda.</p>')+'</details>':'')+'<form id="'+o.form+'" class="form"><div id="'+o.form+'-lines">'+'<input class="input" name="'+o.field+'" placeholder="'+o.ph+'" aria-label="'+o.ph+'">'+'</div>'+btn('Salvar',o.save,'','primary')+'</form>'+(o.ctx?msgField(o.ctx):'')+(o.extra||'')+'<details class="edit-list" data-edit="'+o.key+'-cats"'+(openEdits.has(o.key+'-cats')?' open':'')+'><summary><span>Categorias</span><small>'+o.cats.length+'</small></summary>'+o.cats.map(c=>'<button type="button" class="edit-line" data-action="'+o.catEdit+'" data-category="'+esc(c)+'"><span>'+esc(lb(c))+'</span></button>').join('')+'<button type="button" class="edit-line edit-add" data-action="'+o.catAdd+'"><span>+ Nova categoria</span></button></details>'+(o.tail||'')+'</details>'}
 const editLine=(name,attrs)=>'<button type="button" class="edit-line" '+attrs+'><span>'+esc(name)+'</span></button>';
+// Tocar num número já deixa ele escolhido: digitar troca, sem apagar antes. O segundo toque no mesmo campo só põe o cursor.
+let campoNum=null;
+const escolheNum=n=>{if(document.activeElement===n.t&&n.t.value&&n.t.value===n.v)try{n.t.select();n.t.setSelectionRange(0,n.v.length)}catch{}};
+document.addEventListener('focusin',e=>{const t=e.target,n=campoNum=t.matches?.('input[inputmode=numeric],input[inputmode=decimal],input[name=validade]')?{t,v:t.value,em:Date.now()}:null;if(n)setTimeout(()=>escolheNum(n))});
+// No iPhone o toque põe o cursor depois do foco: escolhe de novo quando o toque termina.
+document.addEventListener('click',e=>{const n=campoNum;if(n?.t!==e.target)return;campoNum=null;if(Date.now()-n.em<600)escolheNum(n)});
 // Rolar a tela com o teclado aberto fecha o teclado e o cursor, para a lupa do Android não aparecer.
 let touch0=null;
 document.addEventListener('touchstart',e=>{const p=e.touches[0];touch0=p?{x:p.clientX,y:p.clientY}:null},{passive:true});

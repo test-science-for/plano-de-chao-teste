@@ -20,15 +20,27 @@ state.settings??={};
 let migrated=!!(initialListsAdded||userDefs);
 if(!state.settings.defaultsV18){const rv='Rota de Validade';if(state.routeCats.includes(rv)&&state.routeCats.length>1&&!state.routes.some(r=>(r.categories||[]).includes(rv)))state.routeCats=state.routeCats.filter(c=>c!==rv);if(!state.taskCats.includes('Tarefas'))state.taskCats.unshift('Tarefas');if(!('Promoção' in state.presets))state.presets['Promoção']=[];state.settings.defaultsV18=true;migrated=true}
 if(!state.settings.unarchiveV11){state.tasks.forEach(t=>{if(t.archived)t.archived=false});state.settings.unarchiveV11=true;migrated=true}
+// Até a v0.109 os tempos do relatório eram os mesmos em todos os plantões: ficam com o que está aberto agora. O que estava fora do relatório continua fora.
+if(!state.settings.temposV110){const sh=shift(),t={};for(const k of ['last','day','shift','month']){const m=state.reportMetrics[k]||{},on=!!state.reportSections[k];if(on||Object.values(m).some(Boolean))t[k]={...m,on}}if(state.reportMonth.end)t.month={...t.month,end:state.reportMonth.end};(sh||(state.avulso??={})).tempos??=t;if(sh&&state.reportPeople.sale)((state.reportPeopleByShift??={})[sh.id]??={gp:'',ga:''}).sale??=state.reportPeople.sale;state.settings.temposV110=true;migrated=true}
 if(migrated){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function shift(){return state.shifts.find(x=>x.id===state.currentShiftId)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));applyTheme()}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return}ligMudou()}
-let undoSnap=null,undoTimer=null,undoAfter=null;
+let undoSnap=null,undoTimer=null,undoAfter=null,undoVolta=null;
 const undoKey=()=>JSON.stringify({...state,photos:0,settings:0});
 const WEEK=7*864e5;
 function trashIt(x,kind){x.trashKind=kind;x.trashedAt=now();state.trash=state.trash.filter(t=>!t?.trashedAt||Date.now()-new Date(t.trashedAt)<WEEK);state.trash.push(x)}
 function trashList(){return state.trash.filter(t=>t&&t.trashKind&&Date.now()-new Date(t.trashedAt)<WEEK).sort((a,b)=>String(b.trashedAt).localeCompare(String(a.trashedAt)))}
-function keepUndo(){undoSnap=JSON.stringify(state)}
+// `undoVolta` devolve o que não mora em `state`, como as quantidades digitadas de um lote.
+function keepUndo(){undoSnap=JSON.stringify(state);undoVolta=null}
+// Trocar o nome de uma categoria leva tudo o que é guardado pelo nome dela: itens, lixeira, tempos, rodadas, lotes, datas, fotos e a mensagem das fotos.
+const trocaChave=(o,de,para)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k===de?para:k,v]));
+function renomeiaCat(type,old,nome){const troca=l=>{const i=(l||[]).indexOf(old);if(i>=0)l[i]=nome},ctx={route:'Rotas',task:'Tarefas',log:'Lançamentos'}[type],tempos=type==='route'?roundItems(old).map(r=>[r.name,vTempo(old,r.name)]):[];
+if(type==='route'||type==='task')[...(type==='route'?state.routes:state.tasks),...state.trash.filter(t=>t?.trashKind===type)].forEach(x=>troca(x.categories));
+if(type==='route'){troca(state.routeCats);if(routeFilter===old)routeFilter=nome;state.rounds.forEach(r=>{if(r.category===old)r.category=nome});const M=vMine().itens,de=vChave(old,''),para=vChave(nome,'');if(de!==para)for(const k of Object.keys(M))if(k.startsWith(de)){M[para+k.slice(de.length)]=M[k];delete M[k]}tempos.forEach(([n,v])=>{if(vTempo(nome,n)!==v)vPoe(nome,n,v)})}
+else if(type==='task'){troca(state.taskCats);if(taskFilter===old)taskFilter=nome}
+else if(type==='check'){troca(state.checkCats);if(checkFilter===old)checkFilter=nome;state.checks=trocaChave(state.checks,old,nome);state.duplaFora=trocaChave(state.duplaFora,old,nome);limpoAt=trocaChave(limpoAt,old,nome);for(const t of Object.values(state.duplaLojas?.outras||{}))if(t?.checks&&!(nome in t.checks)){troca(t.cats);t.checks=trocaChave(t.checks,old,nome);t.fora=trocaChave(t.fora,old,nome)}}
+else{state.presets=trocaChave(state.presets,old,nome);if(presetCategory===old)presetCategory=nome;state.logs.forEach(l=>{if(l.type===old)l.type=nome});for(const k of Object.keys(presetQty))if(k.startsWith(old+'|')){presetQty[nome+k.slice(old.length)]=presetQty[k];delete presetQty[k]}}
+if(ctx){[...state.photos,...(state.photoTrash||[])].forEach(p=>{if(p?.context===ctx&&p.category===old)p.category=nome});if(state.shareMsgs)state.shareMsgs=trocaChave(state.shareMsgs,ctx+'|'+old,ctx+'|'+nome)}}
 // Onde a pessoa parou: rota, lista, tipo e quantidades ainda não salvas. Vale só para o plantão em que foi guardado.
 const AGORA_KEY='plano-de-chao:agora';
 let agoraFeito='',apagando=false;

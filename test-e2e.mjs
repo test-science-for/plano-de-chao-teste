@@ -205,9 +205,9 @@ await test('Dupla checagem: Categorias mostra as listas da Dupla', async page =>
 
 await test('Relatórios: abrir bloco, preencher e ver na prévia', async page => {
   await more(page, 'relatorios');
-  await page.locator('details.rb-last summary').click();
-  await page.locator('details.rb-last [data-report-section]').check();
-  await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
+  await page.locator('details.rb-day summary').click();
+  await page.locator('details.rb-day [data-report-section]').check();
+  await page.locator('details.rb-day [data-report-key="MFY"]').fill('45');
   assert.match(await page.locator('#report-preview').textContent(), /MFY: 45✅/);
 });
 
@@ -646,7 +646,7 @@ await test('Cada check de rota guarda a hora, sem mostrar embaixo do item (a lin
 });
 
 await test('Tarefa com horários vira uma linha por rodada e marca cada uma', async page => {
-  const id = await page.evaluate(() => { const t = state.tasks[0]; t.times = ['10:00', '15:00']; save(); render(); return t.id; });
+  const id = await page.evaluate(() => { const t = state.tasks[0]; t.times = ['10:00', '15:00']; taskFilter = t.categories[0]; save(); render(); return t.id; });
   await nav(page, 'tarefas');
   const rows = page.locator(`.check[data-action="toggle-task"][data-id="${id}"]`);
   assert.equal(await rows.count(), 2);
@@ -935,9 +935,8 @@ await test('Visual v0.60: sem quadradinho no título, sem Salvo neste aparelho, 
 await test('Relatórios: sem botão Salvar, o que digita fica salvo', async page => {
   await more(page, 'relatorios');
   assert.equal(await page.locator('[data-action="save-report"]').count(), 0);
-  await page.locator('details.rb-last summary').click();
   await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
-  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).reportMetrics?.last?.MFY === '45', KEY);
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).shifts[0].tempos?.last?.MFY === '45', KEY);
 });
 
 await test('Backup: Mandar envia .txt; se o celular recusar, salva e o selo fica certo', async page => {
@@ -1102,7 +1101,7 @@ await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa 
   assert.equal(await page.locator('[data-check-date][data-id="z0"]').inputValue(), br, 'a data continua depois de fechar o app');
   assert.ok((await data(page)).checks[(await data(page)).checkCats[0]][0].done, 'ficou marcado');
   assert.match(await page.locator('#check-box .compact-row').filter({ hasText: 'Leite integral' }).textContent(), /em 10 d/);
-  await page.locator('[data-action="check-clear"]').click();
+  await page.locator('[data-action="check-clear"]').click(); await askYes(page);
   const l = async () => { const s = await data(page); return s.checks[s.checkCats[0]]; };
   assert.equal((await l()).length, 2, 'os itens continuam');
   assert.ok((await l()).every(x => !x.date && !x.done), 'datas e marcas zeradas');
@@ -1229,17 +1228,16 @@ await test('Mais: aviso de backup atrasado; Ordenar sem a frase; sem seleção d
 
 await test('Relatórios: Limpar tempos apaga só os tempos e dá para desfazer', async page => {
   await more(page, 'relatorios');
-  await page.locator('details.rb-last summary').click();
   await page.locator('details.rb-last [data-report-section]').check();
   const cb = await page.locator('details.rb-last [data-report-section]').boundingBox(), lb = await page.locator('details.rb-last .rb-include').boundingBox();
   assert.ok(cb.x + cb.width > lb.x + lb.width - 4, 'caixinha na direita');
   await page.locator('details.rb-last [data-report-key="MFY"]').fill('45');
   await page.locator('[data-action="clear-report"]').click();
   let d = await data(page);
-  assert.equal(d.reportMetrics.last.MFY, '');
-  assert.equal(d.reportSections.last, true, 'seção continua marcada');
+  assert.equal(d.shifts[0].tempos.last.MFY, '');
+  assert.equal(d.shifts[0].tempos.last.on, true, 'seção continua marcada');
   await page.locator('[data-action="undo"]').click();
-  assert.equal((await data(page)).reportMetrics.last.MFY, '45');
+  assert.equal((await data(page)).shifts[0].tempos.last.MFY, '45');
 });
 
 await test('Sobre: Instalar app no final (navegador) e blocos surgem ao descer', async page => {
@@ -1271,7 +1269,9 @@ await test('Lançar: Salvar lote fixo embaixo diz quantos produtos vão', async 
 });
 
 await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio diz Nada ainda', async page => {
-  await page.evaluate(() => { state.tasks.push({ id: 'atr', name: 'Tarefa atrasada', categories: [state.taskCats[0]], times: ['05:00'] }); save(); render(); });
+  const dia = await page.evaluate(() => { shift().period = 'dia'; save(); return shift().date; });
+  await page.clock.setFixedTime(new Date(dia + 'T12:00:00'));
+  await page.evaluate(() => { state.tasks.unshift({ id: 'fei', name: 'Tarefa feita', categories: ['Diurno'] }); state.tasks.push({ id: 'atr', name: 'Tarefa atrasada', categories: ['Diurno'], times: ['11:00'] }); save(); render(); });
   const tiles = page.locator('.now-tile');
   assert.match(await tiles.nth(0).textContent(), /Lançar\s*—\s*Nada ainda/);
   assert.equal(await tiles.nth(0).locator('i.is-late').count(), 0, 'Nada ainda não fica vermelho');
@@ -1624,7 +1624,6 @@ await test('Excluir plantão: Desfazer na hora e Restaurar por 7 dias em Dados e
 await test('Relatórios: Delivery com teclado de números e dois-pontos sozinho', async page => {
   await more(page, 'relatorios');
   const f = page.locator('[data-report-key="Delivery"]').first();
-  await f.locator('xpath=ancestor::details').locator('summary').first().click();
   assert.equal(await f.getAttribute('inputmode'), 'numeric');
   await f.pressSequentially('4');
   assert.equal(await f.inputValue(), '0:04', 'dois-pontos já no primeiro número');
@@ -1636,6 +1635,379 @@ await test('Relatórios: Delivery com teclado de números e dois-pontos sozinho'
   assert.equal(await f.inputValue(), '0:41', 'apagar volta um número');
   await f.fill(''); await f.pressSequentially('1205');
   assert.equal(await f.inputValue(), '12:05');
+});
+
+// ---- v0.110: os cinco consertos da avaliação ----
+await test('Relatórios: tocar no número já troca, e o segundo toque só põe o cursor', async page => {
+  await more(page, 'relatorios');
+  const f = page.locator('details.rb-last [data-report-key="MFY"]');
+  await f.fill('49'); await f.blur();
+  await f.click(); await page.keyboard.type('52');
+  assert.equal(await f.inputValue(), '52', 'o 49 saiu sem precisar apagar');
+  await page.waitForTimeout(700);
+  await f.click();
+  assert.equal(await f.evaluate(e => e.selectionEnd - e.selectionStart), 0, 'quem quer corrigir um número só toca de novo');
+});
+
+await test('Relatórios: a parte da última hora já vem aberta, e fechar continua valendo', async page => {
+  await more(page, 'relatorios');
+  assert.equal(await page.locator('details.report-block[open]').count(), 1);
+  assert.ok(await page.locator('details.rb-last [data-report-key="MFY"]').isVisible());
+  await page.locator('details.rb-last summary').click();
+  await nav(page, 'plantao'); await more(page, 'relatorios');
+  assert.equal(await page.locator('details.rb-last[open]').count(), 0);
+});
+
+await test('Relatórios: digitou, entra no relatório; a caixinha e apagar tudo tiram', async page => {
+  await more(page, 'relatorios');
+  const bloco = page.locator('details.rb-day'), caixa = bloco.locator('[data-report-section]'), previa = () => page.locator('#report-preview').textContent();
+  await bloco.locator('summary').click();
+  assert.doesNotMatch(await previa(), /Tempos acumulados do dia/);
+  await bloco.locator('[data-report-key="MFY"]').pressSequentially('45');
+  assert.match(await previa(), /Tempos acumulados do dia\s*MFY: 45✅\s*OEPE: Sem acesso❌/);
+  assert.ok(await caixa.isChecked()); assert.equal(await bloco.locator('summary .pill').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.reportKey), 'MFY', 'continua no mesmo campo');
+  await caixa.uncheck();
+  assert.doesNotMatch(await previa(), /Tempos acumulados do dia/, 'tirar na caixinha vale mais');
+  await bloco.locator('[data-report-key="OEPE"]').fill('90');
+  assert.match(await previa(), /do dia\s*MFY: 45✅\s*OEPE: 90✅/, 'digitou de novo, volta');
+  for (const k of ['MFY', 'OEPE']) await bloco.locator(`[data-report-key="${k}"]`).fill('');
+  assert.doesNotMatch(await previa(), /Tempos acumulados do dia/, 'digitado no lugar errado e apagado não deixa Sem acesso no relatório');
+  await caixa.check();
+  assert.match(await previa(), /do dia\s*MFY: Sem acesso❌/, 'marcar em branco segue mandando Sem acesso');
+  await page.reload(); await more(page, 'relatorios');
+  assert.match(await previa(), /do dia\s*MFY: Sem acesso❌/, 'fica guardado');
+});
+
+await test('Relatórios: plantão novo começa em branco, e o antigo guarda os tempos dele', async page => {
+  const velho = (await data(page)).currentShiftId, previa = () => page.locator('#report-preview').textContent();
+  await more(page, 'relatorios');
+  await page.locator('details.rb-last [data-report-key="MFY"]').fill('49');
+  await page.locator('details[data-edit="rep-ind"] summary').click();
+  await page.locator('[data-person="sale"]').fill('12.345,00');
+  await page.locator('details.rb-month summary').click();
+  await page.locator('details.rb-month [data-report-key="MFY"]').fill('47');
+  await page.locator('[data-month="end"]').fill('10');
+  const antes = await previa();
+  assert.match(antes, /MFY: 49✅/); assert.match(antes, /do mês 1 a 10\s*MFY: 47✅/); assert.match(antes, /Venda do Atual: 12\.345,00/);
+  await nav(page, 'plantao');
+  await page.locator('.page-head [data-action="open-shift"]').click();
+  await page.locator('.modal [data-action="start-shift"]').click();
+  await page.locator('[data-action="start-shift-force"]').click();
+  await more(page, 'relatorios');
+  assert.match(await previa(), /^\*?Acompanhamento Loja \(DCR\)\*?\s*Informações\s*Venda do Atual: —\s*G\.P\.: —\s*G\.A\.: —$/, 'nada do plantão anterior');
+  assert.equal(await page.locator('details.rb-last [data-report-key="MFY"]').inputValue(), '');
+  await more(page, 'historico');
+  await page.locator(`[data-action="hist-open"][data-id="${velho}"]`).click();
+  await page.locator('.modal [data-action="open-shift-id"]').click();
+  await more(page, 'relatorios');
+  assert.equal(await previa(), antes, 'o plantão de antes continua com os dele');
+});
+
+await test('Relatórios: atualizar no meio do plantão não perde nem muda o que ia ser enviado', async page => {
+  await page.evaluate(k => {
+    const d = JSON.parse(localStorage.getItem(k)); delete d.settings.temposV110; d.shifts.forEach(s => delete s.tempos); delete d.avulso;
+    d.reportMetrics = { last: { MFY: '49', OEPE: '58', R2P: '65', Delivery: '4:10' }, day: { MFY: '51', OEPE: '', R2P: '', Delivery: '', Pronto: '' }, shift: {}, month: {} };
+    d.reportSections = { last: true, day: false, shift: false, month: false }; d.reportPeople.sale = '9.000,00';
+    localStorage.setItem(k, JSON.stringify(d));
+  }, KEY);
+  await page.reload(); await more(page, 'relatorios');
+  const previa = await page.locator('#report-preview').textContent();
+  assert.match(previa, /última hora\s*MFY: 49✅\s*OEPE: 58✅\s*R2P: 65✅\s*Delivery: 4:10✅/); assert.match(previa, /Venda do Atual: 9\.000,00/);
+  assert.doesNotMatch(previa, /do dia/, 'o que estava fora continua fora');
+  assert.equal(await page.locator('details.rb-day [data-report-key="MFY"]').inputValue(), '51', 'mas o número está lá');
+  assert.equal((await data(page)).reportMetrics.last.MFY, '49', 'nada foi apagado');
+});
+
+await test('Relatórios: número errado diz em que parte está', async page => {
+  await more(page, 'relatorios');
+  await page.locator('details.rb-last [data-report-key="OEPE"]').fill('5a');
+  await page.locator('[data-action="copy-report"]').click();
+  assert.equal(await lastToast(page), 'Corrija o OEPE da última hora');
+});
+
+await test('Lançar: Desfazer no Lote salvo tira o lote e devolve as quantidades', async page => {
+  await nav(page, 'lancamentos');
+  const linha = page.locator('.preset-row').first(), nome = await linha.locator('b').textContent();
+  await linha.locator('[data-action="pq-plus"]').click(); await linha.locator('[data-action="pq-plus"]').click();
+  await page.locator('[name=product]').first().fill('Molho');
+  await page.locator('[name=qty]').first().fill('3');
+  await page.locator('#lot-save-btn').click();
+  assert.equal((await data(page)).logs.length, 1); assert.equal(await page.locator('#lot-save-btn').textContent(), 'Salvar lote');
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal((await data(page)).logs.length, 0, 'o lote saiu');
+  assert.equal(await page.getByLabel('Quantidade de ' + nome).inputValue(), '2', 'e as quantidades voltaram para corrigir');
+  assert.deepEqual(await page.evaluate(() => draft.filter(d => d.product)), [{ product: 'Molho', qty: '3' }]);
+  assert.equal(await page.locator('[name=product]').first().inputValue(), 'Molho');
+  assert.equal(await page.locator('#lot-save-btn').textContent(), 'Salvar lote · 2 produtos');
+});
+
+await test('Lançar: digitar troca o número, e o + soma depois de digitar', async page => {
+  await nav(page, 'lancamentos');
+  const linha = page.locator('.preset-row').first(), q = linha.locator('[data-pqi]');
+  await linha.locator('[data-action="pq-plus"]').click();
+  await q.click(); await page.keyboard.type('5');
+  assert.equal(await q.inputValue(), '5', '1 e digitar 5 é 5');
+  await page.locator('[name=product]').first().fill('Molho');
+  const o = page.locator('[name=qty]').first();
+  await o.click(); await page.keyboard.type('5');
+  assert.equal(await o.inputValue(), '5');
+  await page.locator('[data-action="qty-plus"]').first().click();
+  assert.equal(await o.inputValue(), '6', '5 mais 1 é 6');
+});
+
+await test('Lançar: tocar no número do resumo corrige o que já foi salvo', async page => {
+  await page.evaluate(() => {
+    const id = shift().id, at = h => new Date(Date.now() - h * 36e5).toISOString();
+    state.logs.push({ id: 'A', shiftId: id, type: 'Breaks', at: at(3), dashboard: true, items: [{ product: 'Coca', qty: 2 }, { product: 'Suco', qty: 4 }] },
+      { id: 'B', shiftId: id, type: 'Breaks', at: at(2), dashboard: false, items: [{ product: 'Coca', qty: 3 }] },
+      { id: 'C', shiftId: id, type: 'Breaks', at: at(1), dashboard: false, items: [{ product: 'Coca', qty: 3 }, { product: 'Água', qty: 1 }] });
+    openEdits.add('sum-Breaks'); save(); go('lancamentos');
+  });
+  const campo = p => page.getByLabel('Total de ' + p, { exact: true }), linha = p => page.locator('.sum-row', { has: page.getByLabel('Total de ' + p, { exact: true }) });
+  const total = async p => (await data(page)).logs.flatMap(l => l.items).filter(i => i.product === p).reduce((n, i) => n + i.qty, 0);
+  const muda = async (p, v) => { await campo(p).click(); await page.keyboard.type(v); await page.keyboard.press('Enter'); await page.waitForTimeout(50); };
+  assert.equal(await campo('Coca').inputValue(), '8');
+  await muda('Coca', '4');
+  assert.equal(await total('Coca'), 4); assert.match(await linha('Coca').textContent(), /falta 2/, 'sai primeiro do que ainda não foi lançado');
+  assert.equal((await data(page)).logs.find(l => l.id === 'A').items[0].qty, 2, 'o que já foi lançado fica');
+  assert.match(await lastToast(page), /Coca: 4/);
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal(await campo('Coca').inputValue(), '8', 'Desfazer volta');
+  await muda('Suco', '6');
+  assert.equal(await total('Suco'), 6); assert.match(await linha('Suco').textContent(), /falta 2/, 'o que aumentou ainda falta lançar');
+  assert.equal(await page.evaluate(() => Math.max(...state.logs.map(l => +new Date(l.at))) < Date.now() - 30 * 6e4), true, 'corrigir não conta como lançamento novo no aviso');
+  await muda('Água', '0');
+  assert.equal(await campo('Água').count(), 0, 'zero tira do resumo');
+  await campo('Coca').click(); await page.keyboard.press('Backspace'); await page.keyboard.press('Enter');
+  assert.equal(await campo('Coca').inputValue(), '8', 'em branco não muda nada');
+  await campo('Coca').click(); await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'Enter fecha o teclado');
+});
+
+await test('Validades: número sozinho segue a unidade que já estava', async page => {
+  await page.evaluate(() => {
+    applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Pão na chapa', horas: 1 / 6 }, { nome: 'Alface aberta', horas: 2 }] } }, 'Teste');
+    state.routes.push(...[['r1', 'Queijo'], ['r2', 'Bacon'], ['r3', 'Molho'], ['r4', 'Picles']].map(([id, name]) => ({ id, name, categories: ['Rota teste'], checkedBy: [] }))); state.routeCats.push('Rota teste');
+    state.validadesMinhas = { itens: { 'rota teste|queijo': '10 min', 'rota teste|bacon': '3 dias', 'rota teste|molho': '2h' }, produtos: {} }; save();
+  });
+  await more(page, 'validades');
+  const produto = async (nome, v) => { await page.locator('.v-row', { hasText: nome }).click(); await page.locator('#modal-root [name=validade]').click(); await page.keyboard.type(v); await page.locator('[data-action="save-vprod"]').click(); return page.locator('.v-row', { hasText: nome }).locator('.vt').textContent(); };
+  assert.equal(await produto('Pão na chapa', '15'), '15 min', 'era 10 min: 15 é 15 min, não 15 horas');
+  assert.equal(await lastToast(page), 'Validade: 15 min');
+  assert.equal(await produto('Alface aberta', '3'), '3h'); assert.equal(await produto('Alface aberta', '30 min'), '30 min', 'com a unidade escrita, vale a escrita');
+  await nav(page, 'rotas');
+  await page.evaluate(() => { routeFilter = 'Rota teste'; openEdits.add('Editar rotas').add('Editar rotas-itens'); render(); });
+  const item = async (nome, v) => { await page.locator('.edit-box [data-action="rename-item"]', { hasText: nome }).click(); await page.locator('#modal-root [name=validade]').fill(v); await page.locator('[data-action="save-rename"]').click(); return page.locator('.item-box .compact-row', { hasText: nome }).locator('.vt').textContent(); };
+  assert.equal(await item('Queijo', '15'), '15 min'); assert.equal(await lastToast(page), 'Validade: 15 min');
+  assert.equal(await item('Bacon', '5'), '5 dias'); assert.equal(await item('Bacon', '1'), '1 dia');
+  assert.equal(await item('Molho', '4'), '4h'); assert.equal(await item('Picles', '6'), '6h', 'sem tempo antes, número sozinho é hora');
+});
+
+await test('Renomear rota leva os tempos, as rodadas, as fotos e a mensagem', async page => {
+  await page.evaluate(() => {
+    applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [{ rota: 'Chapa', item: 'Bacon', validade: '4h' }, { rota: 'Balcão', item: 'Bacon', validade: '6h' }], produtos: [] } }, 'Teste');
+    state.routeCats.push('Chapa');
+    state.routes.push({ id: 'r1', name: 'Queijo', categories: ['Chapa', 'Balcão'], checkedBy: [] }, { id: 'r2', name: 'Bacon', categories: ['Chapa'], checkedBy: [] });
+    trashIt({ id: 'r3', name: 'Ovo', categories: ['Chapa'], checkedBy: [] }, 'route');
+    state.validadesMinhas = { itens: { 'chapa|queijo': '10 min', 'balcao|queijo': '20 min' }, produtos: {} };
+    state.shareMsgs = { 'Rotas|Chapa': 'Chapa pronta' }; routeFilter = 'Chapa'; save(); go('rotas');
+  });
+  await addPhotos(page, 1).catch(() => {});
+  await page.evaluate(() => { state.photos.forEach(p => Object.assign(p, { context: 'Rotas', category: 'Chapa' })); save(); go('rotas'); render(); });
+  for (const id of ['r1', 'r2']) await page.locator(`[data-action="toggle-route"][data-id="${id}"]`).click();
+  await page.evaluate(() => { state.rounds.push({ id: 'velha', shiftId: shift().id, category: 'Chapa', number: 1, total: 2, checked: 2, missing: [], at: now() }); openEdits.add('Editar rotas').add('Editar rotas-cats'); save(); render(); });
+  const vt = nome => page.locator('.item-box .compact-row', { hasText: nome }).locator('.vt').textContent();
+  assert.deepEqual([await vt('Queijo'), await vt('Bacon')], ['10 min', '4h']);
+  assert.equal(await page.locator('.photo-names li').count(), 1);
+  await page.locator('[data-action="edit-route-category"][data-category="Chapa"]').click();
+  await page.locator('#modal-root [name=category]').fill('Chapa e fritadeira');
+  await page.locator('[data-action="rename-category"]').click();
+  assert.deepEqual([await vt('Queijo'), await vt('Bacon')], ['10 min', '4h'], 'os tempos foram junto');
+  assert.equal(await page.locator('.round-card').count(), 1, 'a rodada salva continua na rota');
+  assert.equal(await page.locator('.photo-names li').count(), 1, 'a foto também');
+  assert.equal(await page.locator('[data-share-msg]').inputValue(), 'Chapa pronta');
+  // Item que está em duas rotas: trocar o nome não apaga o tempo da outra.
+  await page.evaluate(() => { openEdits.add('Editar rotas-itens'); render(); });
+  await page.locator('.edit-box [data-action="rename-item"]', { hasText: 'Queijo' }).click();
+  await page.locator('#modal-root [name=name]').fill('Queijo fatiado');
+  await page.locator('[data-action="save-rename"]').click();
+  assert.equal(await lastToast(page), 'Nome salvo');
+  assert.equal(await vt('Queijo fatiado'), '10 min');
+  assert.equal(await page.evaluate(() => vOf('Balcão', 'Queijo fatiado').validade), '20 min');
+  // O item excluído antes volta para a rota com o nome novo.
+  await more(page, 'backup'); await page.locator('[data-action="restore-trash"]').click();
+  assert.ok(!(await data(page)).routeCats.includes('Chapa'), 'a rota antiga não volta');
+  assert.deepEqual((await data(page)).routes.find(r => r.id === 'r3').categories, ['Chapa e fritadeira']);
+});
+
+await test('Renomear tipo de lançamento leva os lotes e o que já foi digitado', async page => {
+  await page.evaluate(() => { state.presets.Breaks = ['Água', 'Refri']; presetCategory = 'Breaks'; state.logs.push({ id: 'L', shiftId: shift().id, type: 'Breaks', at: now(), dashboard: false, items: [{ product: 'Água', qty: 2 }] }); openEdits.add('Editar lançamentos').add('Editar lançamentos-cats'); save(); go('lancamentos'); });
+  const ordem = Object.keys((await data(page)).presets);
+  await page.locator('.preset-row', { hasText: 'Água' }).locator('[data-action="pq-plus"]').click();
+  await page.locator('[data-action="edit-log-category"][data-category="Breaks"]').click();
+  await page.locator('#modal-root [name=category]').fill('Lanche da equipe');
+  await page.locator('[data-action="rename-category"]').click();
+  assert.equal((await page.locator('details.cat-pick summary b').first().textContent()).trim(), 'Lanche da equipe', 'continua no mesmo tipo');
+  assert.equal(await page.getByLabel('Quantidade de Água').inputValue(), '1');
+  assert.deepEqual(await page.locator('.sum-type > summary span').allTextContents(), ['Lanche da equipe']);
+  assert.deepEqual(Object.keys((await data(page)).presets), ordem.map(c => c === 'Breaks' ? 'Lanche da equipe' : c), 'na mesma ordem');
+});
+
+await test('Renomear lista da Dupla leva as datas, o que ficou de fora e a outra loja', async page => {
+  await page.evaluate(() => { const c = 'Estoque seco'; state.checks[c] = [{ id: 'a', name: 'Leite', date: '10/01/27', done: true }]; state.duplaFora = { [c]: [{ id: 'b', name: 'Sachê', date: '', done: false }] }; limpoAt[c] = 1; state.duplaLojas = { atual: 'Minha loja', outras: { Shopping: { cats: [c], checks: { [c]: [{ id: 'c', name: 'Copo', date: '11/01/27', done: true }] }, fora: {} } } }; checkFilter = c; openEdits.add('Editar lista').add('Editar lista-cats'); save(); });
+  await more(page, 'dupla');
+  await page.locator('[data-action="edit-check-category"][data-category="Estoque seco"]').click();
+  await page.locator('#modal-root [name=category]').fill('Seco');
+  await page.locator('[data-action="rename-category"]').click();
+  let d = await data(page);
+  assert.equal(d.checks.Seco[0].date, '10/01/27'); assert.equal(d.duplaFora.Seco[0].name, 'Sachê'); assert.equal(await page.evaluate(() => limpoAt.Seco), 1);
+  await page.evaluate(() => lojaTroca('Shopping')); d = await data(page);
+  assert.equal(d.checks.Seco[0].name, 'Copo'); assert.ok(!d.checkCats.includes('Estoque seco'), 'trocar de loja não traz o nome antigo de volta');
+});
+
+const dataNaDupla = async (page, itens) => { await page.evaluate(l => { const c = state.checkCats[0]; state.checks[c] = l.map(([name, date], k) => ({ id: 'd' + k, name, date, done: !!date })); checkFilter = c; save(); }, itens); await more(page, 'dupla'); };
+const itemDupla = async (page, k) => { const d = await data(page); return d.checks[d.checkCats[0]][k]; };
+await test('Dupla checagem: aceita o ano com 4 números', async page => {
+  await dataNaDupla(page, [['Leite', ''], ['Queijo', ''], ['Pão', '']]);
+  const c = k => page.locator(`[data-check-date][data-id="d${k}"]`), foco = () => page.evaluate(() => document.activeElement?.dataset?.id);
+  await c(0).click(); await page.keyboard.type('150320');
+  assert.equal(await foco(), 'd0', 'em "20" ainda falta o resto do ano'); assert.equal((await itemDupla(page, 0)).date, '');
+  await page.keyboard.type('27');
+  assert.equal(await c(0).inputValue(), '15/03/27'); assert.equal((await itemDupla(page, 0)).date, '15/03/27');
+  assert.equal(await foco(), 'd1', 'aí sim vai para o próximo');
+  await page.keyboard.type('150428');
+  assert.equal((await itemDupla(page, 1)).date, '15/04/28', 'com 2 números segue igual'); assert.equal(await foco(), 'd2');
+  await page.keyboard.type('150320'); await c(2).blur();
+  assert.match(await lastToast(page), /Data inválida/); assert.equal((await itemDupla(page, 2)).date, '', 'ano pela metade não vira 2020');
+});
+
+await test('Dupla checagem: digitar por cima da data troca, e sair no meio não mexe em nada', async page => {
+  await dataNaDupla(page, [['Leite', '10/01/27'], ['Queijo', '11/01/27'], ['Pão', '12/01/27']]);
+  const c = k => page.locator(`[data-check-date][data-id="d${k}"]`), foco = () => page.evaluate(() => document.activeElement?.dataset?.id);
+  await c(0).click(); await page.keyboard.type('200227');
+  assert.equal((await itemDupla(page, 0)).date, '20/02/27'); assert.equal(await foco(), 'd1');
+  await page.waitForTimeout(30); await page.keyboard.type('11');
+  assert.equal(await c(1).inputValue(), '11', 'no próximo também já digita por cima');
+  await page.keyboard.type('0127');
+  assert.equal(await foco(), 'd2', 'a mesma data de novo confere e segue');
+  await page.waitForTimeout(30); await page.keyboard.type('3'); await c(2).blur();
+  assert.match(await lastToast(page), /Data inválida/);
+  assert.deepEqual([(await itemDupla(page, 2)).date, (await itemDupla(page, 2)).done, await c(2).inputValue()], ['12/01/27', true, '12/01/27'], 'continua conferido');
+  await c(2).fill(''); await c(2).blur();
+  assert.deepEqual([(await itemDupla(page, 2)).date, (await itemDupla(page, 2)).done], ['', false], 'apagar a data tira a marca');
+  assert.equal(await page.locator('#check-box .compact-row.is-done').count(), 2);
+});
+
+await test('Dupla checagem: Limpar pergunta antes, com quantas datas saem', async page => {
+  await dataNaDupla(page, [['Leite', '10/01/27'], ['Queijo', '11/01/27'], ['Pão', '']]);
+  await page.locator('[data-action="check-clear"]').click();
+  assert.match(await page.locator('.modal').textContent(), /Limpar Estoque seco\?.*2 datas/s);
+  await page.locator('.modal [data-action="ask-no"]').click();
+  assert.equal((await itemDupla(page, 0)).date, '10/01/27');
+  await page.locator('[data-action="check-clear"]').click(); await askYes(page);
+  assert.equal((await itemDupla(page, 0)).date, '');
+  await page.locator('#toast [data-action="undo"]').click();
+  assert.equal((await itemDupla(page, 1)).date, '11/01/27', 'e o Desfazer continua');
+});
+
+await test('Dupla checagem: Data de hoje mudada vale só naquele dia', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
+  await dataNaDupla(page, [['Leite', '28/12/26']]);
+  const prazo = () => page.locator('#check-box .due-txt').textContent(), hora = async h => { await page.clock.setFixedTime(new Date(h)); await page.evaluate(() => render()); };
+  assert.match(await prazo(), /em 10 d/);
+  await page.locator('.ref-box summary').click();
+  await page.locator('[data-ref-date]').fill('2026-12-27'); await page.locator('[data-ref-date]').blur();
+  assert.match(await prazo(), /em 1 d/); assert.match(await page.locator('.ref-box summary').textContent(), /hoje ajustado para 27\/12\/26/);
+  await hora('2026-12-19T02:00:00');
+  assert.match(await prazo(), /em 1 d/, 'a madrugada ainda é o mesmo plantão');
+  await hora('2026-12-19T10:00:00');
+  assert.match(await prazo(), /em 9 d/, 'no outro dia volta sozinho para a data real'); assert.doesNotMatch(await page.locator('.ref-box summary').textContent(), /ajustado/);
+  await page.evaluate(() => { state.settings.refDate = '2026-12-01'; delete state.settings.refDia; render(); });
+  assert.match(await prazo(), /em 9 d/, 'data mudada numa versão antiga não vale mais');
+});
+
+const quadroAgora = (page, k) => page.locator('.now-tile').nth(k);
+await test('Plantão: Tarefas conta só a lista do turno, e abre nela', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
+  await page.evaluate(() => { shift().date = '2026-12-18'; shift().period = 'noite'; state.tasks.forEach(t => { t.times = [] }); taskFilter = ''; save(); go('plantao'); render(); });
+  const n = await page.evaluate(() => state.tasks.filter(t => !t.archived && t.categories.includes('Noturno')).length), todas = await page.evaluate(() => state.tasks.filter(t => !t.archived).length);
+  assert.ok(todas > n && n === 5);
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas5Faltam$/);
+  await nav(page, 'tarefas');
+  assert.equal((await page.locator('.cat-pick > summary b').first().textContent()).trim(), 'Noturno', 'pela barra de baixo também');
+  await page.locator('.cat-pick > summary').first().click(); await page.locator('.cat-pick [data-action="task-filter"][data-filter="SMP"]').first().click();
+  await nav(page, 'plantao'); await quadroAgora(page, 1).click();
+  assert.equal((await page.locator('.cat-pick > summary b').first().textContent()).trim(), 'Noturno');
+  assert.equal(await page.locator('.item-box [data-action="toggle-task"]').count(), 5, 'o mesmo número do Plantão');
+  // Plantão novo abre na lista dele, não na que ficou do anterior.
+  await page.evaluate(() => { taskFilter = 'SMP'; render(); });
+  await nav(page, 'plantao'); await page.locator('.page-head [data-action="open-shift"]').click(); await page.locator('.modal [data-action="period-set"][data-v="dia"]').click();
+  await page.locator('.modal [data-action="start-shift"]').click(); await page.locator('[data-action="start-shift-force"]').click();
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas2Faltam$/);
+  await nav(page, 'tarefas');
+  assert.equal((await page.locator('.cat-pick > summary b').first().textContent()).trim(), 'Diurno');
+});
+
+await test('Plantão: tarefa com hora de outra lista aparece atrasada só no turno dela', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
+  await page.evaluate(() => { shift().date = '2026-12-18'; shift().period = 'noite'; state.tasks.forEach(t => { t.times = [] }); state.tasks.push({ id: 'dia', name: 'Contar caixa', categories: ['Tarefas'], times: ['10:00'], doneBy: [] }); save(); go('plantao'); render(); });
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas5Faltam$/, 'a das 10h é do turno do dia: não está 12 horas atrasada');
+  await page.evaluate(() => { state.tasks.push({ id: 'noite', name: 'Brixagem', categories: ['Tarefas'], times: ['21:00'], doneBy: [] }); save(); render(); });
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas51 atrasada$/);
+  await quadroAgora(page, 1).click();
+  assert.equal((await page.locator('.cat-pick > summary b').first().textContent()).trim(), 'Tarefas', 'abre onde está a atrasada');
+  assert.equal(await page.locator('.compact-row.is-late').count(), 1);
+  await page.evaluate(() => { const s = shift().id; state.tasks.filter(t => t.categories.includes('Noturno')).forEach(t => t.doneBy = [s]); save(); go('plantao'); });
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas11 atrasada$/, 'com a lista feita e uma atrasada, não diz Feito');
+  await page.evaluate(() => { state.tasks.find(t => t.id === 'noite').doneBy = [shift().id + '@21:00']; save(); render(); });
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas✓Feito$/);
+});
+
+await test('Plantão: Rotas mostra a hora em que foi feita, até a próxima hora', async page => {
+  const hora = async (h, anda) => { await page.clock.setFixedTime(new Date('2026-12-18T' + h + ':00')); await page.evaluate(a => a ? paintAgora() : render(), anda); };
+  await page.clock.setFixedTime(new Date('2026-12-18T20:03:00'));
+  await page.evaluate(() => { shift().date = '2026-12-18'; shift().period = 'noite'; const c = hourCat(); roundItems(c).forEach(r => { r.checkedBy = [shift().id]; markAt(r, 'checkedAt', shift().id, true); }); routeFilter = c; save(); go('plantao'); render(); });
+  const n = await page.evaluate(() => roundItems(hourCat()).length);
+  assert.match(await quadroAgora(page, 2).textContent(), /^Rotas✓Feito 20:03$/);
+  await page.evaluate(() => closeRound());
+  assert.match(await quadroAgora(page, 2).textContent(), /^Rotas✓Feito 20:03$/, 'salvar a rodada não volta para o começo');
+  assert.ok((await quadroAgora(page, 2).getAttribute('class')).includes('is-ok'));
+  await hora('20:59', true); assert.match(await quadroAgora(page, 2).textContent(), /Feito 20:03/);
+  await hora('21:00', true); assert.equal(await quadroAgora(page, 2).textContent(), 'Rotas' + n + 'Faltam', 'na hora seguinte volta a faltar, com a tela parada');
+  await page.evaluate(() => { const r = roundItems(hourCat())[0]; r.checkedBy = [shift().id]; save(); render(); });
+  assert.equal(await quadroAgora(page, 2).textContent(), 'Rotas' + (n - 1) + 'Faltam');
+  // Feita perto da virada vale para a hora que vem, como no lembrete.
+  await hora('21:55'); await page.evaluate(() => { roundItems(hourCat()).forEach(r => { r.checkedBy = [shift().id]; markAt(r, 'checkedAt', shift().id, true); }); return closeRound(); });
+  await hora('22:20'); assert.match(await quadroAgora(page, 2).textContent(), /Feito 21:55/);
+  await hora('22:46'); assert.match(await quadroAgora(page, 2).textContent(), /Faltam/);
+  // Rodada salva com item faltando não é Feito, e também não volta para o começo: mostra quantos foram, e a que horas.
+  const salva = quantos => page.evaluate(k => { roundItems(hourCat()).slice(0, k).forEach(r => { r.checkedBy = [shift().id]; }); return closeRound(); }, quantos);
+  await salva(n); assert.match(await quadroAgora(page, 2).textContent(), /^Rotas✓Feito 22:46$/);
+  await hora('22:50'); await salva(n - 1);
+  assert.equal(await quadroAgora(page, 2).textContent(), 'Rotas' + (n - 1) + '/' + n + 'Às 22:50');
+  assert.ok(!(await quadroAgora(page, 2).getAttribute('class')).includes('is-ok'));
+  await hora('23:41', true); assert.equal(await quadroAgora(page, 2).textContent(), 'Rotas' + n + 'Faltam');
+});
+
+await test('Tarefas: Rota de validades fecha sozinha quando todas as rotas foram feitas', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-18T20:10:00'));
+  await page.evaluate(() => { shift().date = '2026-12-18'; shift().period = 'noite'; taskFilter = 'Noturno'; state.tasks.push({ id: 'hh', name: 'Rota Validade (hora a hora)', categories: ['Noturno'], times: [], doneBy: [] }, { id: 'fora', name: 'Rota de validades do estoque', categories: ['SMP'], times: [], doneBy: [] }); save(); go('tarefas'); });
+  const marca = todas => page.evaluate(todas => { const cs = state.routeCats.filter(c => !isCk(c) && c !== hourCat() && roundItems(c).length); (todas ? cs : cs.slice(1)).forEach(c => roundItems(c).forEach(r => { r.checkedBy = [shift().id]; markAt(r, 'checkedAt', shift().id, true); })); save(); render(); }, todas);
+  const linha = page.locator('.compact-row', { has: page.locator('.row-main b', { hasText: /^Rota de validades$/ }) }), caixa = linha.locator('input.check');
+  await marca(false);
+  assert.ok(!await caixa.isChecked(), 'falta uma rota');
+  await marca(true);
+  assert.ok(await caixa.isChecked()); assert.match(await linha.textContent(), /✓ 20:10/); assert.match(await linha.getAttribute('class'), /is-done/);
+  assert.equal(await page.locator('.compact-row', { hasText: 'hora a hora' }).locator('input.check').isChecked(), false, 'a de hora em hora não fecha');
+  assert.equal(await page.evaluate(() => state.tasks.some(t => (t.doneBy || []).length)), false, 'nada foi marcado por ele: o app só mostra o que já sabe');
+  await caixa.click();
+  assert.match(await lastToast(page), /rotas/i); assert.ok(await caixa.isChecked(), 'desmarcar é em Rotas');
+  await nav(page, 'plantao');
+  assert.match(await quadroAgora(page, 1).textContent(), /^Tarefas5Faltam$/, 'das 6 da lista, 5 faltam');
+  await page.evaluate(() => { const r = roundItems('Balcão')[0]; r.checkedBy = []; save(); taskFilter = 'Noturno'; go('tarefas'); });
+  assert.ok(!await caixa.isChecked(), 'desmarcou uma rota, volta a faltar');
+  assert.equal(await page.evaluate(() => rowDone(taskRows([state.tasks.find(t => t.id === 'fora')], shift())[0])), false, 'só a da lista do turno');
 });
 
 await test('Resumo da operação vazio mostra Preencher picos', async page => {
