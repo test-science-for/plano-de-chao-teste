@@ -35,6 +35,10 @@ Só de quem aceitou no app. Uma vez por dia o celular manda um número sorteado 
 
 Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos e para um celular só. A chave que abre os dados nasce em um celular e vai para o outro também embaralhada: o servidor guarda linhas que não consegue ler, só a última versão de cada uma. Ele vê quantas linhas são, o tamanho e a hora, nunca o conteúdo. Desligar apaga tudo na hora, e um par parado some em 90 dias.
 
+## Datas do quadro (`quadro.js`, em teste)
+
+`POST /quadro?n=4`, só para o dono. Recebe uma foto montada no celular com as datas recortadas (o app manda 4 por vez), sem nome de produto nem assinatura, e devolve as datas lidas. A foto vai para a inteligência artificial da própria Cloudflare (Workers AI, `gemma-4-26b-a4b-it`) e não é guardada. Até 400 folhas por dia, uns 2 mil dos 10 mil neurons grátis. Passou do grátis, para de ler, sem cobrança.
+
 ## Rota nova
 
 Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.

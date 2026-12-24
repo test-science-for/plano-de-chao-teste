@@ -117,7 +117,7 @@ function desenvolvedor() {
   const erros = recentErrors();
   if (!apDados) apAtualiza();
   return head('Desenvolvedor') +
-    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + '</section>' +
+    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() : '') + '</section>' +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-fechado', 'Avisos com o app fechado', fechadoBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +

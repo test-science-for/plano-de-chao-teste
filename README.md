@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.103 (PR 103)
+
+- Em teste, só na tela Desenvolvedor: Datas do quadro pela foto. O celular recorta as datas, a inteligência artificial do servidor lê duas vezes, e o que der dúvida fica vazio. A pessoa confere ao lado do recorte antes de levar para a Dupla. Precisa da senha do dono.
+- Ler o quadro pela foto não se perde mais quando há outro cartaz com a palavra "gerente" na foto, nem quando o título Validades é lido junto com Produtos.
+
 ## v0.102 (PR 102)
 
 - Permissões: a linha do envio fica só com "Enviar erros e uso" e a chave (escolha do dono). A frase sobre o Chrome saiu; os botões Desativar e Conferir já mostram o caminho.
