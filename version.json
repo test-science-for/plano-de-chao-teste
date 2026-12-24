@@ -1,9 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.107.0-beta",
-  "build": "pwa-v116-android",
+  "version": "0.108.0-beta",
+  "build": "pwa-v117-android",
   "language": "pt-BR",
-  "notes": [
-    "No Plantão, cada pico mostra quanto tempo falta."
-  ]
+  "notes": []
 }

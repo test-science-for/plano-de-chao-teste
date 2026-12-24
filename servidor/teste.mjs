@@ -120,6 +120,22 @@ let aceitos = 0; for (let i = 0; i < 310; i++) if ((await uso('novo' + i)).statu
 assert.equal(aceitos, 299, 'Limite de celulares novos por dia');
 agora += 100 * D; await uso(9); p = await (await ve(dono)).json(); assert.deepEqual([p.mes, p.erros.length], [1, 0], 'Dado velho some sozinho');
 assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), true); assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), false);
+// Relatório impresso: só o dono, só as horas do plantão, e só números chegam ao app.
+{
+  const foto = new Uint8Array(500).fill(1); foto.set([0xff, 0xd8]);
+  const manda = (q, corpo = foto, k = dono) => servidor.fetch(new Request('https://s.dev/relatorio?' + q, { method: 'POST', headers: { Origin: ORIGEM, Authorization: 'Bearer ' + k }, body: corpo }), env);
+  let ia = [], content = '00:00 19 1086.20 57.17 1086.20\n04:00 9 1.00 1.00 1.00\n18:00 3? 2,163.23 67.60 10,054.14\n19:00 50 3268.61\n20:00 53 1.00 1.00 1.00\n20:00 35 1.00 1.00 1.00\nThe rest is unreadable.';
+  env.AI = { run: async (m, x) => { ia.push([m, x]); return { choices: [{ message: { content } }] }; } };
+  const V = 'tipo=vendas&periodo=noite';
+  assert.equal((await manda(V, foto, 'A'.repeat(43))).status, 401); assert.equal((await manda('tipo=vendas&periodo=toString')).status, 400); assert.equal((await manda('tipo=x&periodo=dia')).status, 400); assert.equal((await manda(V, new Uint8Array(500))).status, 400); assert.equal((await manda(V, new Uint8Array(900001).fill(255))).status, 413);
+  assert.equal(ia.length, 0, 'Pedido recusado não gasta');
+  assert.deepEqual(await (await manda(V)).json(), { linhas: [[0, 19, 1086.2, 57.17, 1086.2], [18, null, 2163.23, 67.6, 10054.14], [19, 50, 3268.61, null, null]] }, 'Hora fora do plantão, repetida e conversa ficam de fora');
+  assert.match(ia[0][1].messages[0].content[1].text, /sales report.*\n?.*hours 00, 01, 02, 03, 17, 18, 19, 20, 21, 22 and 23,/);
+  content = '18:00-19:00 80 163 2.04\n19:00 - 20:00 121 272 2.25 14 3 5'; assert.deepEqual(await (await manda('tipo=cozinha&periodo=noite')).json(), { linhas: [[18, 80, 163, 2.04], [19, 121, 272, 2.25]] });
+  env.AI.run = async () => { throw new Error('4006: you have used up your daily free allocation'); }; assert.equal((await manda(V)).status, 429);
+  env.AI.run = async () => { throw new Error('fora do ar'); }; assert.equal((await manda(V)).status, 502);
+}
+
 // 9. Datas do quadro: só o dono, só foto pequena, com limite, e na dúvida devolve '?'.
 {
   const foto = new Uint8Array(500).fill(1); foto.set([0xff, 0xd8]);

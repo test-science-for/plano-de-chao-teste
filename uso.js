@@ -13,7 +13,7 @@ const BOTOES = {
   'share-report': 'Compartilhar relatório', 'copy-report': 'Copiar relatório', 'clear-report': 'Limpar tempos', 'save-crew': 'Salvar G.P. e G.A.',
   'open-shift': 'Novo plantão', 'start-shift': 'Abrir plantão', 'save-shift': 'Salvar plantão', 'edit-shift': 'Editar plantão', 'hist-open': 'Ver plantão antigo', 'open-shift-id': 'Abrir plantão antigo',
   'rename-item': 'Editar item', 'task-notes': 'Editar tarefa', 'add-route-batch': 'Criar item de rota', 'add-task-batch': 'Criar tarefa', 'add-preset-batch': 'Criar produto', 'add-check-batch': 'Criar item de quadro',
-  'lig-mostra': 'Mostrar código para ligar', 'lig-digita': 'Digitar código para ligar', 'lig-agora': 'Trocar agora com o outro celular', 'lig-solta': 'Desligar o outro celular', 'export-backup': 'Enviar backup', 'download-backup': 'Baixar backup', 'theme-toggle': 'Sol e lua no topo', 'open-feedback': 'Relatar problema', 'check-update': 'Procurar nova versão', 'open-tour': 'Ver tour', 'v-info': 'Ver validade', undo: 'Desfazer', 'voz-liga': 'Falar as datas', 'voz-para': 'Parar a voz', 'voz-item': 'Escolher item da voz', 'voz-volta': 'Desfazer item da voz', 'voz-levar': 'Levar datas da voz'
+  'lig-mostra': 'Mostrar código para ligar', 'lig-digita': 'Digitar código para ligar', 'lig-agora': 'Trocar agora com o outro celular', 'lig-solta': 'Desligar o outro celular', 'export-backup': 'Enviar backup', 'download-backup': 'Baixar backup', 'theme-toggle': 'Sol e lua no topo', 'open-feedback': 'Relatar problema', 'check-update': 'Procurar nova versão', 'open-tour': 'Ver tour', 'v-info': 'Ver validade', undo: 'Desfazer', 'voz-liga': 'Falar as datas', 'voz-para': 'Parar a voz', 'voz-item': 'Escolher item da voz', 'voz-volta': 'Desfazer item da voz', 'voz-levar': 'Levar datas da voz', 'ri-abre': 'Relatório com IA (teste)', 'ri-ler': 'Ler relatório com IA (teste)'
 };
 // Caixas que abrem e fecham, pelo começo do data-edit: o resto pode ter nome escrito pela pessoa.
 const CAIXAS = [['Editar lançamentos', 'Editar lançamentos'], ['Editar rotas', 'Editar rotas'], ['Editar tarefas', 'Editar tarefas'], ['Editar lista', 'Editar lista (Dupla)'], ['Envios', 'Envios'], ['avisos', 'Ver mais avisos'], ['cfg-ap', 'Aparência'], ['cfg-lb', 'Pessoas por área'], ['cfg-tq', 'Toque e fotos'], ['cfg-nt', 'Notificações e lembretes'], ['cfg-pm', 'Permissões'], ['cfg-uso', 'Uso do app'], ['rep-', 'Tempos do relatório'], ['sum-', 'Resumo por produto']].map(([p, n], i) => [p, n, 'c' + i]);
@@ -117,7 +117,7 @@ function desenvolvedor() {
   const erros = recentErrors();
   if (!apDados) apAtualiza();
   return head('Desenvolvedor') +
-    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() : '') + '</section>' +
+    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Relatório com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + '</section>' +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
     (SERVIDOR_AVISOS ? caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
