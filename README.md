@@ -167,6 +167,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.101 (PR 101)
 
 - O aviso de envio de erros aparece leve: letra pequena em cinza, sem caixa escura (`#toast.leve`). Continua legível nos dois temas.
+- Novidades mostra só o que dá para usar no app. Saíram os cartões 0.96, 0.98 e 0.99, e versão sem novidade para quem usa não ganha mais cartão.
 
 ## v0.99 (PR 99)
 

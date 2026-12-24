@@ -3,7 +3,5 @@
   "version": "0.101.0-beta",
   "build": "pwa-v109-android",
   "language": "pt-BR",
-  "notes": [
-    "Aviso de envio de erros mais leve."
-  ]
+  "notes": []
 }
