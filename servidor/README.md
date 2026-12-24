@@ -31,6 +31,10 @@ Só de quem aceitou no app. Uma vez por dia o celular manda um número sorteado 
 
 `POST /voz` recebe um pedaço de fala (WAV de 16 kHz, até 16 segundos) e devolve `{ texto }`. Usa o Whisper da própria Cloudflare (ligação `AI`). O som só existe durante o pedido: não é guardado nem vai para registro. Até 1500 falas por dia; a cota grátis da IA dá perto de 200 minutos de fala por dia. Passou, responde 429 até as 21h de Brasília, sem cobrança.
 
+## Ligar dois celulares (`ligar.js`)
+
+Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos e para um celular só. A chave que abre os dados nasce em um celular e vai para o outro também embaralhada: o servidor guarda linhas que não consegue ler, só a última versão de cada uma. Ele vê quantas linhas são, o tamanho e a hora, nunca o conteúdo. Desligar apaga tudo na hora, e um par parado some em 90 dias.
+
 ## Rota nova
 
 Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.

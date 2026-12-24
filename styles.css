@@ -721,3 +721,5 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 @media (max-width:340px){.hero .hero-dates h2{font-size:2.1rem}}
 .toast{left:16px}
 .board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin:10px 0}
+#lig-passo .lig-codigo{margin:14px 0;font:700 3.2rem/1 var(--sign);text-align:center;font-variant-numeric:tabular-nums}
+.lig-campo{font:700 2rem/1.2 var(--sign);text-align:center}
