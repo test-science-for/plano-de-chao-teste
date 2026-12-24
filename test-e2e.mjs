@@ -2024,7 +2024,7 @@ await test('Relatório com IA (teste): só sai no toque, e linha que não fecha 
   await page.route('**/relatorio?*', async r => { pedidos++; corpo = r.request(); await r.fulfill({ json: { linhas }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
   await page.evaluate(() => {
     localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); window.loadOcr = async () => {};
-    window.OCR = { quality: () => ({ text: window.tremida ? .05 : .3 }), shiftHours: () => [18, 19, 20, 21, 22, 23, 0, 1, 2, 3], read: async () => ({ key: 'gc', info: { rot: 90 }, rows: [{ h: 18, gc: 32, ok: 2 }, { h: 19, gc: 50, ok: 2 }, { h: 20, gc: 53, ok: 2 }, { h: 22, gc: 39, ok: 0 }] }) };
+    window.OCR = { quality: () => ({ text: window.ruim ? .1 : .3, light: window.ruim }), shiftHours: () => [18, 19, 20, 21, 22, 23, 0, 1, 2, 3], read: async () => ({ key: 'gc', info: { rot: 90 }, rows: [{ h: 18, gc: 32, ok: 2 }, { h: 19, gc: 50, ok: 2 }, { h: 20, gc: 53, ok: 2 }, { h: 22, gc: 39, ok: 0 }] }) };
     go('desenvolvedor');
   });
   await page.locator('[data-action="ri-abre"]').click(); await page.locator('[data-action="ri-per"]', { hasText: 'Noturno' }).click();
@@ -2038,10 +2038,12 @@ await test('Relatório com IA (teste): só sai no toque, e linha que não fecha 
   assert.equal(pedidos, 1); assert.match(corpo.url(), /tipo=vendas&periodo=noite$/); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
   assert.deepEqual(await page.locator('.ri-tab span').allTextContents(), ['18h', '32', '32', '19h', '50', '50', '20h', '53', '58?', '21h', '—', '1?', '22h', '39?', '—', '00h', '—', '19']);
   assert.equal(await page.locator('.ri-tab .is-dif').count(), 2, 'O que não bate fica marcado nos dois');
-  // Foto tremida: não oferece o envio, porque nela a IA inventa número.
-  await page.evaluate(() => { window.tremida = true; }); await page.locator('[data-action="ri-outra"]').click();
-  await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await page.locator('.ri', { hasText: 'Foto tremida' }).waitFor(); assert.equal(await page.locator('[data-action="ri-ler"]').count(), 0); assert.equal(pedidos, 1);
+  // Foto tremida ou escura: não oferece o envio, porque nela a IA inventa número.
+  for (const [luz, aviso] of [[180, 'Foto tremida'], [27, 'Foto escura']]) {
+    await page.evaluate(l => { window.ruim = l; }, luz); await page.locator('[data-action="ri-outra"]').click();
+    await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await page.locator('.ri', { hasText: aviso }).waitFor(); assert.equal(await page.locator('[data-action="ri-ler"]').count(), 0); assert.equal(pedidos, 1);
+  }
   // Cozinha: produtos ÷ pedidos = média. Sem senha do dono, nem abre.
   assert.deepEqual(await page.evaluate(() => riConfere([[18, 80, 163, 2.04], [19, 121, 212, 2.25], [20, null, 298, 2.06], [21, 0, 0, 0]], true).map(x => x.ok)), [true, false, false, true]);
   await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); localStorage.removeItem('plano-de-chao:dono'); }); await page.waitForTimeout(200);

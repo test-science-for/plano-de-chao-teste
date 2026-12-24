@@ -45,9 +45,9 @@ async function riFoto(file) {
   } catch { if (riVivo(vez)) { riInicio(); toast('Não deu para abrir essa foto'); } return; }
   if (!riVivo(vez)) return;
   const t = performance.now(), abriu = loadOcr();
-  // Foto muito tremida não é enviada: a IA inventa os números, e inventa de um jeito que fecha a conta do papel.
-  // Medido nas fotos de teste: onde ela inventou, a régua de letra deu até 0,06; nas nítidas o bastante, 0,14 ou mais.
-  abriu.then(() => { vez.ruim = OCR.quality(vez.papel).text < .1; if (riVivo(vez)) riPrevia(); }, () => { if (riVivo(vez)) riPrevia(); });
+  // Foto muito tremida ou muito escura não é enviada: nela a IA erra ou inventa os números, às vezes de um jeito que fecha a conta do papel.
+  // Medido nas fotos de teste: onde ela errou o pico ou inventou, a régua de letra deu até 0,15; nas que ela leu sem erro, 0,22 ou mais.
+  abriu.then(() => { const q = OCR.quality(vez.papel); vez.ruim = q.text < .18 ? OCR_TIP[q.light < 60 ? 'dark' : 'blur'] : null; if (riVivo(vez)) riPrevia(); }, () => { if (riVivo(vez)) riPrevia(); });
   // O leitor do celular já vai lendo. Se achar o papel virado, a imagem também vira.
   abriu.then(() => OCR.read(file, vez.tipo === 'Cozinha' ? 'Cozinha' : 'Balcão', vez.per)).then(r => {
     vez.cel = { s: performance.now() - t, l: (r.rows || []).map(x => ({ h: x.h, v: x[r.key], ok: !ocrUnsure(x) })) };
@@ -55,7 +55,7 @@ async function riFoto(file) {
   }).catch(e => { logError('OCR: ' + (e?.message || e)); vez.cel = { s: 0, l: [] }; }).then(() => { if (riVivo(vez) && vez.ia) riTabela(); });
 }
 function riPrevia() {
-  if (ri.ruim) riMostra('<div class="ri-foto"></div><p><b>' + OCR_TIP.blur[0] + '.</b> ' + OCR_TIP.blur[1] + '</p>' + btn('Outra foto', 'ri-outra', '', 'primary wide'));
+  if (ri.ruim) riMostra('<div class="ri-foto"></div><p><b>' + ri.ruim[0] + '.</b> ' + ri.ruim[1] + '</p>' + btn('Outra foto', 'ri-outra', '', 'primary wide'));
   else riMostra('<div class="ri-foto"></div><p class="mini muted">Só esta imagem vai para o servidor. Nada fica guardado lá.</p><div class="button-row">' + btn('Girar', 'ri-gira') + btn('Ler com IA', 'ri-ler', '', 'primary') + '</div>');
   document.querySelector('.ri-foto').append(ri.papel);
 }

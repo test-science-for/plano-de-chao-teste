@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.108 (PR 108)
 
-- Em teste, só na tela Desenvolvedor: Relatório com IA. A mesma foto é lida pelo celular e pela inteligência artificial do servidor, lado a lado, com o que não bate marcado. A foto só sai do celular no toque em Ler com IA, e vai só o papel recortado. Foto tremida demais nem é enviada, porque nela a IA inventa número. Precisa da senha do dono.
+- Em teste, só na tela Desenvolvedor: Relatório com IA. A mesma foto é lida pelo celular e pela inteligência artificial do servidor, lado a lado, com o que não bate marcado. A foto só sai do celular no toque em Ler com IA, e vai só o papel recortado. Foto muito tremida ou muito escura nem é enviada, porque nela a IA inventa número. Precisa da senha do dono.
 
 ## v0.107 (PR 107)
 
