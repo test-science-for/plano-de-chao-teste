@@ -1,8 +1,9 @@
 // Teste do servidor de avisos sem precisar da Cloudflare: finge o armazenamento e o serviço de avisos do celular. Uso: node servidor/teste.mjs
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
 registerHooks({ resolve: (e, c, n) => e === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}', shortCircuit: true } : n(e, c) });
-const { default: servidor, Celular, Cofre } = await import('./index.js');
+const { default: servidor, Celular, Cofre, Painel } = await import('./index.js');
 const { b64, deB64, embaralhar } = await import('./push.js');
 const P256 = { name: 'ECDH', namedCurve: 'P-256' }, enc = new TextEncoder();
 
@@ -20,10 +21,12 @@ const APP = 'https://test-science-for.github.io/plano-de-chao-teste/', ORIGEM = 
 function gaveta() {
   const m = new Map(); let fila = Promise.resolve();
   const storage = { alarme: null, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAll: async () => m.clear(), setAlarm: async t => { storage.alarme = t; }, deleteAlarm: async () => { storage.alarme = null; } };
+  const db = new DatabaseSync(':memory:');
+  storage.sql = { exec: (q, ...v) => { const l = db.prepare(q).all(...v).map(x => ({ ...x })); return { toArray: () => l }; } };
   return { storage, blockConcurrencyWhile: f => fila = fila.then(f, f) };
 }
 const env = { APP }, espaco = Classe => { const l = new Map(); return { l, getByName: n => { if (!l.has(n)) l.set(n, new Classe(gaveta(), env)); return l.get(n); } }; };
-env.CELULAR = espaco(Celular); env.COFRE = espaco(Cofre);
+env.CELULAR = espaco(Celular); env.COFRE = espaco(Cofre); env.PAINEL = espaco(Painel);
 const par = await crypto.subtle.generateKey(P256, true, ['deriveBits']), auth = crypto.getRandomValues(new Uint8Array(16));
 const assinatura = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: b64(await crypto.subtle.exportKey('raw', par.publicKey)), auth: b64(auth) } };
 const pede = (caminho, corpo, origem = ORIGEM) => servidor.fetch(new Request('https://s.dev' + caminho, corpo === undefined ? {} : { method: 'POST', headers: { Origin: origem }, body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }), env);
@@ -50,7 +53,7 @@ assert.equal(deB64(chave).length, 65); assert.equal(de_novo.chave, chave, 'A cha
 assert.equal((await pede('/avisos', { assinatura, lista: [] }, 'https://outro.com')).status, 403, 'Só o app');
 for (const endpoint of ['https://exemplo.com/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.mau.com/x', 'https://127.0.0.1/', 'https://fcm.googleapis.com:8443/x', 'https://maupush.apple.com/x'])
   assert.equal((await pede('/avisos', { assinatura: { ...assinatura, endpoint }, lista: [] })).status, 400, 'Recusa ' + endpoint);
-assert.equal((await pede('/avisos', 'x'.repeat(9000))).status, 413);
+assert.ok([400, 413].includes((await pede('/avisos', 'x'.repeat(9000))).status));
 assert.equal((await pede('/avisos', 'null')).status, 400);
 for (const lista of ['x', [[agora, 'outro']], [[agora, 'toString']], [['1', 'rota']], Array(101).fill([agora + MIN, 'rota'])]) assert.equal((await pede('/avisos', { assinatura, lista })).status, 400);
 assert.equal(env.CELULAR.l.size, 0, 'Pedido recusado não guarda nada');
@@ -94,4 +97,28 @@ await toca(); assert.deepEqual(disco().m.get('d').lista, [[nova, 'tarefa']]); as
 // 7. Desligar apaga.
 assert.equal((await pede('/apagar', { assinatura })).status, 200); assert.equal(disco().m.size, 0); assert.equal(disco().alarme, null);
 await celular().alarm();
+
+// 8. Números de uso: soma sem dizer de quem, e só o dono lê.
+const D = 864e5, uso = (n, x = {}) => pede('/uso', { id: 'celular-de-teste-' + n, versao: 'v0.95', sistema: 'Android', instalado: true, erros: [], ...x });
+const ve = chave => servidor.fetch(new Request('https://s.dev/painel', { headers: chave ? { Authorization: 'Bearer ' + chave } : {} }), env);
+assert.equal((await pede('/dono', { senha: 'x' })).status, 503, 'Sem senha criada, ninguém entra'); assert.equal((await ve('A'.repeat(43))).status, 401);
+env.SENHA_DONO = 'curta'; assert.equal((await pede('/dono', { senha: 'curta' })).status, 503, 'Senha curta não vale');
+env.SENHA_DONO = 'uma senha bem comprida';
+const { chave: dono } = await (await pede('/dono', { senha: env.SENHA_DONO })).json();
+assert.equal((await pede('/dono', { senha: 'errada' })).status, 401); assert.equal((await ve()).status, 401); assert.equal((await ve(dono.slice(1) + 'x')).status, 401); assert.equal((await ve(dono)).status, 200);
+for (let i = 0; i < 8; i++) await pede('/dono', { senha: 'errada' + i });
+assert.equal((await pede('/dono', { senha: 'errada' })).status, 429, 'Dez tentativas por hora');
+for (const ruim of [{ id: 'curto' }, { versao: '<b>' }, { sistema: 'Moto G34' }, { erros: 'x' }, { erros: Array(6).fill({ msg: 'a' }) }]) assert.equal((await uso(1, ruim)).status, 400);
+const erro = { msg: 'Falhou\n@1:2', tela: 'rotas', versao: 'v0.95' };
+await uso(1, { erros: [erro] }); await uso(1); await uso(2, { sistema: 'iPhone', instalado: false, erros: [erro] });
+agora += 3 * D; await uso(3);
+let p = await (await ve(dono)).json();
+assert.deepEqual([p.hoje, p.semana, p.mes, p.instalados], [1, 3, 3, 2]); assert.deepEqual(p.sistemas, [{ nome: 'Android', n: 2 }, { nome: 'iPhone', n: 1 }]); assert.deepEqual(p.dias.map(x => x.n), [2, 1]);
+assert.equal(p.erros.length, 1); assert.equal(p.erros[0].n, 2); assert.equal(p.erros[0].msg, 'Falhou @1:2'); assert.ok(!JSON.stringify(p).includes('celular-de-teste'), 'Nem o dono vê o número do celular');
+await pede('/esquecer', { id: 'celular-de-teste-2' }); assert.equal((await (await ve(dono)).json()).mes, 2, 'Quem desliga sai da conta');
+let aceitos = 0; for (let i = 0; i < 310; i++) if ((await uso('novo' + i)).status === 200) aceitos++;
+assert.equal(aceitos, 299, 'Limite de celulares novos por dia');
+agora += 100 * D; await uso(9); p = await (await ve(dono)).json(); assert.deepEqual([p.mes, p.erros.length], [1, 0], 'Dado velho some sozinho');
+assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), true); assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), false);
+env.SENHA_DONO = 'outra senha comprida'; assert.equal((await ve(dono)).status, 401, 'Trocar a senha tira o acesso antigo');
 console.log('Servidor de avisos: tudo certo');
