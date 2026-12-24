@@ -166,7 +166,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 
 ## v0.99 (PR 99)
 
-- Envio de erros e uso ligado de padrão, por escolha do dono. A pergunta saiu do Plantão e deu lugar a um aviso curto, uma vez só. Nada sai antes dele, e o envio começa na abertura seguinte. O que vai está escrito em Permissões, com a chave de desligar, na Ajuda, no Sobre e nas Novidades. Quem já tinha tocado em Não enviar continua desligado, também depois de Apagar dados.
+- Envio de erros e uso ligado de padrão, por escolha do dono. A pergunta saiu do Plantão e deu lugar a um aviso curto, uma vez só. Nada sai antes dele, e o envio começa na abertura seguinte. O que vai está escrito por inteiro em Configurações › Permissões, junto da chave de desligar; as Novidades apontam para lá. Quem já tinha tocado em Não enviar continua desligado, também depois de Apagar dados.
 
 ## v0.98 (PR 98)
 
