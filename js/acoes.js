@@ -3,7 +3,7 @@ async function action(e){const el=e.target.closest('[data-action]');
 if(!el)return;
 if(!(el.tagName==='INPUT'&&el.type==='checkbox'))e.preventDefault();
 const a=el.dataset.action;
-if(usoAction(a,el))return;
+if(usoAction(a,el)||vozAcao(a,el))return;
 if(a==='fotos-delete-all'){const list=photosFor(photoContext);if(!list.length)return;if(await perguntar('Apagar '+list.length+(list.length>1?' fotos':' foto')+(photoContext==='Geral'?' de todas as telas':' de '+photoContext)+'?','Ficam 7 dias na lixeira, no fim desta tela.','Apagar')){trashPhotos(list);render();undoToast(list.length+(list.length>1?' fotos apagadas':' foto apagada'))}return}
 if(a==='delete-photo'){const p=state.photos.find(x=>x.id===el.dataset.id);if(!p)return;await fecharFoto();document.querySelector('#modal-root').innerHTML='';trashPhotos([p]);render();undoToast('Foto na lixeira');return}
 if(a==='foto-share'){const p=state.photos.find(x=>x.id===el.dataset.id);if(p)await sharePhotoSet([p],comNotas('',[p]));return}

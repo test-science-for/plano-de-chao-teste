@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.92 (PR 92)
+
+- Desenvolvedor vira o lugar dos testes: Telas e Botões começam fechados e há a Dupla com voz (`js/voz.js`), com datas à parte (`plano-de-chao:voz-teste`). A Dupla do app só muda em Levar para a Dupla.
+
 ## v0.90 (PR 90)
 
 - Aviso quando o plantão aberto é de outro dia (uma pergunta por dia e uma linha no Plantão). O dia da loja vira às 5h (`diaLoja`), também nas tarefas com horário e na data do plantão novo.
