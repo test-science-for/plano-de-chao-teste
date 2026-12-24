@@ -147,14 +147,31 @@ await test('Salvar lote passa por baixo do topo', async page => {
     const lote = document.querySelector('.lot-save'), topo = document.querySelector('.topbar');
     if (!lote) return 'sem lote';
     let viu = 0;
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 15) {
-      scrollTo(0, y);
+    for (let y = 0; y < rolagem().scrollHeight; y += 15) {
+      rolagem().scrollTo(0, y);
       const a = lote.getBoundingClientRect(), b = topo.getBoundingClientRect();
       if (a.top + 14 < b.bottom && a.bottom > b.top + 20) { viu++; if (document.elementFromPoint(innerWidth / 2, Math.max(a.top + 14, b.top + 8))?.closest('.lot-save')) return 'cobre'; }
     }
     return viu ? 'ok' : 'não cruzou';
   });
   assert.equal(cobre, 'ok');
+}, true);
+await test('A página fica parada: quem rola é a caixa do app, e a barra de baixo não sai do fundo', async page => {
+  await fecha(page);
+  for (const tela of TELAS) {
+    const r = await page.evaluate(async t => {
+      go(t);
+      await new Promise(r => setTimeout(r, 60));
+      const caixa = rolagem(), barra = document.querySelector('.bottom-nav');
+      scrollTo(0, 500); caixa.scrollTop = 1e6;
+      const ultimo = document.querySelector('#app').lastElementChild.getBoundingClientRect(), b = barra.getBoundingClientRect();
+      return { pagina: scrollY, sobra: document.documentElement.scrollHeight - innerHeight, barra: Math.round(b.bottom - innerHeight), tapado: ultimo.bottom > b.top + 1 };
+    }, tela);
+    assert.deepEqual(r, { pagina: 0, sobra: 0, barra: 0, tapado: false }, tela);
+  }
+  await page.evaluate(() => { go('mais'); go('dupla'); });
+  assert.equal(await page.evaluate(() => rolou()), 0, 'tela nova começa no topo');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.bottom-nav')).touchAction), 'none');
 }, true);
 await test('A barra de baixo some enquanto o teclado está aberto', async page => {
   await fecha(page);
