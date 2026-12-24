@@ -3,7 +3,7 @@ async function action(e){const el=e.target.closest('[data-action]');
 if(!el)return;
 if(!(el.tagName==='INPUT'&&el.type==='checkbox'))e.preventDefault();
 const a=el.dataset.action;
-if(usoAction(a,el)||vozAcao(a,el)||ligAction(a,el))return;
+if(usoAction(a,el)||vozAcao(a,el)||qdAcao(a)||ligAction(a,el))return;
 if(a==='fotos-delete-all'){const list=photosFor(photoContext);if(!list.length)return;if(await perguntar('Apagar '+list.length+(list.length>1?' fotos':' foto')+(photoContext==='Geral'?' de todas as telas':' de '+photoContext)+'?','Ficam 7 dias na lixeira, no fim desta tela.','Apagar')){trashPhotos(list);render();undoToast(list.length+(list.length>1?' fotos apagadas':' foto apagada'))}return}
 if(a==='delete-photo'){const p=state.photos.find(x=>x.id===el.dataset.id);if(!p)return;await fecharFoto();document.querySelector('#modal-root').innerHTML='';trashPhotos([p]);render();undoToast('Foto na lixeira');return}
 if(a==='foto-share'){const p=state.photos.find(x=>x.id===el.dataset.id);if(p)await sharePhotoSet([p],comNotas('',[p]));return}
@@ -29,7 +29,7 @@ if(a==='ref-today'){state.settings.refDate='';save();render();return}
 if(a==='persist-storage'){const ok=await navigator.storage?.persist?.();render();toast(ok?'Dados protegidos neste celular':'O navegador não liberou agora. Instale o app e tente de novo.');updateStorage();return}
 if(a==='theme-toggle'){state.settings.theme=document.querySelector('#theme-btn')?.dataset.dark==='true'?'light':'dark';buzz(30);save();render();return}
 if(a==='pick-theme'){state.settings.theme=el.dataset.v;save();render();return}
-if(a==='toggle-remind-hourly'||a==='toggle-remind-peak'||a==='toggle-remind-report'||a==='toggle-remind-tasks'){const k=a==='toggle-remind-hourly'?'remindHourly':a==='toggle-remind-peak'?'remindPeak':a==='toggle-remind-tasks'?'remindTasks':'remindReport';state.settings[k]=!state.settings[k];save();render();if(state.settings[k])await ligaLembrete();return}
+if(a==='toggle-remind-hourly'||a==='toggle-remind-peak'||a==='toggle-remind-report'||a==='toggle-remind-tasks'){const k=a==='toggle-remind-hourly'?'remindHourly':a==='toggle-remind-peak'?'remindPeak':a==='toggle-remind-tasks'?'remindTasks':'remindReport';state.settings[k]=!state.settings[k];save();render();await mudaLembrete(state.settings[k]);return}
 if(a==='toggle-motion'){state.settings.motion=state.settings.motion===false;save();applyTheme();render();return}
 if(a==='toggle-haptics'){state.settings.haptics=state.settings.haptics===false;save();render();if(state.settings.haptics)buzz(60);return}
 if(a==='test-haptics'){let ok=false;try{ok=!!navigator.vibrate?.([200,100,200])}catch{}toast(ok?'Vibrou? Se não sentiu, tire o celular do modo silencioso: o Chrome não vibra no silencioso.':'Este navegador não deixa o app vibrar.');return}
@@ -38,9 +38,7 @@ if(a==='numeros-nao'){desligaNumeros();return}
 if(a==='dono-entrar'){await entraDono(el.closest('.form').querySelector('[name=senha]').value.trim());return}
 if(a==='dono-sair'){localStorage.removeItem(DONO_KEY);painelDados=null;painelErro='';render();return}
 if(a==='painel-ler'){lePainel();return}
-if(a==='toggle-fechado'){if(fechado()&&Notification.permission==='granted'){await desligaFechado();try{localStorage.setItem(FECHADO_KEY+':nao','1')}catch{}toast('Avisos com o app fechado desligados');render()}else await ligaFechado();return}
-if(a==='test-fechado'){await testaFechado();return}
-if(a==='test-notify'){askNotify().then(()=>notify('Teste de lembrete','Assim o aviso vai aparecer','teste'));return}
+if(a==='test-notify'){await testaAviso();return}
 if(a==='tour-step'){tour(+el.dataset.i,true);return}
 if(a==='tour-end'){document.querySelector('#modal-root').innerHTML='';history.back();return}
 if(a==='open-tour'){tour(0);return}

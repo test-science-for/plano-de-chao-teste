@@ -1973,7 +1973,7 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.equal(ag.depois, 0, 'depois do turno não toca');
   const r = await page.evaluate(async () => {
     const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 19, 0, 30).getTime();
-    await ligaFechado(); const ligou = window.pediu.length; await syncFechado(); const parado = window.pediu.length;
+    await syncFechado(); const ligou = window.pediu.length; await syncFechado(); const parado = window.pediu.length;
     state.settings.remindPeak = false; await syncFechado(); const mudou = window.pediu.at(-1); await desligaFechado();
     return { ligou, parado, mudou, fim: window.pediu.at(-1)[0], guardado: fechado() };
   });
@@ -1982,13 +1982,12 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.ok(r.mudou[1].lista.length && r.mudou[1].lista.every(x => x.length === 2 && Number.isInteger(x[0]) && x[1] !== 'pico'), 'só horário e tipo');
   assert.equal(r.fim, '/apagar'); assert.equal(r.guardado, null);
   await page.evaluate(() => { openEdits.add('cfg-nt'); go('config') }); const lem = page.locator('[data-edit="cfg-nt"]');
-  await lem.locator('[data-action="test-notify"]').waitFor(); await lem.locator('[data-action="toggle-fechado"][aria-checked="false"]').click();
-  await lem.locator('[data-action="toggle-fechado"][aria-checked="true"]').waitFor(); await lem.locator('[data-action="test-fechado"]').waitFor();
-  await lem.locator('[data-action="toggle-fechado"]').click(); await lem.locator('[data-action="toggle-fechado"][aria-checked="false"]').waitFor();
-  const pico = lem.locator('[data-action="toggle-remind-peak"]'), rota = lem.locator('[data-action="toggle-remind-hourly"]');
-  await pico.click(); await lem.locator('[data-action="toggle-remind-peak"][aria-checked="true"]').waitFor(); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => fechado()), null, 'quem desligou a chave continua desligado');
-  await page.evaluate(() => localStorage.removeItem(FECHADO_KEY + ':nao')); await rota.click(); await rota.click(); await page.waitForFunction(() => fechado()?.lista); await lem.locator('[data-action="toggle-fechado"][aria-checked="true"]').waitFor();
-  await page.evaluate(() => { state.settings.dev = true; go('desenvolvedor') }); assert.equal(await page.locator('[data-action="toggle-fechado"]').count(), 0, 'saiu do Desenvolvedor');
+  assert.equal(await page.locator('[data-action="toggle-fechado"]').count(), 0, 'sem chave à parte'); await lem.getByText('Chegam mesmo com o app fechado').waitFor();
+  await page.evaluate(() => { for (const k of ['remindPeak', 'remindHourly', 'remindReport', 'remindTasks']) state.settings[k] = false; save(); render(); window.pediu = [] });
+  await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.some(x => x[0] === '/avisos') && fechado()?.lista);
+  await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[0] === '/apagar' && !fechado());
+  await lem.locator('[data-action="test-notify"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[1]?.lista?.some(x => x[1] === 'teste'));
+  assert.equal(await page.evaluate(async () => { testeAt = 0; await sincronizando; await syncFechado(); state.settings.remindPeak = true; falaServidor = async () => { window.falhas = (window.falhas || 0) + 1; throw new Error('fora') }; await syncFechado(); await syncFechado(); return window.falhas }), 1, 'falhou: não insiste a cada volta');
 });
 
 await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pessoa, e desligar apaga', async page => {
@@ -2018,6 +2017,42 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   senhaOk = false; await cx.locator('[data-action="painel-ler"]').click(); await cx.locator('[name=senha]').waitFor();
   await page.evaluate(() => { openEdits.add('cfg-pm'); go('config') }); assert.equal((await page.locator('.setting', { has: page.locator('[data-action="numeros-nao"]') }).textContent()).trim(), 'Enviar erros e uso', 'a linha diz tudo o que vai: erros e uso');
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
+});
+
+await test('Datas do quadro (teste): só leva o que as duas leituras disseram igual, e campo vazio não apaga', async page => {
+  const linhas = ['ARROZ', 'AZEITE', 'BATATA DOCE', 'CAFÉ MOÍDO', 'GORDURA', 'MILHO'];
+  let folhas = 0, corpo;
+  await page.route('**/quadro?n=*', async r => {
+    folhas++; corpo = r.request();
+    const n = +new URL(r.request().url()).searchParams.get('n');
+    // O café não tem data escrita e não é enviado. Leitura 1: folhas de 4 e 1. Leitura 2: folhas de 2 e 3.
+    const um = { 4: ['20/12/27', '08/09/27', '?', '31/02/27'], 1: ['-'], 2: ['20/12/27', '09/09/27'], 3: ['?', '31/02/27', '-'] };
+    await r.fulfill({ json: { linhas: um[n] }, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.evaluate(async nomes => {
+    localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43));
+    state.checkCats = ['Estoque seco']; state.checks = { 'Estoque seco': nomes.map((name, i) => ({ id: 'q' + i, name, date: i === 1 ? '01/01/27' : '', done: false })) };
+    window.OCR = { readBoard: async () => ({ w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2], ['VALIDADES', 550, 60, 300, 60, 2]], ...nomes.map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2], ['09/_10 / 27', 550, 158 + i * 60, 260, 40, 25]])] }) };
+    window.loadOcr = async () => {}; go('desenvolvedor');
+  }, linhas);
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, 1000, 1200); g.fillStyle = '#24c'; for (const i of [0, 1, 2, 4, 5]) for (let k = 0; k < 6; k++) g.fillRect(570 + k * 40, 160 + i * 60, 10, 32); return c.toDataURL('image/png').split(',')[1]; });
+  await page.locator('[data-qd-foto]').setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-action="qd-ler"]').waitFor();
+  assert.equal(folhas, 0, 'Nada sai do celular antes do toque');
+  await page.locator('[data-action="qd-ler"]').click();
+  await page.locator('[data-action="qd-levar"]').waitFor();
+  assert.equal(folhas, 4); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
+  const campos = page.locator('[data-qd-data]');
+  assert.deepEqual(await campos.evaluateAll(l => l.map(x => x.value)), ['20/12/27', '', '', '', '', '']);
+  assert.equal(await page.locator('.qd-linha.is-duvida').count(), 3, 'Diferente, ilegível e data que não existe');
+  await campos.nth(2).fill('040427');
+  await page.locator('[data-action="qd-levar"]').click();
+  await page.locator('#toast', { hasText: '2 datas levadas' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => state.checks['Estoque seco'].map(x => x.date)), ['20/12/27', '01/01/27', '04/04/27', '', '', '']);
+  // Fechar a janela no meio da leitura para tudo.
+  await page.locator('[data-qd-foto]').setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-action="qd-ler"]').click(); await page.locator('.modal [data-action="close"]').click(); await page.waitForTimeout(300);
+  assert.equal(await page.locator('.modal').count(), 0);
 });
 
 await test('Todas as telas abrem sem erro', async page => {

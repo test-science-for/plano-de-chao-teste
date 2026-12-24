@@ -4,7 +4,7 @@
 const USO_KEY = 'plano-de-chao:uso:v1', EQUIPE_KEY = 'plano-de-chao:uso-equipe:v1', USO_DIAS = 90;
 const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
 const BOTOES = {
-  'toggle-route': 'Marcar item de rota', 'toggle-task': 'Marcar tarefa', 'toggle-dashboard': 'Marcar no resumo por produto', 'notice-done': 'Marcar aviso', 'toggle-fechado': 'Avisar com o app fechado', 'numeros-sim': 'Ligar envio de erros e uso', 'numeros-nao': 'Desligar envio de erros e uso', 'dono-entrar': 'Entrar como dono', 'dono-sair': 'Sair do dono', 'painel-ler': 'Atualizar números', 'test-fechado': 'Testar com o app fechado',
+  'toggle-route': 'Marcar item de rota', 'toggle-task': 'Marcar tarefa', 'toggle-dashboard': 'Marcar no resumo por produto', 'notice-done': 'Marcar aviso', 'numeros-sim': 'Ligar envio de erros e uso', 'numeros-nao': 'Desligar envio de erros e uso', 'dono-entrar': 'Entrar como dono', 'dono-sair': 'Sair do dono', 'painel-ler': 'Atualizar números',
   'route-filter': 'Trocar de rota', 'task-filter': 'Trocar de lista', 'preset-filter': 'Trocar de tipo', 'check-filter': 'Trocar de quadro', 'limpo-open': 'Passar a limpo', 'limpo-row': 'Copiar linha para o quadro', 'limpo-next': 'Próxima lista',
   'photo-shortcut': 'Foto', 'share-photos': 'Compartilhar fotos', 'download-photos': 'Baixar fotos', 'fotos-share': 'Compartilhar em Fotos', 'fotos-download': 'Baixar em Fotos', 'view-photo': 'Abrir foto', 'delete-photo': 'Apagar foto', 'foto-share': 'Compartilhar uma foto', 'foto-nota': 'Observação na foto', 'foto-volta': 'Restaurar foto', 'sel-start': 'Selecionar fotos',
   'clear-rounds': 'Salvar rodada', 'save-round': 'Salvar no Tudo feito', 'show-round': 'Ver rodada', 'order-toggle': 'Ordenar',
@@ -117,7 +117,7 @@ function desenvolvedor() {
   const erros = recentErrors();
   if (!apDados) apAtualiza();
   return head('Desenvolvedor') +
-    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + '</section>' +
+    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() : '') + '</section>' +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
     (SERVIDOR_AVISOS ? caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
