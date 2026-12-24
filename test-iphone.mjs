@@ -77,7 +77,7 @@ await test('A câmera das fotos e a do relatório ocupam a tela, com qualquer im
   await fecha(page);
   const mede = () => page.evaluate(() => {
     const v = document.querySelector('.acam-v').getBoundingClientRect();
-    const cabe = [...document.querySelectorAll('.acam .button')].every(b => {
+    const cabe = [...document.querySelectorAll('.acam :is(.button,.icon-button)')].filter(b => b.offsetParent).every(b => {
       const r = b.getBoundingClientRect();
       return r.bottom <= innerHeight && r.height >= 40 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     });

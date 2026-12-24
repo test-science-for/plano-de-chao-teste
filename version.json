@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.82.0-beta",
-  "build": "pwa-v92-android",
+  "version": "0.83.0-beta",
+  "build": "pwa-v93-android",
   "language": "pt-BR",
   "notes": [
-    "Melhor no iPhone: salvar fotos e backup, câmera, avisos, teclado e botão de voltar no Sobre."
+    "Scanner ao vivo: lê o relatório com a câmera aberta, com os cantos grudando no papel e o pico marcado na linha."
   ]
 }

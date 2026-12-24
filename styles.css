@@ -721,6 +721,3 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 @media (max-width:340px){.hero .hero-dates h2{font-size:2.1rem}}
 .toast{left:16px}
 .board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin:10px 0}
-/* Lanterna na câmera do relatório */
-.acam-luz{position:absolute;top:calc(6vw + 10px);right:calc(6vw + 10px)}
-.acam .acam-luz.is-on{background:var(--accent,var(--green));color:#111110}

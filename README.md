@@ -164,6 +164,15 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.83 (PR 83)
+- Scanner do relatório ao vivo, no jeito do leitor de QR do iPhone (vídeo do dono): `scanner.js` e `scanner.css`, fora do `app.js`.
+- `OCR.live(area, turno)`: cada quadro nítido vai inteiro para o leitor novo e as horas se juntam (`combine`) até conferir. Hora em dúvida que não chega a 60% do pico não segura a leitura.
+- `acharPapel`: caixa do papel numa amostra de 208 px. `OCR.tilt`: ângulo das linhas e o quanto elas aparecem (`rows`); texto em linhas passa de 2, granito fica perto de 1. Os cantos só grudam com `rows` > 1,8, e o papel torto (até 12 graus) é endireitado antes de ler.
+- Papel achado e nítido: o quadro congela enquanto é lido; o fundo embaçado é uma cópia de 36 px esticada, sem filtro pesado.
+- Papel deitado ou de cabeça para baixo: o quadro seguinte já vai virado. Cinco quadros com letra e sem horas: cai no caminho da foto (`runOcr`).
+- Sem o leitor novo (celular antigo ou sem internet na primeira vez), a câmera tira a foto sozinha, como antes.
+- Resultado na câmera: Usar preenche a área; Ver as horas volta ao formulário. Papel de outra área ou pico em dúvida volta direto para o formulário.
+
 ## v0.82 (PR 82)
 - Vem de três vídeos do app instalado num iPhone 11. Cada ponto tem teste em `test-iphone.mjs` (`SO="parte do nome"` roda um só).
 - iPhone: Baixar fotos e Salvar no celular (backup) usam `navigator.share` com os arquivos (`folha()`). Lá o `a.download` do app instalado abre uma página por arquivo (WebKit 275288). Não conta como envio de fotos.

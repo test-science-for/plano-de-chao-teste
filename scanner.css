@@ -1,0 +1,32 @@
+/* Scanner do relatório: só a imagem, os quatro cantos e a lanterna. */
+.scan .acam-w{position:absolute;inset:0;overflow:hidden}
+.scan-fundo{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;opacity:0;filter:brightness(.5);transition:opacity .2s}
+.is-parado .scan-fundo{opacity:1}
+.scan-mira{position:absolute;color:#fff}
+[data-motion=on] .scan-mira{transition:left .18s ease-out,top .18s ease-out,width .18s ease-out,height .18s ease-out}
+.scan-mira>i{position:absolute;width:34px;height:34px;border:solid currentColor;border-width:5px 0 0 5px;border-radius:16px 0 0;filter:drop-shadow(0 0 3px #0008)}
+.scan-mira>i:nth-of-type(1){left:0;top:0}
+.scan-mira>i:nth-of-type(2){right:0;top:0;transform:rotate(90deg)}
+.scan-mira>i:nth-of-type(3){right:0;bottom:0;transform:rotate(180deg)}
+.scan-mira>i:nth-of-type(4){left:0;bottom:0;transform:rotate(-90deg)}
+.scan-papel{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:12px;opacity:0}
+.is-parado .scan-papel{opacity:1}
+/* Limão só enquanto lê e na linha do pico. */
+.is-parado .scan-mira,.scan-mira.is-lendo{color:var(--accent,#C8F55A)}
+.scan-luz{position:absolute;inset:6px;overflow:hidden;border-radius:12px;opacity:0}
+[data-motion=on] .is-parado:not(.is-pronto) .scan-luz{opacity:1}
+.scan-luz b{position:absolute;inset:0;border-bottom:3px solid var(--accent,#C8F55A);animation:scan-passa 1.1s ease-in-out infinite alternate}
+@keyframes scan-passa{from{transform:translateY(-100%)}to{transform:none}}
+.scan-linha{position:absolute;border-radius:8px;background:var(--accent,#C8F55A);mix-blend-mode:multiply}
+.scan-top{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;min-height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.scan-top .icon-button{position:absolute;left:0;pointer-events:auto}
+.acam.scan :is(.scan-top .icon-button,.acam-luz.acam-luz){width:44px;height:44px;border:0;border-radius:50%!important;background:#0009;color:#fff;box-shadow:none}
+.scan .acam-msg{max-width:calc(100% - 112px);padding:8px 16px;border-radius:22px;background:#0009;color:#fff}
+.scan-bot{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:16px}
+.acam.scan .acam-luz.acam-luz{width:60px;height:60px}
+.acam.scan .acam-luz.is-on{background:#fff;color:#111110}
+.scan-foto{width:100%}.scan-foto .button{width:100%}
+.scan-fim{width:100%;padding:16px;border-radius:20px;background:var(--surface);color:var(--text)}
+.scan-fim>b{font-size:1.35rem}
+.scan-fim .button-row{margin-top:12px}
+.scan [hidden]{display:none}
