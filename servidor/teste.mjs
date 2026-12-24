@@ -120,6 +120,23 @@ let aceitos = 0; for (let i = 0; i < 310; i++) if ((await uso('novo' + i)).statu
 assert.equal(aceitos, 299, 'Limite de celulares novos por dia');
 agora += 100 * D; await uso(9); p = await (await ve(dono)).json(); assert.deepEqual([p.mes, p.erros.length], [1, 0], 'Dado velho some sozinho');
 assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), true); assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), false);
+// 9. Datas do quadro: só o dono, só foto pequena, com limite, e na dúvida devolve '?'.
+{
+  const foto = new Uint8Array(500).fill(1); foto.set([0xff, 0xd8]);
+  const manda = (n, corpo = foto, k = dono) => servidor.fetch(new Request('https://s.dev/quadro?n=' + n, { method: 'POST', headers: { Origin: ORIGEM, Authorization: 'Bearer ' + k }, body: corpo }), env);
+  let ia = [], diz_ia = () => ({ choices: [{ message: { content: '1) 20/12/26\n2) -/-/-\n3) 0?/02/27\n4) 14/10/2026\n4) 14/10/26\n9) 01/01/27' } }] });
+  env.AI = { run: async (m, x) => { ia.push([m, x]); return diz_ia(); } };
+  assert.equal((await manda(5, foto, 'A'.repeat(43))).status, 401); assert.equal((await manda(9)).status, 400); assert.equal((await manda(5, new Uint8Array(500))).status, 400); assert.equal((await manda(5, new Uint8Array(300001).fill(255))).status, 413);
+  assert.equal(ia.length, 0, 'Pedido recusado não gasta');
+  assert.deepEqual(await (await manda(5)).json(), { linhas: ['20/12/26', '-', '?', '?', '?'] }, 'Dúvida, linha repetida e linha que faltou viram ?');
+  assert.match(ia[0][1].messages[0].content[0].image_url.url, /^data:image\/jpeg;base64,\/9g/);
+  diz_ia = () => ({ response: '1) 01/02/27' }); assert.deepEqual(await (await manda(1)).json(), { linhas: ['01/02/27'] });
+  diz_ia = () => ({}); assert.equal((await manda(1)).status, 502);
+  diz_ia = () => { throw new Error('4006: you have used up your daily free allocation'); }; assert.equal((await manda(1)).status, 429);
+  diz_ia = () => ({ response: '1) -' }); let r429 = 0; for (let i = 0; i < 400; i++) if ((await manda(1)).status === 429) r429++;
+  assert.equal(r429, 4, 'Para no limite do dia');
+}
+
 env.SENHA_DONO = 'outra senha comprida'; assert.equal((await ve(dono)).status, 401, 'Trocar a senha tira o acesso antigo');
 
 // 9. Voz: só áudio do app, com limite, e nada fica guardado.

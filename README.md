@@ -169,6 +169,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - Lembrete ligado chega com o app fechado, sem chave à parte (pedido do dono). Sem nenhum lembrete ligado, o app avisa o servidor para esquecer o celular. Testar aviso manda pelo servidor quando o celular aceita.
 - Se o servidor não responde, o app espera 2 minutos para tentar de novo.
 
+## v0.105 (PR 105)
+
+- Em teste, só na tela Desenvolvedor: Datas do quadro pela foto. O celular recorta as datas, a inteligência artificial do servidor lê duas vezes, e o que der dúvida fica vazio. A pessoa confere ao lado do recorte antes de levar para a Dupla. Precisa da senha do dono.
+- Ler o quadro pela foto não se perde mais quando há outro cartaz com a palavra "gerente" na foto, nem quando o título Validades é lido junto com Produtos.
+
 ## v0.104 (PR 104)
 
 - Avisos com o app fechado para todos, depois do teste do dono no Moto G34 e no iPhone 11. A chave saiu do Desenvolvedor e fica em Configurações › Notificações e lembretes, desligada até a pessoa tocar nela ou ligar um lembrete. Vale para todos os lembretes: pico, tarefas, rota e relatório da hora. Quem desliga a chave não é ligado de novo sozinho.

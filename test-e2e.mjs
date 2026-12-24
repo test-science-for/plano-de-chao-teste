@@ -2016,6 +2016,42 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
 });
 
+await test('Datas do quadro (teste): só leva o que as duas leituras disseram igual, e campo vazio não apaga', async page => {
+  const linhas = ['ARROZ', 'AZEITE', 'BATATA DOCE', 'CAFÉ MOÍDO', 'GORDURA', 'MILHO'];
+  let folhas = 0, corpo;
+  await page.route('**/quadro?n=*', async r => {
+    folhas++; corpo = r.request();
+    const n = +new URL(r.request().url()).searchParams.get('n');
+    // O café não tem data escrita e não é enviado. Leitura 1: folhas de 4 e 1. Leitura 2: folhas de 2 e 3.
+    const um = { 4: ['20/12/27', '08/09/27', '?', '31/02/27'], 1: ['-'], 2: ['20/12/27', '09/09/27'], 3: ['?', '31/02/27', '-'] };
+    await r.fulfill({ json: { linhas: um[n] }, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.evaluate(async nomes => {
+    localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43));
+    state.checkCats = ['Estoque seco']; state.checks = { 'Estoque seco': nomes.map((name, i) => ({ id: 'q' + i, name, date: i === 1 ? '01/01/27' : '', done: false })) };
+    window.OCR = { readBoard: async () => ({ w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2], ['VALIDADES', 550, 60, 300, 60, 2]], ...nomes.map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2], ['09/_10 / 27', 550, 158 + i * 60, 260, 40, 25]])] }) };
+    window.loadOcr = async () => {}; go('desenvolvedor');
+  }, linhas);
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, 1000, 1200); g.fillStyle = '#24c'; for (const i of [0, 1, 2, 4, 5]) for (let k = 0; k < 6; k++) g.fillRect(570 + k * 40, 160 + i * 60, 10, 32); return c.toDataURL('image/png').split(',')[1]; });
+  await page.locator('[data-qd-foto]').setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-action="qd-ler"]').waitFor();
+  assert.equal(folhas, 0, 'Nada sai do celular antes do toque');
+  await page.locator('[data-action="qd-ler"]').click();
+  await page.locator('[data-action="qd-levar"]').waitFor();
+  assert.equal(folhas, 4); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
+  const campos = page.locator('[data-qd-data]');
+  assert.deepEqual(await campos.evaluateAll(l => l.map(x => x.value)), ['20/12/27', '', '', '', '', '']);
+  assert.equal(await page.locator('.qd-linha.is-duvida').count(), 3, 'Diferente, ilegível e data que não existe');
+  await campos.nth(2).fill('040427');
+  await page.locator('[data-action="qd-levar"]').click();
+  await page.locator('#toast', { hasText: '2 datas levadas' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => state.checks['Estoque seco'].map(x => x.date)), ['20/12/27', '01/01/27', '04/04/27', '', '', '']);
+  // Fechar a janela no meio da leitura para tudo.
+  await page.locator('[data-qd-foto]').setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-action="qd-ler"]').click(); await page.locator('.modal [data-action="close"]').click(); await page.waitForTimeout(300);
+  assert.equal(await page.locator('.modal').count(), 0);
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
