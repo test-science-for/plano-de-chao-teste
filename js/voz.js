@@ -20,6 +20,9 @@ function vozPalavras(texto) {
   for (let i = 0; i < w.length; i++) {
     const t = w[i];
     if (/^\d+$/.test(t)) {
+      // Às vezes "vinte e sete" chega como "20 e 7".
+      const u = /^[23]0$/.test(t) && w[i + 1] === 'e' ? w[i + 2] === 'de' ? i + 3 : i + 2 : 0;
+      if (u && /^[1-9]$/.test(w[u] || '')) { out.push({ n: +t + +w[u] }); i = u; continue; }
       if (t.length === 8 || t.length === 6) out.push({ n: +t.slice(0, 2) }, { n: +t.slice(2, 4) }, { n: +t.slice(4) });
       else out.push({ n: +t, t });
       continue;
@@ -42,7 +45,8 @@ function vozPalavras(texto) {
 }
 const vozAno = n => { const y = n < 100 ? 2000 + n : n, a = new Date().getFullYear(); return y >= a - 2 && y <= a + 10 ? y : 0; };
 // Lê a fala inteira. itens: { nome, data } ou { nome, falta: 'ano' }. resto: o que ainda não tem data.
-function vozLe(texto) {
+// fim: a fala terminou (servidor). Aí número com ano que não virou data é data mal ouvida, e não espera o resto.
+function vozLe(texto, fim) {
   const p = vozPalavras(texto), itens = [], nome = l => l.filter(x => x.t).map(x => x.t).join(' ');
   const pula = i => { while (p[i]?.t && VOZ_LIGA.has(p[i].t)) i++; return i; };
   let ini = 0;
@@ -51,7 +55,12 @@ function vozLe(texto) {
     if (!(d >= 1 && d <= 31)) continue;
     const a = pula(i + 1), mes = p[a]?.m || (p[a]?.n >= 1 && p[a]?.n <= 12 ? p[a].n : 0);
     if (!mes) continue;
-    const b = pula(a + 1), ano = p[b]?.n === undefined ? 0 : vozAno(p[b].n);
+    let b = pula(a + 1), ano = p[b]?.n === undefined ? 0 : vozAno(p[b].n);
+    if (!ano && p[b]?.n === 20 && b > a + 1) {
+      // "de 20 de 7" ou "de 20 de 27": o ano veio partido em dois.
+      let c = b + 1; while (p[c]?.t === 'e' || p[c]?.n === undefined && VOZ_LIGA.has(p[c]?.t)) c++;
+      const n = p[c]?.n; ano = n >= 1 && n <= 9 ? vozAno(20 + n) : n > 20 && n < 40 ? vozAno(n) : 0; if (ano) b = c;
+    }
     if (ano) {
       const v = [d, mes, ano % 100].map(x => String(x).padStart(2, '0')).join('/');
       itens.push(validDate(v) ? { nome: nome(p.slice(ini, i)), data: v } : { nome: nome(p.slice(ini, i)), falta: 'data certa' });
@@ -61,6 +70,10 @@ function vozLe(texto) {
       itens.push({ nome: nome(p.slice(ini, i)), falta: 'ano' });
       ini = b; i = b - 1;
     }
+  }
+  if (fim) {
+    const s = p.slice(ini), ns = s.filter(x => x.n !== undefined || x.m);
+    if (ns.length > 1 && ns.at(-1) === s.at(-1) && ns.at(-1).n >= 20 && vozAno(ns.at(-1).n)) { itens.push({ nome: nome(s.filter(x => x.n === undefined && !x.m && !VOZ_SOLTA.has(x.t))), falta: 'data certa' }); ini = p.length; }
   }
   return { itens, resto: nome(p.slice(ini)), falta: ini < p.length };
 }
@@ -102,16 +115,19 @@ function vozGuarda(it, item) { try { localStorage.setItem(VOZ_KEY, JSON.stringif
 let voz = null;
 const VozApi = window.SpeechRecognition || window.webkitSpeechRecognition;
 function vozLiga() {
-  voz = { texto: '', antes: '', feitos: [], log: [], duvidas: [], campo: !VozApi || iOS && isApp(), aviso: '' };
-  if (!voz.campo) vozEscuta();
-  render(); wakeSync();
+  voz = { texto: '', antes: '', feitos: [], log: [], duvidas: [], campo: false, aviso: '' };
+  // Quem não tem reconhecimento no navegador (app instalado no iPhone) grava e pede ao servidor.
+  if (VozApi && !(iOS && isApp())) vozEscuta();
+  else if (podeGravar()) vozGrava();
+  else voz.campo = true;
+  render(); wakeSync(); vozEstado();
   if (voz.campo) document.querySelector('[data-voz-campo]')?.focus();
 }
 function vozPara() {
   const v = voz;
   if (!v) return;
   voz = null;
-  clearTimeout(v.t); clearTimeout(v.volta);
+  clearTimeout(v.t); clearTimeout(v.volta); vozSolta(v.grava);
   if (v.rec) { v.rec.onend = v.rec.onresult = v.rec.onerror = null; try { v.rec.abort(); } catch {} }
   wakeSync();
 }
@@ -152,11 +168,11 @@ function vozOuve(t) {
   clearTimeout(voz.t);
   voz.t = setTimeout(() => vozAnota(), 450);
 }
-function vozAnota() {
+function vozAnota(fim) {
   const v = voz;
   if (!v) return;
   clearTimeout(v.t);
-  const { itens, falta } = vozLe(v.texto);
+  const { itens, falta } = vozLe(v.texto, fim);
   let mudou = false;
   itens.forEach((it, i) => {
     const k = it.nome + '|' + (it.data || it.falta), f = v.feitos[i];
@@ -216,7 +232,7 @@ function vozEscolhe(id, c, itemId) {
 }
 function vozAcao(a, el) {
   if (a === 'voz-liga') vozLiga();
-  else if (a === 'voz-para') { vozAnota(); vozPara(); render(); }
+  else if (a === 'voz-para') { if (voz?.grava && !voz.fim) vozTermina(); else { if (!voz?.grava) vozAnota(); vozPara(); render(); } }
   else if (a === 'voz-item') vozEscolhe(el.dataset.d, el.dataset.list, el.dataset.id);
   else if (a === 'voz-pula') { voz.duvidas = voz.duvidas.filter(d => d.id !== el.dataset.d); render(); }
   else if (a === 'voz-volta') {
@@ -248,7 +264,7 @@ document.addEventListener('change', e => {
   if (v && !validDate(v)) { toast('Data inválida. Use dd/mm/aa'); render(); return; }
   vozPor(id, v || undefined); vozSalva(); render();
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && voz && !voz.campo) { vozAnota(); vozPara(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && voz && !voz.campo) { if (!voz.grava) vozAnota(); vozPara(); render(); } });
 
 function duplavoz() {
   vozLista = fcat(vozLista, state.checkCats);
@@ -268,7 +284,7 @@ function vozPainel() {
   const d = voz.duvidas[0], n = voz.duvidas.length;
   return '<section class="voz-bar" aria-label="Voz">' + (d ? vozDuvida(d) + (n > 1 ? '<small class="muted">Mais ' + (n - 1) + ' para escolher</small>' : '') : '')
     + (d ? [] : voz.log).map(l => '<div class="voz-linha' + (l.falta ? ' is-falta' : '') + '"><span>' + esc(nice(l.nome)) + (l.c && l.c !== vozLista ? '<small>' + esc(l.c) + '</small>' : '') + '</span><b>' + (l.falta ? 'Faltou ' + (l.falta === 'ano' ? 'o ano' : 'a ' + l.falta) : l.data) + '</b>' + (l.falta ? '' : '<button type="button" class="icon-button" data-action="voz-volta" data-id="' + l.id + '" aria-label="Desfazer ' + esc(l.nome) + '">' + ic('x') + '</button>') + '</div>').join('')
-    + (voz.campo ? '<label class="voz-campo">' + (voz.aviso ? esc(voz.aviso) + ' ' : '') + 'Toque no microfone do teclado e fale.<textarea class="input" rows="2" data-voz-campo placeholder="Batata doce, 12 do 3 de 27">' + esc(voz.texto) + '</textarea></label>' : '<p class="voz-ouve"><i aria-hidden="true"></i><span id="voz-texto">' + esc(vozFim(voz.texto)) + '</span></p>')
-    + (voz.log.length || d || voz.campo ? '' : '<p class="mini muted">Fale o produto e a data com o ano: "batata doce, 12 do 3 de 27". O Google ou a Apple transforma a voz em texto, pela internet.</p>')
-    + btn('Parar', 'voz-para', '', 'wide') + '</section>';
+    + (voz.campo ? '<label class="voz-campo">' + (voz.aviso ? esc(voz.aviso) + ' ' : '') + 'Toque no microfone do teclado e fale.<textarea class="input" rows="2" data-voz-campo placeholder="Batata doce, 12 do 3 de 27">' + esc(voz.texto) + '</textarea></label>' : '<p class="voz-ouve"><i aria-hidden="true"></i><span id="voz-texto">' + esc(voz.grava ? '' : vozFim(voz.texto)) + '</span></p>')
+    + (voz.log.length || d || voz.campo ? '' : '<p class="mini muted">Fale o produto e a data com o ano: "batata doce, 12 do 3 de 27". ' + (voz.grava ? 'O nosso servidor transforma a voz em texto, pela internet, e não guarda o som.' : 'O Google ou a Apple transforma a voz em texto, pela internet.') + '</p>')
+    + btn(voz.fim ? 'Sair sem esperar' : 'Parar', 'voz-para', '', 'wide') + '</section>';
 }
