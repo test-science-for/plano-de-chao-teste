@@ -10,7 +10,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEven
 let appInstalled=false;
 navigator.getInstalledRelatedApps?.().then(l=>{appInstalled=l.length>0;if(appInstalled&&view==='config')render()}).catch(()=>{});
 window.addEventListener('popstate',e=>{if(fotoPop())return;const m=document.querySelector('#modal-root');if(m.innerHTML){stopCam();m.innerHTML='';render();return}view=e.state?.v||'plantao';render()});
-if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('App atualizado. Feche e abra para ver as novidades.')});window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('Versão nova pronta. Feche e abra o app para usar.')});window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 {const q=new URLSearchParams(location.search).get('go');if(['plantao','rotas','tarefas','lancamentos','relatorios','mais'].includes(q))view=q;if(q==='instalar'){view='config';setTimeout(()=>document.querySelector('[data-action="install-app"]')?.click(),600)}if(q==='foto'){view='fotos';setTimeout(()=>openCamera('Geral'),400)}if(new URLSearchParams(location.search).has('share'))setTimeout(receiveShared,300)}
 navigator.serviceWorker?.addEventListener?.('message',e=>{if(e.data&&e.data.go)go(e.data.go)});
 history.replaceState({v:view},'',location.pathname);
@@ -21,6 +21,8 @@ window.addEventListener('pagehide',guardaAgora);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){guardaAgora();syncFechado()}});
 applyTheme();
 render();
+// Tempo para abrir: conta até a primeira tela estar pronta.
+if(document.visibilityState==='hidden')abriu(performance.now());else requestAnimationFrame(()=>setTimeout(()=>abriu(performance.now()),0));
 setTimeout(padraoLoja,600);
 setTimeout(perguntaVelho,900);
 setTimeout(()=>checkUpdate(false),3000);

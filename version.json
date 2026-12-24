@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.93.0-beta",
-  "build": "pwa-v102-android",
+  "version": "0.94.0-beta",
+  "build": "pwa-v103-android",
   "language": "pt-BR",
   "notes": [
-    "Avisos com o app fechado, em teste na tela Desenvolvedor."
+    "O app abre na hora e baixa a versão nova por trás."
   ]
 }

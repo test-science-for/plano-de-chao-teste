@@ -61,7 +61,7 @@ if(a==='dismiss-install'){localStorage.setItem('plano-install-dismissed','1');do
 if(a==='open-shift-id'){state.currentShiftId=el.dataset.id;save();if(document.querySelector('#modal-root').innerHTML){document.querySelector('#modal-root').innerHTML='';history.back()}go('plantao');render();return}
 if(a==='undo'){if(undoSnap&&undoAfter&&undoKey()!==undoAfter){undoSnap=null;undoAfter=null;toast('Não deu para desfazer: você mudou outra coisa depois. Desfaça à mão.');return}if(undoSnap){const keep=state.photos;state=JSON.parse(undoSnap);const ids=new Set(state.photos.map(p=>p.id));keep.forEach(p=>{if(!ids.has(p.id))state.photos.push(p)});undoSnap=null;save();render();toast('Desfeito')}return}
 if(a==='check-update'){checkUpdate(true);return}
-if(a==='apply-update'){el.disabled=true;el.textContent='Atualizando…';(navigator.serviceWorker?.getRegistration?.()||Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).finally(()=>setTimeout(()=>location.reload(),600));return}
+if(a==='apply-update'){aplicaUpdate(el);return}
 if(a==='go'){if(el.dataset.view==='rotas'&&el.dataset.filter)routeFilter=el.dataset.filter;if(el.dataset.view==='tarefas'&&el.dataset.filter)taskFilter=el.dataset.filter;if(el.dataset.view==='dupla'&&el.dataset.filter)checkFilter=el.dataset.filter;go(el.dataset.view);return}
 if(a==='ask-yes'||a==='ask-no'){const r=askRes;askRes=null;document.querySelector('#modal-root').innerHTML='';r?.(a==='ask-yes');return}
 if(a==='close'){askRes?.(false);askRes=null;stopCam();document.querySelector('#modal-root').innerHTML='';render();return}
