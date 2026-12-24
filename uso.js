@@ -21,7 +21,7 @@ const USO_ID = /^[a-z0-9:-]{1,40}$/i;
 const usoNovo = () => ({ desde: refHoje(), telas: {}, toques: {}, dias: {} });
 const refHoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
 const usoLer = (k, vazio) => { try { const x = JSON.parse(localStorage.getItem(k)); return x && typeof x === 'object' ? { ...vazio, ...x } : vazio } catch { return vazio } };
-let uso = usoLer(USO_KEY, usoNovo()), usoT = 0, usoVista = '', usoAntes = 0, usoVer = '', devTaps = 0, devTapT = 0;
+let uso = usoLer(USO_KEY, usoNovo()), usoT = 0, usoVista = '', usoAntes = 0, usoVer = '', usoAba = 'Telas', devTaps = 0, devTapT = 0;
 
 function usoSalvar() { clearTimeout(usoT); usoT = 0; try { localStorage.setItem(USO_KEY, JSON.stringify(uso)) } catch {} }
 function usoTela(v) { return uso.telas[v] ||= { n: 0, s: 0 } }
@@ -113,31 +113,36 @@ function apTexto(l) {
 function apAtualiza() { if (apLendo) return; apLendo = true; apLer().then(l => { apDados = l; apLendo = false; if (view === 'desenvolvedor') render() }, () => { apLendo = false }) }
 
 function desenvolvedor() {
-  const eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
-  if (!op.includes(usoVer)) usoVer = op[0];
-  const u = usoVer === op[0] ? uso : usoVer === 'Todos juntos' ? usoSoma([uso, ...Object.values(eq)]) : eq[usoVer];
-  const telas = Object.entries(u.telas).filter(([k]) => k !== 'desenvolvedor').sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
-  const ids = new Set(toques.map(([k]) => k.split('|')[1])), nunca = Object.keys(TELAS).filter(k => !['desenvolvedor', 'duplavoz'].includes(k) && !u.telas[k]?.n).map(k => 'Tela ' + TELAS[k]).concat(Object.keys(BOTOES).filter(k => !ids.has(k)).map(k => BOTOES[k]));
   const caixa = (k, t, dentro) => '<details class="section card edit-box set-box" data-edit="' + k + '"' + (openEdits.has(k) ? ' open' : '') + '><summary><h2>' + t + '</h2></summary>' + dentro + '</details>';
   const erros = recentErrors();
   if (!apDados) apAtualiza();
-  return head('Desenvolvedor') + (nomes.length ? catPick(usoVer, op.length, chips(op, usoVer, 'uso-ver', undefined, true), 'opções') : '') +
+  return head('Desenvolvedor') +
     '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + '</section>' +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-fechado', 'Avisos com o app fechado', fechadoBox()) : '') +
-    caixa('dev-telas', 'Telas', '<p class="mini muted">' + usoTotal(u) + ' toques' + (u.desde ? ' desde ' + dateBR(u.desde) : '') + '</p>' + (telas.length ? telas.map(([k, x]) => usoLinha(TELAS[k] || k, usoTempo(x.s) + ' de uso', x.n, telas[0][1].n)).join('') : '<p class="muted mini">Use o app e volte aqui.</p>')) +
-    caixa('dev-botoes', 'Botões mais tocados', toques.length ? toques.slice(0, 15).map(([k, n]) => { const [t, id] = k.split('|'); return usoLinha(usoBotao(id), TELAS[t] || t, n, toques[0][1]) }).join('') : '<p class="muted mini">Nenhum toque contado ainda.</p>') +
-    usoBox() +
-    caixa('dev-nunca', 'Nunca usados · ' + nunca.length, '<ul class="news-list">' + nunca.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>') +
-    caixa('dev-equipe', 'Uso da equipe' + (nomes.length ? ' · ' + nomes.length : ''), '<form class="form"><input class="input" name="nome" maxlength="30" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><textarea class="textarea" name="codigo" placeholder="Cole aqui a mensagem de uso que a pessoa mandou" aria-label="Mensagem de uso"></textarea>' + btn('Somar', 'uso-somar', '', 'primary wide') + '</form>' + nomes.map(n => '<div class="uso-row"><span><b>' + esc(n) + '</b><small>' + usoTotal(eq[n]) + ' toques desde ' + dateBR(eq[n].desde) + '</small></span>' + btn('Tirar', 'uso-tirar', 'data-nome="' + esc(n) + '"', 'small') + '</div>').join('')) +
+    caixa('cfg-uso', 'Uso do app', usoBox()) +
     caixa('dev-erros', 'Erros recentes · ' + erros.length, erros.length ? erros.map(x => '<div class="uso-row"><span><b>' + esc(x.msg) + '</b><small>' + esc([TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')) + '</small></span></div>').join('') : '<p class="muted mini">Nenhum erro guardado.</p>') +
     caixa('dev-voz', 'Voz da Dupla · ' + vozFrases().length, '<p class="mini muted">O que o app ouviu e o item que achou. Só sai se você tocar em Enviar.</p>' + vozFrases().slice(-10).reverse().map(([a, b, c]) => '<div class="uso-row"><span><b>' + esc(a || '?') + '</b><small>' + esc(b) + '</small></span><b>' + esc(nice(c)) + '</b></div>').join('') + (vozFrases().length ? btn(ic('share') + '<span>Enviar o que a voz ouviu</span>', 'voz-enviar', '', 'wide') : '')) +
     caixa('dev-ap', 'Este aparelho', (apDados ? apDados.map(([k, v]) => '<div class="uso-row"><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('') : '<p class="muted mini">Lendo o celular…</p>') + '<p class="mini muted">Só dados do celular e do app. Nenhum nome, foto ou texto seu. Só sai se você tocar em Enviar.</p>' + btn(ic('share') + '<span>Enviar dados do aparelho</span>', 'ap-enviar', '', 'wide')) +
-    '<div class="button-row uso-fim">' + btn('Zerar contagem', 'uso-zerar') + btn('Esconder tela', 'dev-off') + '</div>';
+    btn('Esconder tela', 'dev-off', '', 'wide uso-fim');
 }
+// Tudo sobre toques numa caixa só: a chave, de quem é a contagem e uma lista por vez.
+const USO_ABAS = ['Telas', 'Botões', 'Sem uso', 'Equipe'];
 function usoBox() {
-  const on = state.settings.uso !== false;
-  return '<details class="section card edit-box set-box" data-edit="cfg-uso"' + (openEdits.has('cfg-uso') ? ' open' : '') + '><summary><h2>Uso do app</h2></summary><div class="setting"><span><b>Contar toques</b><small>Conta neste celular quais telas e botões são usados. Não guarda o que você escreve.</small></span><button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-action="uso-liga" aria-label="Contar toques"><i></i></button></div>' + btn(ic('share') + '<span>Enviar uso</span>', 'uso-enviar', '', 'wide') + '</details>';
+  const on = state.settings.uso !== false, eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
+  if (!op.includes(usoVer)) usoVer = op[0];
+  const u = usoVer === op[0] ? uso : usoVer === 'Todos juntos' ? usoSoma([uso, ...Object.values(eq)]) : eq[usoVer];
+  const telas = Object.entries(u.telas).filter(([k]) => k !== 'desenvolvedor').sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
+  const vazio = '<p class="muted mini">Use o app e volte aqui.</p>', lista = {
+    Telas: () => telas.map(([k, x]) => usoLinha(TELAS[k] || k, usoTempo(x.s) + ' de uso', x.n, telas[0][1].n)).join('') || vazio,
+    'Botões': () => toques.slice(0, 15).map(([k, n]) => { const [t, id] = k.split('|'); return usoLinha(usoBotao(id), TELAS[t] || t, n, toques[0][1]) }).join('') || vazio,
+    'Sem uso': () => { const ids = new Set(toques.map(([k]) => k.split('|')[1])); return '<ul class="news-list">' + Object.keys(TELAS).filter(k => !['desenvolvedor', 'duplavoz'].includes(k) && !u.telas[k]?.n).map(k => 'Tela ' + TELAS[k]).concat(Object.keys(BOTOES).filter(k => !ids.has(k)).map(k => BOTOES[k])).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' },
+    Equipe: () => '<form class="form"><input class="input" name="nome" maxlength="30" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><textarea class="textarea" name="codigo" placeholder="Cole aqui a mensagem de uso que a pessoa mandou" aria-label="Mensagem de uso"></textarea>' + btn('Somar', 'uso-somar', '', 'wide') + '</form>' + nomes.map(n => '<div class="uso-row"><span><b>' + esc(n) + '</b><small>' + usoTotal(eq[n]) + ' toques desde ' + dateBR(eq[n].desde) + '</small></span>' + btn('Tirar', 'uso-tirar', 'data-nome="' + esc(n) + '"', 'small') + '</div>').join('')
+  };
+  return '<div class="setting"><span><b>Contar toques</b><small>Só neste celular. Não guarda o que você escreve.</small></span><button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-action="uso-liga" aria-label="Contar toques"><i></i></button></div>' +
+    (nomes.length ? catPick(usoVer, op.length, chips(op, usoVer, 'uso-ver', undefined, true), 'opções') : '') +
+    '<p class="mini muted">' + usoTotal(u) + ' toques' + (u.desde ? ' desde ' + dateBR(u.desde) : '') + '</p>' + '<div class="uso-abas">' + chips(USO_ABAS, usoAba, 'uso-aba', undefined, true) + '</div>' + lista[usoAba]() +
+    '<div class="button-row uso-fim">' + btn('Zerar', 'uso-zerar') + btn('Enviar', 'uso-enviar') + '</div>';
 }
 function enviaTexto(text, copiado) {
   const copia = () => navigator.clipboard?.writeText(text).then(() => toast(copiado), () => toast('Não deu para copiar'));
@@ -154,6 +159,7 @@ function usoAction(a, el) {
   }
   if (a === 'dev-off') { state.settings.dev = false; save(); go('mais'); toast('Tela Desenvolvedor escondida'); return true }
   if (a === 'uso-ver') { usoVer = el.dataset.filter; render(); return true }
+  if (a === 'uso-aba') { usoAba = el.dataset.filter; render(); return true }
   if (a === 'uso-liga') { state.settings.uso = state.settings.uso === false; save(); render(); return true }
   if (a === 'uso-zerar') { perguntar('Zerar a contagem?', 'Só a deste celular. Não dá para desfazer.', 'Zerar').then(ok => { if (ok) { uso = usoNovo(); usoVista = ''; usoSalvar(); render() } }); return true }
   if (a === 'voz-enviar') { enviaTexto('*Plano de Chão · voz da Dupla*\nVOZ1\n' + vozFrases().map(l => l.join(' | ')).join('\n'), 'Frases copiadas. Cole na conversa.'); return true }

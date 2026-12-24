@@ -27,6 +27,10 @@ Só de quem aceitou no app. Uma vez por dia o celular manda um número sorteado 
 
 `GET /painel` exige a senha do dono, criada por ele na Cloudflare como segredo `SENHA_DONO` (10 letras ou mais). Trocar a senha tira o acesso de todos os celulares.
 
+## Voz (`voz.js`)
+
+`POST /voz` recebe um pedaço de fala (WAV de 16 kHz, até 16 segundos) e devolve `{ texto }`. Usa o Whisper da própria Cloudflare (ligação `AI`). O som só existe durante o pedido: não é guardado nem vai para registro. Até 1500 falas por dia; a cota grátis da IA dá perto de 200 minutos de fala por dia. Passou, responde 429 até as 21h de Brasília, sem cobrança.
+
 ## Rota nova
 
 Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.

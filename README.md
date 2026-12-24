@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.98 (PR 98)
+
+- Dupla com voz no app instalado do iPhone (`js/voz-grava.js`, `voz-micro.js`, `servidor/voz.js`), em teste na tela Desenvolvedor. O app grava depois do toque, corta cada fala no silêncio e o servidor devolve o texto (Whisper, na Cloudflare). O som não é guardado. Sem internet ou sem cota, volta para o microfone do teclado.
+- Data mal ouvida aparece como "Faltou a data certa" e não é anotada.
+- Desenvolvedor: tudo sobre toques numa caixa só, Uso do app, com Telas, Botões, Sem uso e Equipe.
+
 ## v0.97 (PR 97)
 
 - Números de uso (`js/painel.js`): o app pergunta no Plantão e só envia depois de Pode enviar, uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.

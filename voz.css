@@ -19,3 +19,6 @@
 .voz-fim .select{width:100%;min-width:0;min-height:46px;margin:0}
 .voz-campo{display:grid;gap:6px;font-weight:600}
 .voz-campo textarea{width:100%;font-weight:500}
+/* Uso do app: as quatro listas numa linha só. */
+.uso-abas .filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.uso-abas .chip{padding-inline:2px}
