@@ -455,8 +455,13 @@ await test('Uso do app: conta só telas e botões, nada do que foi digitado', as
   await nav(page, 'mais');
   for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
   await page.evaluate(() => go('desenvolvedor'));
-  assert.match(await page.locator('#app').textContent(), /Botões mais tocados/);
   assert.equal(await page.locator('details[data-edit="cfg-uso"]').count(), 1, 'Uso do app fica aqui');
+  await page.locator('details[data-edit="cfg-uso"] > summary').click();
+  for (const [aba, tem] of [['Botões', /Use o app|em |Trocar|Menu|toques/], ['Sem uso', /Lanterna/], ['Equipe', /Somar/], ['Telas', /Rotas/]]) {
+    await page.locator('[data-action="uso-aba"][data-filter="' + aba + '"]').click();
+    assert.match(await page.locator('details[data-edit="cfg-uso"]').textContent(), tem, 'aba ' + aba);
+  }
+  assert.ok(await page.locator('[data-action="uso-enviar"]').isVisible(), 'a caixa continua aberta ao trocar de aba');
   await page.locator('details[data-edit="dev-ap"] > summary').click();
   await page.waitForFunction(() => document.querySelectorAll('details[data-edit="dev-ap"] .uso-row').length > 15);
   await page.evaluate(() => { logError('erro de teste'); navigator.share = async d => { window.__ap = d.text } });
@@ -1453,6 +1458,66 @@ await test('Voz: sem reconhecimento no navegador ou sem internet, usa o microfon
   await comVoz(page);
   await page.evaluate(() => window.__voz.onerror({ error: 'network' }));
   assert.match(await page.locator('.voz-campo').textContent(), /Sem internet/);
+});
+
+// iPhone instalado: sem reconhecimento no navegador, grava e o servidor devolve o texto. O microfone e o servidor são de mentira.
+const comServidor = async (page, responde) => {
+  const pedidos = [];
+  await page.route('**/voz', async r => { const b = r.request().postDataBuffer(); pedidos.push(b); await r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, ...await responde(pedidos.length) }); });
+  await page.addInitScript(() => {
+    delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = new AudioContext(), o = c.createOscillator(), g = window.__ganho = c.createGain(), s = c.createMediaStreamDestination();
+      await c.resume(); g.gain.value = 0; o.connect(g).connect(s); o.start(); window.__trilha = s.stream.getTracks()[0]; return s.stream;
+    };
+  });
+  await page.reload();
+  await page.evaluate(() => { vozLista = 'Estoque seco'; go('duplavoz') });
+  await page.locator('[data-action="voz-liga"]').click();
+  await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.');
+  return pedidos;
+};
+const fala = async (page, ms = 700) => { await page.evaluate(() => { __ganho.gain.value = .3 }); await page.waitForTimeout(ms); await page.evaluate(() => { __ganho.gain.value = 0 }); };
+const texto = t => ({ json: { texto: t } });
+
+await test('Voz pelo servidor: corta no silêncio, junta as falas e desliga o microfone', async page => {
+  const diz = ['Batata doce, 12 do 3 de 20 e 7.', 'Azeite, 10 do 4', 'de 27', 'Molho Tasty, 326 de 2027.', 'Vinagre, 5 do 5 de 20 e de 7.'];
+  const pedidos = await comServidor(page, n => texto(diz[n - 1]));
+  await page.waitForTimeout(700);
+  assert.equal(pedidos.length, 0, 'silêncio não vai para o servidor');
+  for (let i = 1; i <= 4; i++) { await fala(page); await page.waitForFunction(() => !voz.grava.corte.fala && !voz.grava.indo && !voz.grava.fila.length); }
+  assert.equal(pedidos.length, 4); assert.equal(pedidos[0].toString('latin1', 0, 4), 'RIFF'); assert.equal(pedidos[0].readUInt32LE(24), 16000);
+  assert.ok(pedidos[0].length > 32000 && pedidos[0].length < 100000, 'só o pedaço da fala: ' + pedidos[0].length);
+  assert.deepEqual(await dataDe(page, 'BATATA DOCE'), ['12/03/27', true]);
+  assert.deepEqual(await dataDe(page, 'AZEITE'), ['10/04/27', true], 'o ano veio na fala seguinte');
+  assert.deepEqual(await dataDe(page, 'MOLHO TASTY'), ['', false], 'data mal ouvida não entra');
+  assert.ok(await page.locator('.voz-linha.is-falta', { hasText: 'Faltou a data certa' }).isVisible());
+  // Parar no meio da fala: ela ainda vale.
+  await page.evaluate(() => { __ganho.gain.value = .3 }); await page.waitForTimeout(600);
+  await page.locator('[data-action="voz-para"]').click();
+  assert.equal(await page.evaluate(() => __trilha.readyState), 'ended', 'microfone desligado na hora');
+  await page.waitForFunction(() => voz === null);
+  assert.deepEqual(await dataDe(page, 'VINAGRE'), ['05/05/27', true]);
+});
+
+await test('Voz pelo servidor: cota no fim ou erro cai no microfone do teclado; sair da tela desliga', async page => {
+  let status = 429;
+  await comServidor(page, () => ({ status, json: { erro: 'x' } }));
+  await fala(page);
+  await page.waitForFunction(() => /cota de voz de hoje acabou/.test(document.querySelector('.voz-campo')?.textContent));
+  assert.equal(await page.evaluate(() => __trilha.readyState), 'ended');
+  await page.locator('[data-voz-campo]').fill('molho tasty 10 do 4 de 27'); await page.waitForTimeout(600);
+  assert.deepEqual(await dataDe(page, 'MOLHO TASTY'), ['10/04/27', true]);
+  await page.locator('[data-action="voz-para"]').click();
+  status = 502; await page.locator('[data-action="voz-liga"]').click();
+  await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.');
+  await fala(page);
+  await page.waitForFunction(() => /não respondeu/.test(document.querySelector('.voz-campo')?.textContent));
+  await page.locator('[data-action="voz-para"]').click();
+  await page.locator('[data-action="voz-liga"]').click();
+  await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.');
+  await nav(page, 'rotas'); await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => [voz, __trilha.readyState]), [null, 'ended'], 'nada fica ouvindo fora da tela');
 });
 
 await test('Plantão de outro dia: pergunta uma vez, e o da noite vale depois da meia-noite', async page => {

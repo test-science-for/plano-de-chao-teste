@@ -164,9 +164,19 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.99 (PR 99)
+
+- Envio de erros e uso ligado de padrão, por escolha do dono. A pergunta saiu do Plantão e deu lugar a um aviso curto, uma vez só. Nada sai antes dele, e o envio começa na abertura seguinte. O que vai está escrito em Permissões, com a chave de desligar, na Ajuda, no Sobre e nas Novidades. Quem já tinha tocado em Não enviar continua desligado, também depois de Apagar dados.
+
+## v0.98 (PR 98)
+
+- Dupla com voz no app instalado do iPhone (`js/voz-grava.js`, `voz-micro.js`, `servidor/voz.js`), em teste na tela Desenvolvedor. O app grava depois do toque, corta cada fala no silêncio e o servidor devolve o texto (Whisper, na Cloudflare). O som não é guardado. Sem internet ou sem cota, volta para o microfone do teclado.
+- Data mal ouvida aparece como "Faltou a data certa" e não é anotada.
+- Desenvolvedor: tudo sobre toques numa caixa só, Uso do app, com Telas, Botões, Sem uso e Equipe.
+
 ## v0.97 (PR 97)
 
-- Números de uso (`js/painel.js`): ligados de padrão, por escolha do dono. Um aviso curto aparece uma vez; nada sai antes dele, e o envio começa na abertura seguinte. A Ajuda e o Sobre também contam. Vai uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.
+- Números de uso (`js/painel.js`): o app pergunta no Plantão e só envia depois de Pode enviar, uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.
 - Os totais aparecem na tela Desenvolvedor só com a senha do dono (segredo `SENHA_DONO` na Cloudflare). A senha não fica guardada no celular, só a chave que ela gera.
 
 ## v0.96 (PR 96)

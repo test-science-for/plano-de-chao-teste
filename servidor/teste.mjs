@@ -121,4 +121,17 @@ assert.equal(aceitos, 299, 'Limite de celulares novos por dia');
 agora += 100 * D; await uso(9); p = await (await ve(dono)).json(); assert.deepEqual([p.mes, p.erros.length], [1, 0], 'Dado velho some sozinho');
 assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), true); assert.equal(await env.PAINEL.getByName('painel').gasta('voz', 1), false);
 env.SENHA_DONO = 'outra senha comprida'; assert.equal((await ve(dono)).status, 401, 'Trocar a senha tira o acesso antigo');
+
+// 9. Voz: só áudio do app, com limite, e nada fica guardado.
+const wav = (n = 64000) => { const b = new Uint8Array(44 + n); b.set(enc.encode('RIFF')); b.set(enc.encode('WAVE'), 8); return b; };
+const fala = (corpo, origem = ORIGEM) => servidor.fetch(new Request('https://s.dev/voz', { method: 'POST', headers: { Origin: origem }, body: corpo }), env);
+let ouvidos = [], ouve = () => ({ text: ' Batata doce, 12 do 3 de 27. ' });
+env.AI = { run: async (m, o) => { ouvidos.push([m, o]); return ouve(); } };
+r = await fala(wav()); assert.deepEqual([r.status, await r.json()], [200, { texto: 'Batata doce, 12 do 3 de 27.' }]);
+assert.equal(ouvidos[0][0], '@cf/openai/whisper-large-v3-turbo'); assert.equal(ouvidos[0][1].language, 'pt'); assert.equal(Buffer.from(ouvidos[0][1].audio, 'base64').length, 64044, 'Áudio inteiro');
+assert.equal((await fala(wav(), 'https://outro.com')).status, 403); assert.equal((await fala(new Uint8Array(9000))).status, 400); assert.equal((await fala(wav(10))).status, 400); assert.equal((await fala(wav(600000))).status, 413);
+assert.equal(ouvidos.length, 1, 'Pedido recusado não gasta cota');
+ouve = () => ({ text: 'Legendas pela comunidade Amara.org' }); assert.deepEqual(await (await fala(wav())).json(), { texto: '' });
+ouve = () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }; assert.equal((await fala(wav())).status, 429);
+ouve = () => { throw new Error('fora do ar'); }; assert.equal((await fala(wav())).status, 502);
 console.log('Servidor de avisos: tudo certo');

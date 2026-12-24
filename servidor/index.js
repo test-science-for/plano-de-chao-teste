@@ -4,11 +4,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { lerUso } from './painel.js';
 import { ehDono, entrar, temSenha } from './porta.js';
 import { assinar, deB64, embaralhar, novaChave } from './push.js';
+import { MAX_VOZ, voz } from './voz.js';
 export { Painel } from './painel.js';
 
 const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN;
 // Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
-const GRANDES = {};
+const GRANDES = { 'POST /voz': MAX_VOZ };
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
 const TIPOS = {
   rota: ['Rota da hora', 'Hora de passar a rota', 'rotas'],
@@ -67,6 +68,7 @@ const ROTAS = {
     const chave = await entrar(d.senha, env);
     return chave ? diz({ chave }) : diz({ erro: 'senha' }, 401);
   },
+  'POST /voz': voz,
   'GET /painel': async (req, env, diz) => await ehDono(req, env) ? diz(await env.PAINEL.getByName('painel').resumo()) : diz({ erro: 'senha' }, 401),
 };
 

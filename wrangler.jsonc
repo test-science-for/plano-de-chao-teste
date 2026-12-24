@@ -6,6 +6,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "vars": { "APP": "https://test-science-for.github.io/plano-de-chao-teste/" },
+  "ai": { "binding": "AI" },
   "durable_objects": {
     "bindings": [
       { "name": "CELULAR", "class_name": "Celular" },
