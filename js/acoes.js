@@ -33,6 +33,11 @@ if(a==='toggle-remind-hourly'||a==='toggle-remind-peak'||a==='toggle-remind-repo
 if(a==='toggle-motion'){state.settings.motion=state.settings.motion===false;save();applyTheme();render();return}
 if(a==='toggle-haptics'){state.settings.haptics=state.settings.haptics===false;save();render();if(state.settings.haptics)buzz(60);return}
 if(a==='test-haptics'){let ok=false;try{ok=!!navigator.vibrate?.([200,100,200])}catch{}toast(ok?'Vibrou? Se não sentiu, tire o celular do modo silencioso: o Chrome não vibra no silencioso.':'Este navegador não deixa o app vibrar.');return}
+if(a==='numeros-sim'){ligaNumeros();return}
+if(a==='numeros-nao'){desligaNumeros();return}
+if(a==='dono-entrar'){await entraDono(el.closest('.form').querySelector('[name=senha]').value.trim());return}
+if(a==='dono-sair'){localStorage.removeItem(DONO_KEY);painelDados=null;painelErro='';render();return}
+if(a==='painel-ler'){lePainel();return}
 if(a==='toggle-fechado'){if(fechado()&&Notification.permission==='granted'){await desligaFechado();toast('Avisos com o app fechado desligados');render()}else await ligaFechado();return}
 if(a==='test-fechado'){await testaFechado();return}
 if(a==='test-notify'){askNotify().then(()=>notify('Teste de lembrete','Assim o aviso vai aparecer','teste'));return}
@@ -129,7 +134,7 @@ if(a==='time-del'){const f=el.closest('form'),h=f.querySelector('[name="times"]'
 if(a==='perm-help'){permHelp(true,'Conferir '+(el.dataset.perm==='sound'?'Som':'Download'));return}
 if(a==='perm-act'){const k=el.dataset.perm,st=el.dataset.st;if(st==='granted'||st==='denied'){permHelp(st==='denied');return}try{if(k==='camera'){const m=await navigator.mediaDevices.getUserMedia({video:true});m.getTracks().forEach(x=>x.stop())}else await Notification.requestPermission()}catch{}paintPerms();return}
 if(a==='wipe-ask'){modal('Apagar dados deste celular','<p>Isto apaga <b>tudo</b> do Plano de Chão neste celular: plantões, rotas, tarefas, lançamentos e fotos. Não dá para desfazer.</p><div class="button-row">'+btn(ic('bk')+'<span>Fazer backup antes</span>','export-backup','','primary')+'</div><form class="form"><label class="field"><span>Para confirmar, escreva APAGAR</span><input class="input" name="confirm" autocomplete="off" autocapitalize="characters" data-wipe-input></label><div class="button-row modal-actions">'+btn('Cancelar','close')+btn(ic('trash')+'<span>Apagar tudo</span>','wipe-do','','danger')+'</div></form>');return}
-if(a==='wipe-do'){const v=(document.querySelector('[data-wipe-input]')?.value||'').trim().toUpperCase();if(v!=='APAGAR'){toast('Escreva APAGAR para confirmar');return}await Promise.race([desligaFechado(),new Promise(r=>setTimeout(r,3000))]);apagando=true;try{Object.keys(localStorage).filter(k=>k.startsWith('plano')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch{}try{await new Promise(r=>{const q=indexedDB.deleteDatabase('plano-de-chao-fotos');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch{}try{for(const k of await caches.keys())if(k.startsWith('plano-share'))await caches.delete(k)}catch{}location.href=location.pathname;return}
+if(a==='wipe-do'){const v=(document.querySelector('[data-wipe-input]')?.value||'').trim().toUpperCase();if(v!=='APAGAR'){toast('Escreva APAGAR para confirmar');return}await Promise.race([Promise.all([desligaFechado(),numeros().id?falaServidor('/esquecer',{id:numeros().id}).catch(()=>{}):0]),new Promise(r=>setTimeout(r,3000))]);apagando=true;try{Object.keys(localStorage).filter(k=>k.startsWith('plano')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch{}try{await new Promise(r=>{const q=indexedDB.deleteDatabase('plano-de-chao-fotos');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch{}try{for(const k of await caches.keys())if(k.startsWith('plano-share'))await caches.delete(k)}catch{}location.href=location.pathname;return}
 if(a==='save-shared'){await saveShared();return}
 if(a==='shared-backup-ok'||a==='shared-backup-skip'){await afterSharedBackup(a==='shared-backup-ok');return}
 if(a==='photo-gallery'){document.querySelector('[data-photo-input]')?.click();return}

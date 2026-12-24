@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.97 (PR 97)
+
+- Números de uso (`js/painel.js`): o app pergunta no Plantão e só envia depois de Pode enviar, uma vez por dia. Vão um número sorteado, a versão, o tipo de celular, se está instalado e os erros, sem o texto entre aspas nem números longos. Desliga em Configurações › Permissões, que também apaga o que foi enviado, e em Apagar dados.
+- Os totais aparecem na tela Desenvolvedor só com a senha do dono (segredo `SENHA_DONO` na Cloudflare). A senha não fica guardada no celular, só a chave que ela gera.
+
 ## v0.96 (PR 96)
 
 - Novidades e o texto da atualização não citam a tela Desenvolvedor nem o que está em teste nela (pedido do dono). O teste confere.
