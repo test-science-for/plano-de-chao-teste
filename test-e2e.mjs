@@ -10,7 +10,10 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.txt': 'text/plain', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+let preso = false, pedidos = []; // preso: sinal que não responde
 const server = createServer(async (req, res) => {
+  pedidos.push(req.url);
+  if (preso) return;
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   if (/[/\\]$/.test(path)) path += 'index.html'; // no Windows, normalize troca / por \
   try {
@@ -1664,6 +1667,21 @@ await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
 });
+
+// Este usa o service worker de verdade, que os outros testes deixam de fora.
+if (!process.env.SO && parte === partes || process.env.SO && 'Sinal preso'.includes(process.env.SO)) {
+  const nome = 'Sinal preso: abre com os arquivos guardados, sem pedir nenhum de novo', ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  try {
+    const p1 = await ctx.newPage(); await p1.goto(url);
+    await p1.evaluate(() => navigator.serviceWorker.ready); await p1.waitForFunction(() => navigator.serviceWorker.controller);
+    await p1.reload(); await p1.locator('.hero, .card').first().waitFor(); await p1.close();
+    pedidos = []; const p2 = await ctx.newPage(); await p2.goto(url); await p2.locator('#app > *').first().waitFor(); await p2.close();
+    const deNovo = pedidos.filter(u => /\?v=/.test(u)); assert.equal(deNovo.length, 0, 'foi para a rede de novo: ' + deNovo.join(' '));
+    preso = true; const p3 = await ctx.newPage(); await p3.goto(url, { timeout: 5000 }); await p3.locator('#app > *').first().waitFor({ timeout: 2000 });
+    console.log('  ok  ' + nome);
+  } catch (e) { failed++; console.log('  FALHOU  ' + nome + '\n        ' + String(e.message).split('\n')[0]); }
+  preso = false; server.closeAllConnections(); await ctx.close();
+}
 
 await browser.close();
 server.close();

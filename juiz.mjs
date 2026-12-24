@@ -3,7 +3,7 @@
 //            npm run juiz -- dupla   (só uma tela)
 // Sai com código 1 se alguma regra foi quebrada. "aviso" não reprova: pede para olhar.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -115,7 +115,7 @@ await Promise.all(APARENCIAS.map(async ap => {
   erros.forEach(e => anota('erro', 'Erro de JavaScript', '-', e, ap)); await ctx.close();
 }));
 await browser.close(); server.close();
-for (const f of ['app.js', 'uso.js']) { const s = await readFile(join(root, f), 'utf8'), m = s.match(/(?<![\w.])(confirm|alert)\(/g); if (m) anota('erro', 'Janela do navegador em vez do aviso do app', f, m.length + ' no código', APARENCIAS[0]) }
+for (const f of [...(await readdir(join(root, 'js'))).map(f => 'js/' + f), 'uso.js']) { const s = await readFile(join(root, f), 'utf8'), m = s.match(/(?<![\w.])(confirm|alert)\(/g); if (m) anota('erro', 'Janela do navegador em vez do aviso do app', f, m.length + ' no código', APARENCIAS[0]) }
 
 const lista = [...achados.values()].sort((a, b) => a.nivel.localeCompare(b.nivel) * -1 || a.regra.localeCompare(b.regra)), nErro = lista.filter(x => x.nivel === 'erro').length;
 let regra = ''; for (const x of lista) { if (x.regra !== regra) { regra = x.regra; console.log(`\n${x.nivel === 'erro' ? 'REPROVA' : 'olhar  '} ${regra}`) } console.log(`   ${x.tela}: ${x.onde}${x.em.size < APARENCIAS.length ? '  [' + [...x.em].join(', ') + ']' : ''}`) }

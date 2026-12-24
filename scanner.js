@@ -9,7 +9,6 @@ function acamClose() {
   removeEventListener('popstate', acamClose); acam = null;
 }
 // Lanterna: só o botão acende. A câmera sempre abre com ela apagada.
-// biome-ignore lint/correctness/noUnusedVariables: chamada pelo app.js
 function acamLuz(on) {
   const c = acam, tr = c?.s?.getVideoTracks()[0];
   if (!tr) return;
@@ -47,7 +46,6 @@ function acharPapel(q, tx, bw, bh, claro) {
   return x1 - x0 < bw * .3 ? null : { x: x0 / bw, y: y0 / bh, w: (x1 - x0) / bw, h: (y1 - y0) / bh };
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: chamada pelo app.js
 async function autoCam(f, ar, input) {
   if (acam) acamClose();
   const el = document.createElement('div'), nome = doArea(ar).replace(/^d[ao] /, '');
@@ -221,7 +219,6 @@ async function acamShot(c) {
 }
 
 // Resultado na câmera: Usar preenche a área; Ver as horas abre o quadro com as horas em volta.
-// biome-ignore lint/correctness/noUnusedVariables: chamada pelo app.js
 function scanFim(usar) {
   const { f, ar } = acam || {};
   acamClose();

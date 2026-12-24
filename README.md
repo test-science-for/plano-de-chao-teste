@@ -164,6 +164,15 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.87 (PR 87)
+
+- O `app.js` (200 KB) virou a pasta `js/`, com um arquivo por tela. As instruções são as mesmas, sem mudança no que aparece.
+- Os arquivos dividem o mesmo escopo e carregam na ordem do `index.html`: `base`, `estado` e `tela` primeiro, `inicio` por último.
+- Arquivo novo em `js/` precisa entrar no `index.html`, no `sw.js` e no `app.js`. O teste confere as três listas.
+- O `app.js` ficou só para a página antiga guardada no celular não abrir em branco durante a atualização.
+- `sw.js`: arquivo com `?v=` abre do que já está guardado no celular, sem esperar a rede. Só a página pergunta à rede primeiro (até 3 s), para achar versão nova. Quem guarda uma versão é o `install`, tudo junto.
+- `npm run lint` junta as partes antes de conferir, para achar nome repetido entre arquivos.
+
 ## v0.86 (PR 86)
 
 - Visual mais leve: `.card`, `.item-box`, `.badge`, `.peak-queue`, `.quick-list`, `.order-list`, `.news-card`, `.data-counts` e a marca do topo têm linha fina (`--line`) e nenhuma sombra. Contorno de tinta e sombra (`--drop`, `--hard`) ficam no que se toca: botões, caixinhas, seletor de categoria (`.cat-pick`), `.ref-box` e quadradinhos do Plantão. O cartão da data (`.hero`) não mudou.
