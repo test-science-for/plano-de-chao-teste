@@ -49,3 +49,8 @@ jobs:
         run: npm run test:iphone
         env:
           HOME: /root
+      - name: Dois celulares ligados, Android e iPhone
+        run: npm run test:ligar
+        env:
+          HOME: /root
+          IPHONE: webkit

@@ -11,8 +11,10 @@
     "bindings": [
       { "name": "CELULAR", "class_name": "Celular" },
       { "name": "COFRE", "class_name": "Cofre" },
-      { "name": "PAINEL", "class_name": "Painel" }
+      { "name": "PAINEL", "class_name": "Painel" },
+      { "name": "CONVITE", "class_name": "Convite" },
+      { "name": "SALA", "class_name": "Sala" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Celular", "Cofre"] }, { "tag": "v2", "new_sqlite_classes": ["Painel"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Celular", "Cofre"] }, { "tag": "v2", "new_sqlite_classes": ["Painel"] }, { "tag": "v3", "new_sqlite_classes": ["Convite", "Sala"] }]
 }

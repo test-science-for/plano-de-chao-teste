@@ -1,15 +1,17 @@
 // Servidor do Plano de Chão: toca o lembrete na hora certa com o app fechado, e soma quantos celulares usam o app (painel.js).
 // Avisos: guarda por celular só o endereço do aviso (que o próprio navegador cria), os horários e o tipo de cada um. Nada do plantão passa por aqui.
 import { DurableObject } from 'cloudflare:workers';
+import { MAX_TROCA, ROTAS_LIGAR } from './ligar.js';
 import { lerUso } from './painel.js';
 import { ehDono, entrar, temSenha } from './porta.js';
 import { assinar, deB64, embaralhar, novaChave } from './push.js';
 import { MAX_VOZ, voz } from './voz.js';
+export { Convite, Sala } from './ligar.js';
 export { Painel } from './painel.js';
 
 const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN;
 // Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
-const GRANDES = { 'POST /voz': MAX_VOZ };
+const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /ligar/troca': MAX_TROCA };
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
 const TIPOS = {
   rota: ['Rota da hora', 'Hora de passar a rota', 'rotas'],
@@ -47,6 +49,7 @@ const nome = async endpoint => [...new Uint8Array(await crypto.subtle.digest('SH
 
 // Uma linha por rota: recebe o pedido, o ambiente e `diz`, que responde em JSON. As que custam cota usam ehDono e gasta (porta.js).
 const ROTAS = {
+  ...ROTAS_LIGAR,
   'GET /chave': async (req, env, diz) => diz({ chave: await env.COFRE.getByName('cofre').publica() }),
   'POST /avisos': async (req, env, diz) => avisos(req, env, diz, d => lerLista(d.lista, Date.now())),
   'POST /apagar': async (req, env, diz) => avisos(req, env, diz, () => []),
