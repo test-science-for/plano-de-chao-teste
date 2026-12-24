@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.109 (PR 109)
+
+- O app fica só na vertical. No Android instalado, quem trava é o `orientation: portrait` do manifest. O iPhone ignora esse campo e não deixa o site travar a tela: com o celular deitado, `em-pe.js` cobre o app com "Vire o celular em pé" e sai sozinho ao virar. Vale no app e no Sobre, só em celular; computador e tablet não mudam. O teclado aberto não conta como deitado.
+
 ## v0.108 (PR 108)
 
 - Em teste, só na tela Desenvolvedor: Relatório com IA. A mesma foto é lida pelo celular e pela inteligência artificial do servidor, lado a lado, com o que não bate marcado. A foto só sai do celular no toque em Ler com IA, e vai só o papel recortado. Foto muito tremida ou muito escura nem é enviada, porque nela a IA inventa número. Precisa da senha do dono.

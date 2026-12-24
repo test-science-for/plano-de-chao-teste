@@ -195,6 +195,19 @@ await test('No navegador, Sobre não mostra Voltar', async page => {
   assert.equal(await page.locator('.voltar').isVisible(), false);
 });
 
+await test('Deitado, o aviso cobre o app; em pé, volta tudo como estava', async page => {
+  await fecha(page);
+  await page.evaluate(() => go('rotas'));
+  const cobre = () => page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest('.em-pe'));
+  assert.equal(await cobre(), false, 'em pé');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForSelector('.em-pe');
+  assert.equal(await cobre(), true, 'deitado');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForSelector('.em-pe', { state: 'detached' });
+  assert.equal(await page.evaluate(() => view), 'rotas');
+}, true);
+
 await browser.close();
 server.close();
 console.log(falhas ? falhas + ' falha(s) no iPhone.' : 'iPhone: tudo certo.');
