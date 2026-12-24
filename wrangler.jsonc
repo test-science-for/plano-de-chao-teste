@@ -1,0 +1,16 @@
+{
+  // Servidor dos avisos (Cloudflare Workers, plano grátis). O app em si continua no GitHub Pages. Explicação: servidor/README.md
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plano-de-chao-teste",
+  "main": "servidor/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "APP": "https://test-science-for.github.io/plano-de-chao-teste/" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "CELULAR", "class_name": "Celular" },
+      { "name": "COFRE", "class_name": "Cofre" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Celular", "Cofre"] }]
+}
