@@ -1,5 +1,6 @@
 // Tela Novidades. Versão nova entra no topo da lista.
 const NOVIDADES=[
+['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
 ['24/12/2026','0.93','bell','Avisos com o app fechado','Em teste na tela Desenvolvedor: os lembretes que você ligou em Configurações chegam no celular mesmo com o app fechado, só no horário do turno. O servidor recebe só os horários.'],
 ['24/12/2026','0.92','home','Área de testes','A tela Desenvolvedor agora é o lugar das novidades em teste. A primeira é a Dupla com voz: fale o produto e a data, e o app preenche. A Dupla checagem do app continua igual.'],
 ['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],

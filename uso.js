@@ -74,7 +74,8 @@ const usoLinha = (nome, sub, n, max) => '<div class="uso-row"><span><b>' + esc(n
 
 // Este aparelho: o que ajuda a melhorar o app em cada celular. Lido na hora; nada é guardado nem sai sozinho.
 let apDados = null, apLendo = false;
-const abriuEm = new Promise(ok => requestAnimationFrame(() => setTimeout(() => ok(performance.now()), 0)));
+let abriu;
+const abriuEm = new Promise(ok => { abriu = ok }); // quem avisa é o js/inicio.js, depois da primeira tela
 async function apLer() {
   const ua = navigator.userAgent, n = navigator, tenta = async f => { try { return await f() } catch { return null } };
   const hi = await tenta(() => n.userAgentData?.getHighEntropyValues(['model', 'platformVersion'])) || {}, est = await tenta(() => n.storage.estimate()) || {}, prot = await tenta(() => n.storage.persisted());

@@ -11,13 +11,16 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.txt': 'text/plain', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 let preso = false, pedidos = []; // preso: sinal que não responde
+let futuro = null; // finge que a próxima versão foi publicada: { de, para, velha: página antiga ainda no ar, trava: arquivo onde o sinal cai }
 const server = createServer(async (req, res) => {
   pedidos.push(req.url);
   if (preso) return;
+  if (futuro?.trava && req.url.includes(futuro.trava)) return;
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   if (/[/\\]$/.test(path)) path += 'index.html'; // no Windows, normalize troca / por \
   try {
-    const body = await readFile(join(root, path));
+    let body = await readFile(join(root, path));
+    if (futuro && /\.(html|js|json)$/.test(path) && !(futuro.velha && path.endsWith('index.html'))) body = String(body).replaceAll('v=' + futuro.de, 'v=' + futuro.para).replaceAll('-v' + futuro.de, '-v' + futuro.para).replace('APP_BUILD=' + futuro.de, 'APP_BUILD=' + futuro.para);
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }).end(body);
   } catch { res.writeHead(404).end(); }
 });
@@ -1930,6 +1933,37 @@ if (!process.env.SO && parte === partes || process.env.SO && 'Sinal preso'.inclu
     console.log('  ok  ' + nome);
   } catch (e) { failed++; console.log('  FALHOU  ' + nome + '\n        ' + String(e.message).split('\n')[0]); }
   preso = false; server.closeAllConnections(); await ctx.close();
+}
+
+// Publicar uma versão nova: o app continua abrindo na hora, e só troca quando a nova chegou inteira.
+if (!process.env.SO && parte === 1 || process.env.SO && 'Atualizar por trás'.includes(process.env.SO)) {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } }), passo = async (nome, fn) => { try { await fn(); console.log('  ok  Atualizar por trás: ' + nome) } catch (e) { failed++; console.log('  FALHOU  Atualizar por trás: ' + nome + '\n        ' + String(e.message).split('\n')[0]) } };
+  const abre = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(8000); await p.goto(url, { timeout: 2500 }); await p.locator('#app > *').first().waitFor({ timeout: 2500 }); return [p, await p.evaluate(() => APP_BUILD)] };
+  const guardada = (p, n) => p.waitForFunction(async n => { const r = await navigator.serviceWorker.getRegistration(); return !r.installing && !r.waiting && (await caches.keys()).filter(k => k.startsWith('plano-de-chao-v')).join() === 'plano-de-chao-v' + n }, n);
+  let p, v; [p, v] = await abre(); const nova = v + 1;
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; state.tasks.push({ id: 'minha', name: 'Minha tarefa', categories: ['Tarefas'], notes: '', archived: false, doneBy: [] }); save() }); await p.close();
+  await passo('sinal cai no meio, abre na versão guardada', async () => {
+    futuro = { de: v, para: nova, trava: 'js/rotas.js' };
+    let q, b; [q, b] = await abre(); assert.equal(b, v); await q.waitForTimeout(800); await q.close();
+    [q, b] = await abre(); assert.equal(b, v, 'versão pela metade não vale'); await q.close(); server.closeAllConnections();
+  });
+  await passo('página antiga ainda no ar não entra na versão nova', async () => {
+    futuro = { de: v, para: nova, velha: true };
+    const [q, b] = await abre(); assert.equal(b, v); await q.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update().catch(() => {})); await q.waitForTimeout(1500);
+    assert.equal(await q.evaluate(n => caches.has('plano-de-chao-v' + n), nova), false); await q.close();
+  });
+  await passo('Atualizar agora espera baixar e abre na nova, com os dados', async () => {
+    futuro = { de: v, para: nova };
+    const [q] = await abre(); await q.evaluate(() => { go('config'); return findUpdate().then(paintUpdate) });
+    await Promise.all([q.waitForEvent('load'), q.locator('[data-action="apply-update"]').evaluate(b => b.click())]);
+    await q.waitForFunction(n => typeof APP_BUILD !== 'undefined' && APP_BUILD === n, nova); assert.ok(await q.evaluate(() => state.tasks.some(t => t.id === 'minha'))); await q.close();
+  });
+  await passo('sozinho: avisa quando está pronta e vale na abertura seguinte', async () => {
+    futuro = { de: v, para: nova + 1 };
+    let q, b; [q, b] = await abre(); assert.equal(b, nova); await guardada(q, nova + 1); await q.locator('#toast', { hasText: 'Versão nova pronta' }).waitFor(); await q.close();
+    preso = true; [q, b] = await abre(); assert.equal(b, nova + 1); await q.close();
+  });
+  futuro = null; preso = false; server.closeAllConnections(); await ctx.close();
 }
 
 await browser.close();

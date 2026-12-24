@@ -14,7 +14,15 @@ const buildOf=v=>+((String(v?.build||'').match(/v(\d+)/)||[])[1]||0);
 const verOf=v=>'v'+String(v?.version||'0.'+buildOf(v)).replace(/-.*$/,'').replace(/^(\d+\.\d+)\.0$/,'$1');
 var updBusy=false;
 const updBtns=on=>document.querySelectorAll('[data-action=check-update]').forEach(b=>{b.disabled=on;b.innerHTML=on?'<i class="spin" aria-hidden="true"></i>Procurando…':'Procurar nova versão'});
-async function checkUpdate(manual){if(manual){if(updBusy)return;updBusy=true;updBtns(true);const st=document.querySelector('#upd-status');if(st)st.textContent='Procurando nova versão…';navigator.serviceWorker?.getRegistration?.().then(r=>r&&r.update()).catch(()=>{});const t0=Date.now();let bom;do{await Promise.all([findUpdate(),new Promise(r=>setTimeout(r,3500))]);if(!updInfo.err)bom=updInfo}while(!bom?.newer&&Date.now()-t0<9e3);updInfo=bom||updInfo;updBusy=false;updBtns(false);paintUpdate();return}await findUpdate();if(updInfo?.newer)toast('Nova versão '+updInfo.v+' disponível. Atualize em Menu › Configurações.');paintUpdate()}
+async function checkUpdate(manual){if(manual){if(updBusy)return;updBusy=true;updBtns(true);const st=document.querySelector('#upd-status');if(st)st.textContent='Procurando nova versão…';navigator.serviceWorker?.getRegistration?.().then(r=>r&&r.update()).catch(()=>{});const t0=Date.now();let bom;do{await Promise.all([findUpdate(),new Promise(r=>setTimeout(r,3500))]);if(!updInfo.err)bom=updInfo}while(!bom?.newer&&Date.now()-t0<9e3);updInfo=bom||updInfo;updBusy=false;updBtns(false);paintUpdate();return}await findUpdate();paintUpdate()}
+// O app abre sempre pela versão guardada, então só recarrega depois que a nova chegou inteira.
+async function aplicaUpdate(el){el.disabled=true;el.textContent='Baixando…';
+const r=await navigator.serviceWorker?.getRegistration?.().catch(()=>null);if(!r)return location.reload();
+let ok=true;try{await r.update()}catch{ok=false}
+const w=r.installing||r.waiting;
+if(ok&&w)ok=await new Promise(f=>{const v=()=>{if(w.state==='activated')f(true);else if(w.state==='redundant')f(false)};w.addEventListener('statechange',v);v();setTimeout(()=>f(false),60000)});
+if(ok)return location.reload();
+if(el.isConnected){el.disabled=false;el.textContent='Atualizar agora'}toast('Não deu para baixar a versão nova. Tente com sinal melhor.')}
 async function findUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(8000)});if(!r.ok)throw 0;const v=await r.json(),b=buildOf(v);updInfo={b,v:verOf(v),notes:Array.isArray(v.notes)?v.notes:[],at:new Date(),newer:b>APP_BUILD};}catch{updInfo={err:true,at:new Date()}}}
 function paintUpdate(){const st=document.querySelector('#upd-status'),box=document.querySelector('#upd-extra');
 document.querySelectorAll('[data-upd-dot]').forEach(e=>e.classList.toggle('has-dot',!!updInfo?.newer||(e.classList.contains('nav-item')&&bkDue())));
