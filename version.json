@@ -4,6 +4,6 @@
   "build": "pwa-v108-android",
   "language": "pt-BR",
   "notes": [
-    "O app envia erros e uso, sem nome nem dados do plantão. Dá para desligar em Configurações › Permissões."
+    "O app envia erros de uso. Detalhes em Configurações › Permissões."
   ]
 }

@@ -5,7 +5,7 @@ let numTeste=/^(localhost|127\.)/.test(location.hostname);
 let numTentou=0,painelDados=null,painelErro='',painelLendo=false;
 function numeros(){try{return JSON.parse(localStorage.getItem(NUM_KEY))||{}}catch{return {}}}
 const guardaNumeros=x=>{try{localStorage.setItem(NUM_KEY,JSON.stringify(x))}catch{}};
-function numerosRow(){const on=numeros().resp!=='nao';return SERVIDOR_AVISOS?'<div class="setting"><span><b>Enviar erros e uso</b><small>Vai para o criador do app uma vez por dia: a versão, o tipo de celular e os erros. Nunca nome, foto ou dados do plantão.</small></span><button type="button" class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" data-action="'+(on?'numeros-nao':'numeros-sim')+'" aria-label="Enviar erros e uso"><i></i></button></div>':''}
+function numerosRow(){const on=numeros().resp!=='nao';return SERVIDOR_AVISOS?'<div class="setting"><span><b>Enviar erros e uso</b><small>Vai para o criador do app uma vez por dia: que este celular usou o app, a versão, o tipo de celular e os erros. Nunca nome, foto ou dados do plantão.</small></span><button type="button" class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" data-action="'+(on?'numeros-nao':'numeros-sim')+'" aria-label="Enviar erros e uso"><i></i></button></div>':''}
 // O erro pode trazer um pedaço do que foi escrito. Tudo entre aspas sai; fica só o nome técnico depois de reading ou setting.
 const limpaErro=m=>String(m||'').replace(/(reading|setting) '([\w$]{1,30})'/g,'$1 $2').replace(/"[^"]*"?|“[^”]*”?|`[^`]*`?/g,'…').replace(/(^|[^A-Za-zÀ-ú])'[^']*'?/g,'$1…').replace(/\d{5,}/g,'…').slice(0,160);
 // O aviso só vale se ficou na tela. Sem ele, nem o número sorteado existe; o envio começa na abertura seguinte.
