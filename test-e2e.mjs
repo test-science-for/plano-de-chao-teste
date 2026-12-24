@@ -1677,7 +1677,7 @@ if (!process.env.SO && parte === partes || process.env.SO && 'Sinal preso'.inclu
     await p1.reload(); await p1.locator('.hero, .card').first().waitFor(); await p1.close();
     pedidos = []; const p2 = await ctx.newPage(); await p2.goto(url); await p2.locator('#app > *').first().waitFor(); await p2.close();
     const deNovo = pedidos.filter(u => /\?v=/.test(u)); assert.equal(deNovo.length, 0, 'foi para a rede de novo: ' + deNovo.join(' '));
-    preso = true; const p3 = await ctx.newPage(); await p3.goto(url, { timeout: 5000 }); await p3.locator('#app > *').first().waitFor({ timeout: 2000 });
+    preso = true; const p3 = await ctx.newPage(); await p3.goto(url, { timeout: 2500 }); await p3.locator('#app > *').first().waitFor({ timeout: 2000 });
     console.log('  ok  ' + nome);
   } catch (e) { failed++; console.log('  FALHOU  ' + nome + '\n        ' + String(e.message).split('\n')[0]); }
   preso = false; server.closeAllConnections(); await ctx.close();

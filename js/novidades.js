@@ -1,5 +1,6 @@
 // Tela Novidades. Versão nova entra no topo da lista.
 const NOVIDADES=[
+['24/12/2026','0.88','home','Abre em cerca de 1 segundo','Com sinal ruim, o app não fica mais esperando a internet: depois de 1 segundo, abre com o que já está no celular.'],
 ['24/12/2026','0.87','home','Abre melhor com sinal ruim','O app usa os arquivos já guardados no celular, sem baixar de novo a cada abertura. Por dentro, o código foi separado por tela. Nada muda no visual nem nos seus dados.'],
 ['24/12/2026','0.86','home','Visual mais leve','Contorno preto e sombra agora ficam nos botões e no que você marca. As caixas que só mostram informação ficaram lisas, no claro e no escuro.'],
 ['24/12/2026','0.85','star','Procurar nova versão','A procura agora dura cerca de 10 segundos e confere várias vezes, então uma falha rápida da internet não atrapalha mais. Se achar uma versão nova, ela aparece logo. A roda de carregamento e os botões redondos da câmera do relatório ficam redondos também nos celulares Android.'],
