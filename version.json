@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.87.0-beta",
-  "build": "pwa-v97-android",
+  "version": "0.88.0-beta",
+  "build": "pwa-v98-android",
   "language": "pt-BR",
   "notes": [
-    "Abre melhor com sinal ruim. O código foi separado por tela, sem mudar o visual nem os seus dados."
+    "Com sinal ruim, o app espera a internet por no máximo 1 segundo antes de abrir."
   ]
 }
