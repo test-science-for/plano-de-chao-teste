@@ -1,0 +1,31 @@
+// Dados do app: o que fica salvo no celular, a lixeira e o Desfazer.
+function fresh(){return {shifts:[],currentShiftId:null,routes:[],rounds:[],tasks:[{id:uid(),name:'Ambientar pães',categories:['Cozinha'],notes:'',archived:false,doneBy:[]}],logs:[],reports:[],photos:[],checks:{'Estoque seco':[],'Câmara de resfriados':[],'Câmara de congelados':[]},trash:[],settings:{theme:'light',showWeek:true},reportMetrics:{last:{},day:{},shift:{},month:{}},reportSections:{last:false,day:false,shift:false,month:false},reportMonth:{start:'',end:''},reportPeople:{sale:'',gp:'',ga:''},reportPeopleByShift:{},reportPresets:{gp:[],ga:[]},routeCats:[...routeCats],taskCats:[...taskCats],checkCats:[...checkCats],presets:{'Desperdício Incompleto':[],'Desperdício Completo':[],'Breaks':['Big Mac','Água','Refri','Quarteirão'],'Promoção':[]}}}
+function load(){try{const old=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('plano-de-chao:data:v4')||'null');const x={...fresh(),...(old||{})};x.routeCats=x.routeCats?.length?x.routeCats:routeCats;x.taskCats=x.taskCats?.length?x.taskCats:taskCats;x.checkCats=x.checkCats?.length?x.checkCats:checkCats;x.routeCats=[...x.routeCats];x.taskCats=[...x.taskCats];for(const [items,cats] of [[x.routes,x.routeCats],[x.tasks,x.taskCats]])(items||[]).forEach(i=>{if(!i||typeof i!=='object')return;if(!Array.isArray(i.categories)||!i.categories.length)i.categories=['Sem categoria'];i.categories.forEach(c=>{if(typeof c==='string'&&!cats.includes(c))cats.push(c)})});x.checks=x.checks||{};for(const c of x.checkCats)x.checks[c]??=[];if(!x.duplaLojas||typeof x.duplaLojas!=='object'||typeof x.duplaLojas.atual!=='string')x.duplaLojas={atual:'Minha loja',outras:{}};if(!x.duplaLojas.outras||typeof x.duplaLojas.outras!=='object')x.duplaLojas.outras={};x.presets=x.presets||{};return x}catch{try{const raw=localStorage.getItem(KEY);if(raw)localStorage.setItem(KEY+':recuperar-'+Date.now(),raw)}catch{}return fresh()}}
+// installPrompt e edit-category são referências dos fluxos PWA e de categorias.
+const isFreshInstall=(()=>{try{return !localStorage.getItem(KEY)&&!localStorage.getItem('plano-de-chao:data:v4')}catch{return false}})();
+let state=load(),view=sessionStorage.getItem('plano-current-view')||'plantao',routeFilter='Todas',taskFilter='Todas',checkFilter='Estoque seco',presetCategory='Desperdício Incompleto',photoContext='Geral',photoSel=null,draft=[{product:'',qty:1}],installEvent=null,reportSaveT=0;
+state.settings={showWeek:true,...(state.settings||{})};
+delete state.settings.capFirst;
+state.reportMetrics={last:{},day:{},shift:{},month:{},...(state.reportMetrics||{})};
+state.reportPeople={sale:'',gp:'',ga:'',...(state.reportPeople||{})};
+state.reportSections={last:false,day:false,shift:false,month:false,...(state.reportSections||{})};
+state.reportMonth={start:'',end:'',...(state.reportMonth||{})};
+if(!state.settings?.monthAutoV50){if(state.reportMonth.start==='1'&&state.reportMonth.end==='13')state.reportMonth={start:'',end:''};(state.settings??={}).monthAutoV50=true}
+state.reportPresets={gp:[],ga:[],...(state.reportPresets||{})};
+const initialListsAdded=globalThis.PlanoSeeds?.applyAll(state);
+state.settings??={};
+const userDefs=isFreshInstall&&globalThis.PlanoSeeds?.applyUserDefaults?.(state);
+state.settings.userDefaultsV28??=true;
+state.settings??={};
+let migrated=!!(initialListsAdded||userDefs);
+if(!state.settings.defaultsV18){const rv='Rota de Validade';if(state.routeCats.includes(rv)&&state.routeCats.length>1&&!state.routes.some(r=>(r.categories||[]).includes(rv)))state.routeCats=state.routeCats.filter(c=>c!==rv);if(!state.taskCats.includes('Tarefas'))state.taskCats.unshift('Tarefas');if(!('Promoção' in state.presets))state.presets['Promoção']=[];state.settings.defaultsV18=true;migrated=true}
+if(!state.settings.unarchiveV11){state.tasks.forEach(t=>{if(t.archived)t.archived=false});state.settings.unarchiveV11=true;migrated=true}
+if(migrated){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
+function shift(){return state.shifts.find(x=>x.id===state.currentShiftId)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));applyTheme()}catch{toast('Celular sem espaço. Faça um backup e apague fotos antigas em Menu › Fotos.')}}
+let undoSnap=null,undoTimer=null,undoAfter=null;
+const undoKey=()=>JSON.stringify({...state,photos:0,settings:0});
+const WEEK=7*864e5;
+function trashIt(x,kind){x.trashKind=kind;x.trashedAt=now();state.trash=state.trash.filter(t=>!t?.trashedAt||Date.now()-new Date(t.trashedAt)<WEEK);state.trash.push(x)}
+function trashList(){return state.trash.filter(t=>t&&t.trashKind&&Date.now()-new Date(t.trashedAt)<WEEK).sort((a,b)=>String(b.trashedAt).localeCompare(String(a.trashedAt)))}
+function keepUndo(){undoSnap=JSON.stringify(state)}

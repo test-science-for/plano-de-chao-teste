@@ -72,7 +72,6 @@ const usoTempo = s => s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min'
 const usoBotao = id => BOTOES[id] || (id.startsWith('abrir:') ? 'Abrir ' + (CAIXAS.find(c => c[2] === id.slice(6)) || ['', id.slice(6)])[1] : id);
 const usoLinha = (nome, sub, n, max) => '<div class="uso-row"><span><b>' + esc(nome) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><b>' + n + '</b><progress class="pbar" max="' + (max || 1) + '" value="' + n + '" aria-hidden="true"></progress></div>';
 
-// biome-ignore lint/correctness/noUnusedVariables: usada em app.js
 function desenvolvedor() {
   const eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
   if (!op.includes(usoVer)) usoVer = op[0];
@@ -91,13 +90,11 @@ function desenvolvedor() {
     caixa('dev-ap', 'Este aparelho', '<div class="uso-row"><span>Versão</span><b>' + APP_VERSION + ' (' + APP_BUILD + ')</b></div><div class="uso-row"><span>Tela</span><b>' + innerWidth + ' × ' + innerHeight + '</b></div><div class="uso-row"><span>Navegador</span><b>' + esc((navigator.userAgent.match(/Chrome\/\d+|Firefox\/\d+|Version\/\d+/) || ['?'])[0].replace('/', ' ')) + '</b></div><div class="uso-row"><span>Dados do app</span><b>' + Math.round(JSON.stringify(state).length / 1024) + ' KB</b></div>') +
     '<div class="button-row uso-fim">' + btn('Zerar contagem', 'uso-zerar') + btn('Esconder tela', 'dev-off') + '</div>';
 }
-// biome-ignore lint/correctness/noUnusedVariables: usada em app.js
 function usoBox() {
   const on = state.settings.uso !== false;
   return '<details class="section card edit-box set-box" data-edit="cfg-uso"' + (openEdits.has('cfg-uso') ? ' open' : '') + '><summary><h2>Uso do app</h2></summary><div class="setting"><span><b>Contar toques</b><small>Conta neste celular quais telas e botões são usados. Não guarda o que você escreve.</small></span><button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-action="uso-liga" aria-label="Contar toques"><i></i></button></div>' + btn(ic('share') + '<span>Enviar uso</span>', 'uso-enviar', '', 'wide') + '</details>';
 }
 // Devolve true quando o toque era desta tela.
-// biome-ignore lint/correctness/noUnusedVariables: usada em app.js
 function usoAction(a, el) {
   if (a === 'dev-tap') {
     const t = Date.now(); devTaps = t - devTapT < 800 ? devTaps + 1 : 1; devTapT = t;

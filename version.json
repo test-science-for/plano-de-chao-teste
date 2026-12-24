@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.86.0-beta",
-  "build": "pwa-v96-android",
+  "version": "0.87.0-beta",
+  "build": "pwa-v97-android",
   "language": "pt-BR",
   "notes": [
-    "Visual mais leve: contorno e sombra só nos botões e no que você marca. O resto ficou liso."
+    "Abre melhor com sinal ruim. O código foi separado por tela, sem mudar o visual nem os seus dados."
   ]
 }

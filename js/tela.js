@@ -1,0 +1,64 @@
+// Peças de tela e desenho: tema, avisos rápidos, botões, caixas, janelas e render().
+function applyTheme(){const t=state.settings.theme||'light',r=document.documentElement,c=state.settings.contrast||'system';r.dataset.theme=t;const st=state.settings,dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.radius=st.radius||'medio';r.dataset.density=st.density||'compacta';r.dataset.skin='papel';r.dataset.kit=st.skin==='capsula'?'capsula':'carimbo';r.dataset.motion=st.motion===false?'off':'on';r.dataset.contrast=(c==='high'||(c==='system'&&matchMedia('(prefers-contrast: more)').matches))?'high':'normal';const tb=document.querySelector('#theme-btn');if(tb&&tb.dataset.dark!==String(dark)){tb.dataset.dark=dark;tb.innerHTML=ic(dark?'moon':'sun');tb.setAttribute('aria-label',dark?'Trocar para o tema claro':'Trocar para o tema escuro')}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dark?'#161614':'#FBFAF7')}
+const openEdits=new Set();
+document.addEventListener('change',e=>{const k=e.target?.dataset?.shareMsg;if(k==null)return;state.shareMsgs={...(state.shareMsgs||{}),[k]:e.target.value.trim()};save();toast('Mensagem salva')});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
+let avisoEm=0;
+// Aviso que já estava na tela sai quando a pessoa abre uma janela ou troca de tela. O que nasceu junto com a troca fica.
+function somAviso(){if(Date.now()-avisoEm>400)document.querySelector('#toast')?.classList.remove('show','has-undo')}
+function undoToast(text){avisoEm=Date.now();undoAfter=undoSnap?undoKey():null;const x=document.querySelector('#toast');if(!x)return;clearTimeout(undoTimer);x.innerHTML='<span>'+esc(avisoTxt(text))+'</span>'+(undoSnap?'<button type="button" class="undo-btn" data-action="undo">Desfazer</button>':'');x.classList.add('show','has-undo');undoTimer=setTimeout(()=>{x.classList.remove('show','has-undo');undoSnap=null},6000)}
+// Todo aviso rápido passa por aqui: uma frase sai sem ponto, duas ou mais saem com ponto, e texto longo fica mais tempo.
+const avisoTxt=t=>{t=String(t||'').trim();return /[.!?…:]\s+\S/.test(t)&&!/^[^.!?…]*:\s[^.!?…]*$/.test(t)?t.replace(/([^.!?…])$/,'$1.'):t.replace(/\.$/,'')},avisoMs=t=>Math.max(2200,Math.min(7000,900+t.length*55));
+function toast(text){avisoEm=Date.now();const x=document.querySelector('#toast');if(!x)return;const t=avisoTxt(text);clearTimeout(undoTimer);x.classList.remove('has-undo');x.textContent=t;x.classList.add('show');undoTimer=setTimeout(()=>x.classList.remove('show'),avisoMs(t))}
+// Pergunta antes do que não tem volta (ou leva vários itens junto). O resto não pergunta: tem Desfazer.
+let askRes=null;
+function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(title),'<p>'+esc(text)+'</p><div class="button-row modal-actions">'+btn('Cancelar','ask-no')+btn(yes,'ask-yes','','danger')+'</div>')})}
+function go(v){const nv=v!==view;if(nv){somAviso();history.pushState({v},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}scrollTo(0,0)}
+function btn(label,action,attrs='',kind=''){return '<button type="button" class="button '+kind+'" data-action="'+action+'" '+attrs+'>'+label+'</button>'}
+function icon(label,action,attrs=''){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(/^Edit/.test(label)?ic('edit'):/^(Excluir|Remover)/.test(label)?ic('trash'):/^Arquivar/.test(label)?ic('arch'):label)+'</button>'}
+function head(title,desc='',action=''){return '<div class="page-head"><div><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'}
+function empty(title,text,action=''){return '<div class="empty"><b>'+title+'</b><span>'+text+'</span>'+(action?'<div class="button-row">'+action+'</div>':'')+'</div>'}
+function chips(items,current,action,label=x=>x,grid=false){return '<div class="'+(grid?'filter-grid':'toolbar')+'" role="group" aria-label="Filtrar por categoria">'+items.map(c=>'<button type="button" aria-pressed="'+(current===c)+'" class="chip '+(current===c?'is-active':'')+'" data-action="'+action+'" data-filter="'+esc(c)+'">'+esc(label(c))+'</button>').join('')+'</div>'}
+// Toque rápido: a linha muda na hora; salvar e redesenhar o resto da tela fica para logo depois.
+var laterQ=false;
+function later(){document.querySelector('#app')?.classList.remove('view-enter');if(laterQ)return;laterQ=true;requestAnimationFrame(()=>setTimeout(()=>{laterQ=false;render()},0))}
+function tapRow(el,on){el.checked=on;const row=el.closest('.compact-row,.list-row');if(row){row.classList.toggle('is-done',on);row.classList.toggle('pop',on)}const box=row?.closest('.item-box'),pl=document.querySelector('#app .progline');if(box&&pl){const rs=[...box.querySelectorAll('.compact-row')].filter(r=>r.querySelector('.check')),d=rs.filter(r=>r.classList.contains('is-done')).length,p=pl.querySelector('progress'),t=pl.querySelector('small');if(p){p.max=rs.length||1;p.value=d}if(t)t.textContent=d+'/'+rs.length}save();later()}
+function checkedClass(ok){return ok?' is-done':''}
+function markAt(o,f,k,on){if(!o[f]||typeof o[f]!=='object')o[f]={};if(on)o[f][k]=now();else delete o[f][k]}
+// Na mesma tela, o redesenho troca só o que mudou: o resto da tela fica como está e o toque responde na hora.
+var drawnView=null;
+function morphKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>{const o=A[i];if(!o)a.appendChild(n);else if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||(o.nodeType===1&&o.type!==n.type))a.replaceChild(n,o);else if(o.nodeType===1)morphEl(o,n);else if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue});for(let i=A.length-1;i>=B.length;i--)A[i].remove()}
+function morphEl(o,n){for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&!(name==='src'&&o.tagName==='IMG'))o.removeAttribute(name);for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);morphKids(o,n);if(o.tagName==='INPUT'&&o.type!=='file'){if(o.type==='checkbox'||o.type==='radio')o.checked=n.hasAttribute('checked');else if(o.value!==(n.getAttribute('value')??''))o.value=n.getAttribute('value')??''}else if(o.tagName==='TEXTAREA'){if(o.value!==n.textContent)o.value=n.textContent}else if(o.tagName==='SELECT'){const v=(n.querySelector('option[selected]')||n.querySelector('option'))?.value;if(v!=null&&o.value!==v)o.value=v}}
+function render(){if(view==='checklist')view='rotas';
+if(view!=='fotos')photoSel=null;
+try{sessionStorage.setItem('plano-current-view',view)}catch{}
+const app=document.querySelector('#app');
+app.classList.remove('view-enter');
+const map={novidades,plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor},html=(map[view]||plantao)();
+if(drawnView===view&&app.firstChild){const t=document.createElement('div');t.innerHTML=html;morphKids(app,t)}else app.innerHTML=html;
+if(drawnView!==view)setTimeout(wakeSync,0);
+drawnView=view;
+document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor'].includes(view)?'mais':view)));
+paintUpdate();
+hydratePhotos();
+if(view==='fotos'||view==='backup')updateStorage();
+if(view==='config')paintPerms();
+paintUpdate();
+if(popId){const p=document.querySelector('.check[data-id="'+popId+'"]');popId=null;if(p&&p.checked)p.closest('.compact-row,.list-row')?.classList.add('pop')}}
+let popId=null;
+function progLine(done,total,lab,tail='',ctx=''){const pc=total?Math.round(done/total*100):0;return '<div class="progline">'+(lab?'<b class="pl-cat">'+esc(lab)+'</b>':'')+'<progress class="pbar'+(total&&done>=total?' is-full':'')+'" max="'+(total||1)+'" value="'+done+'" aria-label="'+done+' de '+total+' feitos">'+pc+'%</progress><small>'+done+'/'+total+'</small>'+tail+'</div>'+(ctx&&total&&done>=total?doneCard(lab,ctx):(ctx&&fullSeen.delete(ctx+'|'+lab+'|'+(shift()?.id||'')),''))}
+let fullSeen=new Set(),doneHide=new Set();
+function doneCard(lab,ctx){const sh=shift(),key=ctx+'|'+lab+'|'+(sh?.id||'');if(doneHide.has(key))return '';const opening=!fullSeen.has(key);fullSeen.add(key);const c='data-context="'+esc(ctx)+'"',rounds=ctx==='Rotas';return '<div class="done-sheet'+(opening?' opening':'')+'" role="status"><div class="done-head"><b>✓ Tudo feito'+(lab?' em '+esc(lab):'')+'</b>'+'<button type="button" class="done-x" data-action="done-hide" data-key="'+esc(key)+'" aria-label="Fechar">✕</button></div><small>'+(rounds?'Tire as fotos, mande no grupo e salve a rodada.':'Tire as fotos e mande no grupo.')+'</small><div class="done-actions">'+btn(ic('cam')+'<span>Foto</span>','photo-shortcut',c)+btn(ic('share')+'<span>Compartilhar</span>','share-photos',c)+(rounds?btn(ic('save')+'<span>Salvar</span>','save-round','data-key="'+esc(key)+'"','primary'):btn('OK','done-hide','data-key="'+esc(key)+'"','primary'))+'</div></div>'}
+function catPick(cur,n,list,word,note,lab='Mostrando'){return '<details class="cat-pick"><summary><span class="cp-main"><small>'+lab+(note?' · '+esc(note):'')+'</small><b>'+esc(cur)+'</b></span><span class="cat-n">Trocar · '+n+' '+word+'</span></summary>'+list+'</details>'}
+function editBox(o){const n=o.items?.length,lb=o.label||(x=>x);
+return '<details class="section card edit-box" data-edit="'+o.key+'"'+(openEdits.has(o.key)?' open':'')+'><summary><h2>'+o.title+'</h2></summary>'+catPick(lb(o.cur),o.cats.length,chips(o.cats,o.cur,o.filter,lb,true),o.word,'','Categoria')+(o.items?'<details class="edit-list" data-edit="'+o.key+'-itens"'+(openEdits.has(o.key+'-itens')?' open':'')+'><summary><span>'+o.itemsWord+'</span><small>'+n+'</small></summary>'+(n?o.items.map(o.line).join(''):'<p class="muted mini">Nenhum ainda.</p>')+'</details>':'')+'<form id="'+o.form+'" class="form"><div id="'+o.form+'-lines">'+'<input class="input" name="'+o.field+'" placeholder="'+o.ph+'" aria-label="'+o.ph+'">'+'</div>'+btn('Salvar',o.save,'','primary')+'</form>'+(o.ctx?msgField(o.ctx):'')+(o.extra||'')+'<details class="edit-list" data-edit="'+o.key+'-cats"'+(openEdits.has(o.key+'-cats')?' open':'')+'><summary><span>Categorias</span><small>'+o.cats.length+'</small></summary>'+o.cats.map(c=>'<button type="button" class="edit-line" data-action="'+o.catEdit+'" data-category="'+esc(c)+'"><span>'+esc(lb(c))+'</span></button>').join('')+'<button type="button" class="edit-line edit-add" data-action="'+o.catAdd+'"><span>+ Nova categoria</span></button></details>'+(o.tail||'')+'</details>'}
+const editLine=(name,attrs)=>'<button type="button" class="edit-line" '+attrs+'><span>'+esc(name)+'</span></button>';
+// Rolar a tela com o teclado aberto fecha o teclado e o cursor, para a lupa do Android não aparecer.
+let touch0=null;
+document.addEventListener('touchstart',e=>{const p=e.touches[0];touch0=p?{x:p.clientX,y:p.clientY}:null},{passive:true});
+document.addEventListener('touchmove',e=>{const a=document.activeElement,p=e.touches[0];if(!touch0||!p||!a||!(a.matches('textarea')||a.matches('input')&&!/^(checkbox|radio|range|file|hidden)$/.test(a.type)))return;const dx=Math.abs(p.clientX-touch0.x),dy=Math.abs(p.clientY-touch0.y);if(dy>12&&dy>dx){a.blur();try{getSelection()?.removeAllRanges()}catch{}touch0=null}},{passive:true});
+function modal(title,body){somAviso();history.pushState({m:1},'');setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal"><div class="modal-head"><h2>'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
+function categories(form){return [...form.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)}
+function addBatchInputs(id,name){const box=document.querySelector('#'+id);if(box)box.insertAdjacentHTML('beforeend','<input class="input" name="'+name+'" placeholder="'+esc(box.querySelector('input')?.placeholder||'Nome do item')+'">')}
+function seg(name,opts,cur){return '<div class="seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="seg-btn'+(cur===v?' is-active':'')+'" data-action="pick-'+name+'" data-v="'+v+'">'+l+'</button>').join('')+'</div>'}
+function iconBtn(label,action,attrs,name){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+ic(name)+'</button>'}
