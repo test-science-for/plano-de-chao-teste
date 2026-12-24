@@ -1,5 +1,6 @@
 // Tela Novidades. Versão nova entra no topo da lista.
 const NOVIDADES=[
+['24/12/2026','0.89','img','Fotos separadas por plantão','Cada plantão tem o seu grupo, com Baixar e Compartilhar próprios. Toque numa foto para ver em tela cheia, deslizar para a próxima e dar zoom. Dá para escrever uma observação, que vai junto na mensagem. Foto apagada fica 7 dias na lixeira. A tela também ficou mais leve. Em Lançar, as quantidades não salvas continuam lá se o app fechar, e Rotas reabre na rota em que você estava.'],
 ['24/12/2026','0.88','home','Abre em cerca de 1 segundo','Com sinal ruim, o app não fica mais esperando a internet: depois de 1 segundo, abre com o que já está no celular.'],
 ['24/12/2026','0.87','home','Abre melhor com sinal ruim','O app usa os arquivos já guardados no celular, sem baixar de novo a cada abertura. Por dentro, o código foi separado por tela. Nada muda no visual nem nos seus dados.'],
 ['24/12/2026','0.86','home','Visual mais leve','Contorno preto e sombra agora ficam nos botões e no que você marca. As caixas que só mostram informação ficaram lisas, no claro e no escuro.'],

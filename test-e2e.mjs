@@ -453,6 +453,17 @@ await test('Uso do app: conta só telas e botões, nada do que foi digitado', as
   for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
   await page.evaluate(() => go('desenvolvedor'));
   assert.match(await page.locator('#app').textContent(), /Botões mais tocados/);
+  assert.equal(await page.locator('details[data-edit="cfg-uso"]').count(), 1, 'Uso do app fica aqui');
+  await page.locator('details[data-edit="dev-ap"] > summary').click();
+  await page.waitForFunction(() => document.querySelectorAll('details[data-edit="dev-ap"] .uso-row').length > 15);
+  await page.evaluate(() => { logError('erro de teste'); navigator.share = async d => { window.__ap = d.text } });
+  await page.locator('[data-action="ap-enviar"]').click();
+  const ap = await page.evaluate(() => window.__ap);
+  assert.match(ap, /APARELHO1\nVersão: v0\.\d+ \(\d+\)\nCelular: /);
+  assert.match(ap, /Tempo para abrir: \d+,\d s/);
+  assert.match(ap, /Erro: erro de teste/);
+  await page.evaluate(() => go('config'));
+  assert.equal(await page.locator('details[data-edit="cfg-uso"]').count(), 0, 'Uso do app saiu de Configurações');
 });
 
 await test('Remover categoria de rota leva os itens dela e dá para desfazer', async page => {
@@ -1263,10 +1274,102 @@ await test('Tarefas atrasadas em destaque e contadas no Plantão; Lançar vazio 
   assert.equal(Math.round(late.width), Math.round(done.width), 'mesma largura da feita');
 });
 
-await test('Fotos: Baixar | Compartilhar | Câmera | Galeria', async page => {
-  await more(page, 'fotos');
+await test('Fotos: Câmera e Galeria no topo, Baixar e Compartilhar em cada plantão', async page => {
+  await addPhotos(page, 1);
+  await page.locator('.foto-grupo').waitFor();
   const l = await page.locator('.photo-bar.pb-2 .button').allTextContents();
-  assert.deepEqual(l.map(x => x.trim()), ['Baixar', 'Compartilhar', 'Câmera', 'Galeria']);
+  assert.deepEqual(l.map(x => x.trim()), ['Câmera', 'Galeria', 'Baixar', 'Compartilhar']);
+});
+
+// Fotos de verdade (desenhadas aqui), em dois plantões.
+const fotosEmDoisPlantoes = page => page.evaluate(async () => {
+  const mk = async (n, cat, sid, em) => { for (let i = 1; i <= n; i++) { const k = document.createElement('canvas'); k.width = 1200; k.height = 1600; k.getContext('2d').fillRect(0, 0, 600, 900); const p = await storePhoto(await new Promise(r => k.toBlob(r, 'image/jpeg', .8)), { context: 'Rotas', category: cat, shiftId: sid, name: `${cat} ${i} · 0${i}:10` }); p.createdAt = em + i } };
+  state.shifts.push({ id: 'velho', date: '2026-12-01', period: 'dia', areas: {}, createdAt: '2026-12-01T12:00:00Z' });
+  await mk(2, 'Balcão', 'velho', '2026-12-01T12:00:0'); await mk(3, 'Salão', state.currentShiftId, '2026-12-24T12:00:0');
+  save(); go('fotos');
+});
+
+await test('Fotos: um grupo por plantão, só o mais novo aberto, com miniatura leve', async page => {
+  await fotosEmDoisPlantoes(page);
+  const g = page.locator('.foto-grupo');
+  assert.equal(await g.count(), 2);
+  assert.deepEqual(await g.evaluateAll(l => l.map(d => d.open + ':' + d.querySelectorAll('.photo').length)), ['true:3', 'false:0']);
+  assert.match(await g.nth(1).locator('summary').textContent(), /01\/12\/26.*Diurno.*2 fotos/);
+  await page.waitForFunction(() => [...document.querySelectorAll('img[data-mini]')].every(i => i.naturalWidth === 320), null, { timeout: 5000 });
+  const [mini, inteira] = await page.evaluate(async () => { const id = state.photos.at(-1).id; return [(await idbGet('mini-' + id)).size, (await idbGet(id)).size] });
+  assert.ok(mini < inteira, 'a miniatura é menor que a foto');
+  await g.nth(1).locator('summary').click();
+  await g.nth(1).locator('.photo').first().waitFor();
+  await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.__n = d.files.length }; });
+  await g.nth(1).locator('[data-action="fotos-share"]').click();
+  await page.waitForFunction(() => window.__n === 2);
+});
+
+await test('Fotos: abrir, passar para a próxima, zoom, observação e Voltar', async page => {
+  await fotosEmDoisPlantoes(page);
+  await page.locator('.photo-open').first().click();
+  const nome = page.locator('.pswp__pe b').first();
+  await nome.waitFor();
+  assert.equal(await nome.textContent(), 'Salão 3');
+  await page.waitForFunction(() => pswp.opener.isOpen);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('.pswp__pe b').textContent === 'Salão 2');
+  const naTela = () => page.waitForFunction(() => { const i = document.querySelector('.pswp__item[aria-hidden="false"] .pswp__img'); return i && i.naturalWidth === 1200 && i.getBoundingClientRect().width > 200 && !document.querySelector('.pswp__error-msg') });
+  await naTela();
+  const antes = await page.evaluate(() => { const z = pswp.currSlide.currZoomLevel; pswp.toggleZoom(); return z });
+  await page.waitForFunction(z => pswp.currSlide.currZoomLevel > z * 1.5, antes);
+  await page.locator('.pswp [data-action="foto-nota"]').click();
+  await page.locator('[data-foto-nota] input').fill('Sem sachê');
+  await page.locator('[data-action="foto-nota-ok"]').click();
+  assert.equal((await data(page)).photos.find(p => p.name.startsWith('Salão 2')).note, 'Sem sachê');
+  assert.equal(await page.locator('.photo figcaption b').textContent(), 'Sem sachê');
+  await page.locator('.photo-open').first().click();
+  await nome.waitFor();
+  await naTela();
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('.pswp'));
+  // Voltar durante a abertura também fecha, e foto que sumiu do celular avisa.
+  await page.evaluate(() => idbDel(state.photos.at(-1).id));
+  await page.locator('.photo-open').first().click();
+  await page.locator('.pswp__error-msg', { hasText: 'não foi encontrada' }).waitFor();
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('.pswp'));
+  assert.equal(await page.evaluate(() => view), 'fotos', 'Voltar fecha só a foto');
+});
+
+await test('Fotos: apagar vai para a lixeira, com Desfazer, Restaurar e saída depois de 7 dias', async page => {
+  await fotosEmDoisPlantoes(page);
+  const n = async () => { const d = await data(page); return d.photos.length + '/' + (d.photoTrash || []).length };
+  await page.locator('.photo-del').first().click();
+  assert.equal(await n(), '4/1');
+  await page.locator('[data-action="undo"]').click();
+  assert.equal(await n(), '5/0');
+  await page.locator('.photo-del').first().click();
+  await page.locator('.foto-lixo summary').click();
+  await page.locator('[data-action="foto-volta"]').click();
+  assert.equal(await n(), '5/0');
+  await page.locator('.photo-del').first().click();
+  await page.evaluate(() => { state.photoTrash[0].trashedAt = '2026-12-01T00:00:00Z'; save() });
+  const id = (await data(page)).photoTrash[0].id;
+  await page.reload();
+  await page.waitForFunction(k => !JSON.parse(localStorage.getItem(k)).photoTrash.length, KEY);
+  await page.waitForFunction(async id => !(await idbGet(id)), id);
+});
+
+await test('Fechar o app não perde as quantidades do Lançar nem a rota aberta', async page => {
+  await nav(page, 'lancamentos');
+  for (let i = 0; i < 3; i++) await page.locator('[data-action="pq-plus"]').first().click();
+  await nav(page, 'rotas');
+  await page.evaluate(() => { routeFilter = 'Rota hora a hora' });
+  await page.evaluate(() => guardaAgora());
+  await page.reload();
+  await nav(page, 'rotas');
+  assert.equal(await page.evaluate(() => routeFilter), 'Rota hora a hora');
+  await nav(page, 'lancamentos');
+  assert.equal(await page.locator('[data-pqi]').first().inputValue(), '3');
+  await page.evaluate(() => { state.currentShiftId = 'outro'; state.shifts.push({ id: 'outro', date: '2026-12-25', areas: {} }); save(); apagando = true });
+  await page.reload();
+  assert.equal(await page.evaluate(() => Object.keys(presetQty).length), 0, 'contagem de um plantão não entra em outro');
 });
 
 await test('Fotos: segurar seleciona (sem menu do navegador), Selecionar, hora em cima', async page => {

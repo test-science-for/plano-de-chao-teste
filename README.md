@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.89 (PR 89)
+
+- Fotos: um grupo por plantão (o mais novo aberto), com Baixar e Compartilhar em cada um. Visualizador em tela cheia com o PhotoSwipe 5.4.4 (MIT, pasta `photoswipe/`, carregado só ao abrir a primeira foto), observação por foto, lixeira de 7 dias e miniaturas guardadas em `mini-<id>`.
+- Lançar e Rotas: as quantidades não salvas e a rota, lista e tipo abertos ficam em `plano-de-chao:agora` e valem só para o mesmo plantão.
+- Uso do app saiu de Configurações e fica na tela Desenvolvedor. Este aparelho mostra 21 dados do celular e do app, com Enviar (`APARELHO1`, sempre com o toque da pessoa).
+
 ## v0.88 (PR 88)
 
 - `sw.js`: ao abrir, a página espera a rede por no máximo 1 s (eram 3 s). Se a rede demorar mais, a versão nova pode aparecer só na abertura seguinte.

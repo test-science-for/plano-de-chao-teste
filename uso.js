@@ -6,7 +6,7 @@ const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tar
 const BOTOES = {
   'toggle-route': 'Marcar item de rota', 'toggle-task': 'Marcar tarefa', 'toggle-dashboard': 'Marcar no resumo por produto', 'notice-done': 'Marcar aviso',
   'route-filter': 'Trocar de rota', 'task-filter': 'Trocar de lista', 'preset-filter': 'Trocar de tipo', 'check-filter': 'Trocar de quadro', 'limpo-open': 'Passar a limpo', 'limpo-row': 'Copiar linha para o quadro', 'limpo-next': 'Próxima lista',
-  'photo-shortcut': 'Foto', 'share-photos': 'Compartilhar fotos', 'download-photos': 'Baixar fotos', 'fotos-share': 'Compartilhar em Fotos', 'fotos-download': 'Baixar em Fotos',
+  'photo-shortcut': 'Foto', 'share-photos': 'Compartilhar fotos', 'download-photos': 'Baixar fotos', 'fotos-share': 'Compartilhar em Fotos', 'fotos-download': 'Baixar em Fotos', 'view-photo': 'Abrir foto', 'delete-photo': 'Apagar foto', 'foto-share': 'Compartilhar uma foto', 'foto-nota': 'Observação na foto', 'foto-volta': 'Restaurar foto', 'sel-start': 'Selecionar fotos',
   'clear-rounds': 'Salvar rodada', 'save-round': 'Salvar no Tudo feito', 'show-round': 'Ver rodada', 'order-toggle': 'Ordenar',
   'pq-plus': 'Mais (+) no Lançar', 'pq-minus': 'Menos (−) no Lançar', 'save-log': 'Salvar lote',
   'acam-luz': 'Lanterna', 'acam-shot': 'Tirar foto do relatório', 'acam-cancel': 'Fechar câmera', 'scan-usar': 'Usar pico lido na câmera', 'scan-ver': 'Ver as horas lidas', 'check-all': 'Marcar todos', 'check-clear': 'Limpar quadro', 'board-save': 'Salvar quadro lido', 'new-loja': 'Nova loja',
@@ -72,6 +72,45 @@ const usoTempo = s => s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min'
 const usoBotao = id => BOTOES[id] || (id.startsWith('abrir:') ? 'Abrir ' + (CAIXAS.find(c => c[2] === id.slice(6)) || ['', id.slice(6)])[1] : id);
 const usoLinha = (nome, sub, n, max) => '<div class="uso-row"><span><b>' + esc(nome) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><b>' + n + '</b><progress class="pbar" max="' + (max || 1) + '" value="' + n + '" aria-hidden="true"></progress></div>';
 
+// Este aparelho: o que ajuda a melhorar o app em cada celular. Lido na hora; nada é guardado nem sai sozinho.
+let apDados = null, apLendo = false;
+const abriuEm = new Promise(ok => requestAnimationFrame(() => setTimeout(() => ok(performance.now()), 0)));
+async function apLer() {
+  const ua = navigator.userAgent, n = navigator, tenta = async f => { try { return await f() } catch { return null } };
+  const hi = await tenta(() => n.userAgentData?.getHighEntropyValues(['model', 'platformVersion'])) || {}, est = await tenta(() => n.storage.estimate()) || {}, prot = await tenta(() => n.storage.persisted());
+  const perm = async k => ({ granted: 'liberada', denied: 'bloqueada', prompt: 'ainda não pedida' })[(await tenta(() => n.permissions.query({ name: k })))?.state] || 'o navegador não informa';
+  const leitor = await tenta(async () => (await caches.has('plano-ocr')) && (await (await caches.open('plano-ocr')).keys()).length), con = n.connection, nav = ua.match(/(Edg|SamsungBrowser|Chrome|CriOS|Firefox|Version)\/(\d+)/) || ['', '?', ''];
+  const so = iOS ? 'iOS ' + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || '').replace(/_/g, '.') : hi.platform ? hi.platform + ' ' + (hi.platformVersion || '').replace(/(\.0)+$/, '') : (ua.match(/Android [\d.]+|Windows|Linux|Mac OS X/) || ['?'])[0], st = state.settings;
+  return [
+    ['Versão', APP_VERSION + ' (' + APP_BUILD + ')'],
+    ['Celular', hi.model || (iOS ? 'iPhone ou iPad' : 'não informado')],
+    ['Sistema', so.trim()],
+    ['Navegador', ({ Version: 'Safari', CriOS: 'Chrome no iPhone', Edg: 'Edge', SamsungBrowser: 'Samsung' }[nav[1]] || nav[1]) + ' ' + nav[2]],
+    ['Aberto como', isApp() ? 'app instalado' : 'página no navegador'],
+    ['Tela', innerWidth + ' × ' + innerHeight + ' · densidade ' + String(Math.round(devicePixelRatio * 100) / 100).replace('.', ',')],
+    ['Tamanho da letra', getComputedStyle(document.documentElement).fontSize],
+    ['Memória', n.deviceMemory ? n.deviceMemory + ' GB ou mais' : 'não informada'],
+    ['Núcleos do processador', n.hardwareConcurrency ? String(n.hardwareConcurrency) : 'não informado'],
+    ['Internet', n.onLine === false ? 'sem internet' : con?.effectiveType ? 'ligada · sinal ' + con.effectiveType : 'ligada'],
+    ['Tempo para abrir', (await abriuEm / 1000).toFixed(1).replace('.', ',') + ' s'],
+    ['Leitor de relatórios', leitor ? 'guardado no celular' : 'ainda não baixado'],
+    ['Leitura com vários núcleos', window.crossOriginIsolated ? 'sim' : 'não'],
+    ['Fotos', state.photos.length + (lixo().length ? ' e ' + lixo().length + ' na lixeira' : '')],
+    ['Espaço usado', est.usage ? mbTxt(est.usage) : 'não informado'],
+    ['Dados do app', Math.round(JSON.stringify(state).length / 1024) + ' KB'],
+    ['Dados protegidos', prot === null ? 'não informado' : prot ? 'sim' : 'não'],
+    ['Câmera', await perm('camera')],
+    ['Notificações', 'Notification' in window ? { granted: 'liberadas', denied: 'bloqueadas' }[Notification.permission] || 'ainda não pedidas' : 'não existem aqui'],
+    ['Aparência', [st.skin === 'capsula' ? 'Cápsula' : 'Carimbo', { dark: 'Escuro', system: 'Automático' }[st.theme] || 'Claro', st.density === 'normal' ? 'Confortável' : 'Compacta'].join(', ')],
+    ['Erros guardados', String(recentErrors().length)]
+  ];
+}
+// A mensagem leva também os erros, sem texto da pessoa. Uma linha por dado: serve para ler e, no futuro, para um servidor nosso.
+function apTexto(l) {
+  return '*Plano de Chão · dados do aparelho*\nAPARELHO1\n' + l.map(([k, v]) => k + ': ' + v).join('\n') + recentErrors().slice(0, 5).map(x => '\nErro: ' + [x.msg, TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')).join('');
+}
+function apAtualiza() { if (apLendo) return; apLendo = true; apLer().then(l => { apDados = l; apLendo = false; if (view === 'desenvolvedor') render() }, () => { apLendo = false }) }
+
 function desenvolvedor() {
   const eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
   if (!op.includes(usoVer)) usoVer = op[0];
@@ -80,20 +119,28 @@ function desenvolvedor() {
   const ids = new Set(toques.map(([k]) => k.split('|')[1])), nunca = Object.keys(TELAS).filter(k => k !== 'desenvolvedor' && !u.telas[k]?.n).map(k => 'Tela ' + TELAS[k]).concat(Object.keys(BOTOES).filter(k => !ids.has(k)).map(k => BOTOES[k]));
   const caixa = (k, t, dentro) => '<details class="section card edit-box set-box" data-edit="' + k + '"' + (openEdits.has(k) ? ' open' : '') + '><summary><h2>' + t + '</h2></summary>' + dentro + '</details>';
   const erros = recentErrors();
+  if (!apDados) apAtualiza();
   return head('Desenvolvedor') + (nomes.length ? catPick(usoVer, op.length, chips(op, usoVer, 'uso-ver', undefined, true), 'opções') : '') +
     '<p class="list-stat">' + usoTotal(u) + ' toques' + (u.desde ? ' desde ' + dateBR(u.desde) : '') + '</p>' +
     '<section class="card"><h2>Telas</h2>' + (telas.length ? telas.map(([k, x]) => usoLinha(TELAS[k] || k, usoTempo(x.s) + ' de uso', x.n, telas[0][1].n)).join('') : '<p class="muted mini">Use o app e volte aqui.</p>') + '</section>' +
     '<section class="section card"><h2>Botões mais tocados</h2>' + (toques.length ? toques.slice(0, 15).map(([k, n]) => { const [t, id] = k.split('|'); return usoLinha(usoBotao(id), TELAS[t] || t, n, toques[0][1]) }).join('') : '<p class="muted mini">Nenhum toque contado ainda.</p>') + '</section>' +
+    usoBox() +
     caixa('dev-nunca', 'Nunca usados · ' + nunca.length, '<ul class="news-list">' + nunca.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>') +
     caixa('dev-equipe', 'Uso da equipe' + (nomes.length ? ' · ' + nomes.length : ''), '<form class="form"><input class="input" name="nome" maxlength="30" placeholder="Nome da pessoa" aria-label="Nome da pessoa"><textarea class="textarea" name="codigo" placeholder="Cole aqui a mensagem de uso que a pessoa mandou" aria-label="Mensagem de uso"></textarea>' + btn('Somar', 'uso-somar', '', 'primary wide') + '</form>' + nomes.map(n => '<div class="uso-row"><span><b>' + esc(n) + '</b><small>' + usoTotal(eq[n]) + ' toques desde ' + dateBR(eq[n].desde) + '</small></span>' + btn('Tirar', 'uso-tirar', 'data-nome="' + esc(n) + '"', 'small') + '</div>').join('')) +
     caixa('dev-erros', 'Erros recentes · ' + erros.length, erros.length ? erros.map(x => '<div class="uso-row"><span><b>' + esc(x.msg) + '</b><small>' + esc([TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')) + '</small></span></div>').join('') : '<p class="muted mini">Nenhum erro guardado.</p>') +
-    caixa('dev-ap', 'Este aparelho', '<div class="uso-row"><span>Versão</span><b>' + APP_VERSION + ' (' + APP_BUILD + ')</b></div><div class="uso-row"><span>Tela</span><b>' + innerWidth + ' × ' + innerHeight + '</b></div><div class="uso-row"><span>Navegador</span><b>' + esc((navigator.userAgent.match(/Chrome\/\d+|Firefox\/\d+|Version\/\d+/) || ['?'])[0].replace('/', ' ')) + '</b></div><div class="uso-row"><span>Dados do app</span><b>' + Math.round(JSON.stringify(state).length / 1024) + ' KB</b></div>') +
+    caixa('dev-ap', 'Este aparelho', (apDados ? apDados.map(([k, v]) => '<div class="uso-row"><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('') : '<p class="muted mini">Lendo o celular…</p>') + '<p class="mini muted">Só dados do celular e do app. Nenhum nome, foto ou texto seu. Só sai se você tocar em Enviar.</p>' + btn(ic('share') + '<span>Enviar dados do aparelho</span>', 'ap-enviar', '', 'wide')) +
     '<div class="button-row uso-fim">' + btn('Zerar contagem', 'uso-zerar') + btn('Esconder tela', 'dev-off') + '</div>';
 }
 function usoBox() {
   const on = state.settings.uso !== false;
   return '<details class="section card edit-box set-box" data-edit="cfg-uso"' + (openEdits.has('cfg-uso') ? ' open' : '') + '><summary><h2>Uso do app</h2></summary><div class="setting"><span><b>Contar toques</b><small>Conta neste celular quais telas e botões são usados. Não guarda o que você escreve.</small></span><button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-action="uso-liga" aria-label="Contar toques"><i></i></button></div>' + btn(ic('share') + '<span>Enviar uso</span>', 'uso-enviar', '', 'wide') + '</details>';
 }
+function enviaTexto(text, copiado) {
+  const copia = () => navigator.clipboard?.writeText(text).then(() => toast(copiado), () => toast('Não deu para copiar'));
+  if (navigator.share) navigator.share({ text }).catch(e => { if (e?.name !== 'AbortError') copia() }); else copia();
+}
+// Reabrir a tela lê o celular de novo.
+document.addEventListener('toggle', e => { if (e.target?.dataset?.edit === 'dev-ap' && e.target.open) apAtualiza() }, true);
 // Devolve true quando o toque era desta tela.
 function usoAction(a, el) {
   if (a === 'dev-tap') {
@@ -105,9 +152,9 @@ function usoAction(a, el) {
   if (a === 'uso-ver') { usoVer = el.dataset.filter; render(); return true }
   if (a === 'uso-liga') { state.settings.uso = state.settings.uso === false; save(); render(); return true }
   if (a === 'uso-zerar') { perguntar('Zerar a contagem?', 'Só a deste celular. Não dá para desfazer.', 'Zerar').then(ok => { if (ok) { uso = usoNovo(); usoVista = ''; usoSalvar(); render() } }); return true }
+  if (a === 'ap-enviar') { if (apDados) enviaTexto(apTexto(apDados), 'Dados copiados. Cole na conversa.'); return true }
   if (a === 'uso-enviar') {
-    const text = usoTexto(), copia = () => navigator.clipboard?.writeText(text).then(() => toast('Uso copiado. Cole na conversa.'), () => toast('Não deu para copiar'));
-    if (navigator.share) navigator.share({ text }).catch(e => { if (e?.name !== 'AbortError') copia() }); else copia();
+    enviaTexto(usoTexto(), 'Uso copiado. Cole na conversa.');
     return true;
   }
   if (a === 'uso-somar') {
