@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.86 (PR 86)
+
+- Visual mais leve: `.card`, `.item-box`, `.badge`, `.peak-queue`, `.quick-list`, `.order-list`, `.news-card`, `.data-counts` e a marca do topo têm linha fina (`--line`) e nenhuma sombra. Contorno de tinta e sombra (`--drop`, `--hard`) ficam no que se toca: botões, caixinhas, seletor de categoria (`.cat-pick`), `.ref-box` e quadradinhos do Plantão. O cartão da data (`.hero`) não mudou.
+- Caixas que abrem (Configurações, Editar) ficam lisas com a seta, como as linhas do Menu. Sobre igual.
+
 ## v0.85 (PR 85)
 
 - Procurar nova versão: confere a cada 3,5 s por cerca de 10 s e para assim que acha. Uma falha no meio não apaga o resultado bom.

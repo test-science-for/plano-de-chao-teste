@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.85.0-beta",
-  "build": "pwa-v95-android",
+  "version": "0.86.0-beta",
+  "build": "pwa-v96-android",
   "language": "pt-BR",
   "notes": [
-    "Procurar nova versão dura mais e confere várias vezes, e a roda de carregamento ficou redonda."
+    "Visual mais leve: contorno e sombra só nos botões e no que você marca. O resto ficou liso."
   ]
 }

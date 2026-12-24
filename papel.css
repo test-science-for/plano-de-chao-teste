@@ -10,15 +10,15 @@
 :root[data-skin=papel][data-contrast=high][data-theme=dark]{--text:#FFFFFF;--muted:#DAD8D0;--line:#6E6C65;--edge:#A8A69D;--stripe:#8A887F;--box:#DAD8D0}
 @media (prefers-color-scheme:dark){:root[data-skin=papel][data-contrast=high][data-theme=system]{--text:#FFFFFF;--muted:#DAD8D0;--line:#6E6C65;--edge:#A8A69D;--stripe:#8A887F;--box:#DAD8D0}}
 [data-skin=papel] body{background:var(--bg);color:var(--text)}
-/* superfícies: contorno de tinta, sem sombra macia */
-[data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.now-tile,.badge,.quick,.list-row,.data-counts div){border:1.5px solid var(--edge)!important;box-shadow:none!important;border-radius:var(--r)}
-[data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge):not(.hero){box-shadow:var(--drop)!important}
+/* v0.86: caixa que só mostra é lisa; contorno de tinta e sombra ficam no que se toca */
+[data-skin=papel] :is(.card,.item-box,.badge,.quick,.list-row,.data-counts div){border:1px solid var(--line)!important;box-shadow:none!important;border-radius:var(--r)}
+[data-skin=papel] :is(.cat-pick,.ref-box,.now-tile){border:1.5px solid var(--edge)!important;box-shadow:var(--drop)!important;border-radius:var(--r)}
 [data-skin=papel] .compact-row+.compact-row,[data-skin=papel] .summary-row{border-color:var(--line)}
 /* destaque forte: só data do plantão, fila de picos e folhas */
 [data-skin=papel] .hero{background:var(--hero)!important;border:1.5px solid var(--ink)!important;box-shadow:var(--drop)!important}
 [data-skin=papel] .hero,[data-skin=papel] .hero *{color:var(--hero-ink)!important}
 [data-skin=papel] .hero .kicker::before{background:var(--accent)}
-[data-skin=papel] .peak-queue{border:1.5px solid var(--edge);box-shadow:var(--drop);background:var(--surface)}
+[data-skin=papel] .peak-queue{border:1px solid var(--line);box-shadow:none;background:var(--surface)}
 [data-skin=papel] .pq-row.is-live{background:var(--surface-2)}
 [data-skin=papel] .pq-row.is-next{background:var(--accent);box-shadow:none}
 [data-skin=papel] .pq-row.is-next *{color:#1A1A18!important}
@@ -42,22 +42,22 @@
 [data-skin=papel] .compact-row.is-late{box-shadow:none;background:color-mix(in srgb,var(--coral) 20%,var(--surface))}
 [data-skin=papel] .pbar{color:var(--bar);background:var(--surface-2)}
 [data-skin=papel] .pbar::-webkit-progress-value{background:var(--bar)}
-[data-skin=papel] .pill{background:var(--surface-2);color:var(--text);border:1px solid var(--edge)}
+[data-skin=papel] .pill{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
 [data-skin=papel] .kicker{color:var(--muted)}
 /* moldura do app */
-[data-skin=papel] .topbar{background:var(--bg);backdrop-filter:none;border-bottom:1.5px solid var(--edge)}
+[data-skin=papel] .topbar{background:var(--bg);backdrop-filter:none;border-bottom:1px solid var(--line)}
 [data-skin=papel] .nav-item{color:var(--muted)}
-[data-skin=papel] .brand-mark{background:var(--surface);color:var(--text);border:1.5px solid var(--edge);box-shadow:1px 1px 0 var(--ink),2px 2px 0 var(--ink)}
+[data-skin=papel] .brand-mark{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:none}
 [data-skin=papel] .brand-mark svg rect{fill:none;stroke:currentColor;stroke-width:1.7;opacity:1}
 [data-skin=papel] .brand-mark svg rect:last-child{fill:var(--accent);stroke:var(--ink)}
 [data-skin=papel] .modal{border-top:1.5px solid var(--edge);border-radius:20px 20px 0 0}
 [data-skin=papel] .modal-backdrop{background:#1A1A18b3}
 [data-skin=papel] .done-sheet{border:1.5px solid var(--edge);box-shadow:var(--drop)}
-[data-skin=papel] .quick-icon{background:var(--surface-2);color:var(--text);border:1.5px solid var(--edge)}
+[data-skin=papel] .quick-icon{background:var(--surface-2);color:var(--text);border:0}
 [data-skin=papel][data-contrast=high] :is(.card,.item-box,.cat-pick,.button,.chip,.input,.select,.seg-btn,.quick){border-width:2px!important}
 [data-skin=papel] .tour-dots i.on{background:var(--bar)}
 /* Mais: lista agrupada com um só contorno, linhas finas entre os itens */
-[data-skin=papel] .quick-list{border:1.5px solid var(--edge);box-shadow:var(--drop)}
+[data-skin=papel] .quick-list{border:1px solid var(--line);box-shadow:none}
 [data-skin=papel] .quick-list .quick{border:0!important;border-radius:0!important;box-shadow:none!important}
 [data-skin=papel] .quick-list .quick+.quick{border-top:1px solid var(--line)!important}
 /* Carimbo. Tudo que se toca tem contorno e sombra dura; o que está escolhido ou marcado afunda */
@@ -105,7 +105,7 @@
 [data-skin=papel] .rb-include input:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A18' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat;border-color:#1A1A18}
 [data-skin=papel][data-kit=capsula] .rb-include input{border-radius:50%}
 /* Ordenar com o mesmo acabamento das caixas */
-[data-skin=papel] .order-list{border:1.5px solid var(--edge);border-radius:var(--r)}
+[data-skin=papel] .order-list{border:1px solid var(--line);border-radius:var(--r)}
 [data-skin=papel] .order-list .order-row+.order-row{border-top:1px solid var(--line)}
 [data-skin=papel] :is(.kicker:not(.hero .kicker),.now-tile b,.cat-n,.edit-add,.set-group,.upd-ok,.upd-details summary,.qty-control button,.section-title a){color:var(--text)}
 [data-skin=papel] :is(.upd-row .badge-ic:not(.is-new),.badge.is-ok .badge-ic){background:var(--text);color:var(--bg)}
@@ -126,7 +126,7 @@
 
 [data-skin=papel][data-kit=capsula] .button:not(.primary){background:var(--surface);border-color:var(--line)}
 /* v0.60: quadradinhos do Plantão parecem botão (nome, número, Faltam) */
-[data-skin=papel] .now-tiles .now-tile{box-shadow:var(--drop)!important;gap:2px;padding:9px 4px 8px}
+[data-skin=papel] .now-tiles .now-tile{gap:2px;padding:9px 4px 8px}
 [data-skin=papel] .now-tiles .now-tile :is(small,b){color:var(--text)!important}
 [data-skin=papel] .now-tile small{font-weight:800}
 [data-skin=papel] .now-tiles .now-tile i{color:var(--muted)}
@@ -134,7 +134,7 @@
 /* v0.62: atrasadas em destaque, sem faixa na lateral */
 [data-skin=papel] .now-tiles .now-tile i.is-late{color:var(--red);font-weight:800}
 [data-skin=papel] .compact-row.is-late .late{font-weight:800}
-[data-skin=papel] .news-card{border-color:var(--edge);box-shadow:var(--drop)}
+[data-skin=papel] .news-card{border-color:var(--line);box-shadow:none}
 
 .avisos{display:grid;gap:8px;padding:0 14px}
 .av-row{display:flex;align-items:center;width:100%;min-height:52px;padding:0 12px 0 14px;color:var(--text);font:inherit}

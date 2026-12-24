@@ -1085,13 +1085,17 @@ await test('Dupla checagem: datas ficam salvas, contam os dias e Limpar começa 
   assert.equal((await l())[0].date, br, 'desfazer traz as datas de volta');
 });
 
-await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra contínua; escuro em carvão', async page => {
+await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra só no que se toca; escuro em carvão', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
   assert.equal(await bg(), 'rgb(242, 240, 233)', 'fundo papel suave no claro');
-  const card = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.card:not(.hero)')); return { sh: c.boxShadow, r: c.borderRadius }; });
-  assert.match(card.sh, /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'sombra dura contínua embaixo e à direita');
+  const card = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.card:not(.hero)')); return { sh: c.boxShadow, bd: c.borderTopColor, r: c.borderRadius }; });
+  assert.equal(card.sh, 'none', 'caixa que só mostra não tem sombra');
+  assert.equal(card.bd, 'rgb(221, 217, 206)', 'caixa que só mostra tem linha fina e clara');
+  const tile = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.now-tile')); return { sh: c.boxShadow, bd: c.borderTopColor }; });
+  assert.match(tile.sh, /^rgb\(26, 26, 24\) 1px 1px 0px 0px, .*rgb\(26, 26, 24\) 4px 4px 0px 0px$/, 'o que se toca mantém a sombra dura contínua');
+  assert.equal(tile.bd, 'rgb(26, 26, 24)', 'o que se toca mantém o contorno de tinta');
   assert.equal(card.r, await page.evaluate(() => CSS.supports('corner-shape', 'squircle')) ? '34px' : '22px', 'cantos suaves (estilo iPhone onde o navegador desenha squircle)');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content), '#F2F0E9');
   await more(page, 'config');
