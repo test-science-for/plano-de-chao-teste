@@ -660,7 +660,7 @@ await test('Tarefa com horários vira uma linha por rodada e marca cada uma', as
 await test('Pico que passa da meia-noite não aparece como encerrado', async page => {
   await page.clock.setFixedTime(new Date('2026-12-18T22:00:00'));
   await page.evaluate(() => { Object.keys(shift().areas).forEach(a => shift().areas[a].peak = ''); shift().areas[Object.keys(shift().areas)[0]].peak = '01 - 02'; save(); render(); });
-  assert.match(await page.locator('.pq-row.is-next').textContent(), /Próximo01 - 02/);
+  assert.match(await page.locator('.pq-row.is-next').textContent(), /em 3h01 - 02/);
   assert.doesNotMatch(await page.locator('.now-card').textContent(), /encerrad/);
 });
 
@@ -829,9 +829,12 @@ await test('Agora: caixa com a fila dos picos, próximo primeiro', async page =>
   await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'));
   await page.evaluate(() => { const a = shift().areas; a.Cozinha.peak = '12 - 13'; a.Balcão.peak = '13 - 14'; a.Drive.peak = '13 - 14'; a.Delivery.peak = '07 - 08'; save(); render(); });
   const rows = await page.locator('.peak-queue .pq-row').evaluateAll(r => r.map(x => x.className + '|' + x.textContent));
-  assert.deepEqual(rows, ['pq-row is-next|Próximo12 - 13Cozinha', 'pq-row|13 - 14Balcão, Drive', 'pq-row is-past|✓07 - 08Delivery']);
+  assert.deepEqual(rows, ['pq-row is-next|em 3h12 - 13Cozinha', 'pq-row|em 4h13 - 14Balcão, Drive', 'pq-row is-past|✓07 - 08Delivery']);
+  await page.clock.setFixedTime(new Date('2026-12-18T11:35:00'));
+  await page.evaluate(() => paintPico());
+  assert.deepEqual(await page.locator('.pq-row i').allTextContents(), ['em 25 min', 'em 1h25', '✓'], 'o tempo anda sem redesenhar a tela');
   await page.clock.setFixedTime(new Date('2026-12-18T12:20:00'));
-  await page.evaluate(() => render());
+  await page.evaluate(() => paintPico());
   assert.match(await page.locator('.pq-row.is-live').textContent(), /Agora12 - 13Cozinha/);
   assert.doesNotMatch(await page.locator('.now-card').textContent(), /encerrad/);
 });

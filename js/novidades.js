@@ -1,6 +1,7 @@
 // Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
 // Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
+['24/12/2026','0.107','home','Quanto falta para o pico','No Plantão, cada pico mostra quanto tempo falta, como “em 25 min”. O tempo anda sozinho com a tela aberta.'],
 ['24/12/2026','0.104','bell','Avisos com o app fechado','Todos os lembretes agora chegam mesmo com o app fechado: pico, tarefas, rota e relatório da hora. Para ligar: Configurações › Notificações e lembretes. No iPhone, o app precisa estar instalado na Tela de Início. Os avisos tocam só no horário do seu turno.'],
 ['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
 ['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],
