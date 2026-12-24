@@ -1,13 +1,11 @@
-// Tela Novidades. Versão nova entra no topo da lista. Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
+// Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
+// Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
-['24/12/2026','0.99','star','O app envia erros de uso','Ajuda a consertar o que falha. O que vai e a chave para desligar ficam em Configurações › Permissões.'],
-['24/12/2026','0.98','home','Ajustes internos','Melhorias por dentro do app. Suas telas continuam iguais.'],
-['24/12/2026','0.96','star','Novidades mais curtas','A lista ficou menor, só com o que muda no seu dia a dia.'],
 ['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
 ['24/12/2026','0.90','cal','Aviso de plantão antigo','Se o plantão aberto for de outro dia, o app avisa e oferece abrir um novo. O plantão da noite continua valendo depois da meia-noite: o dia só vira às 5h, também nas tarefas com horário. No carimbo das fotos, o nome e a data ficam centralizados. Segurar uma foto da Lixeira não liga mais a seleção.'],
 ['24/12/2026','0.89','img','Fotos separadas por plantão','Cada plantão tem o seu grupo, com Baixar e Compartilhar próprios. Toque numa foto para ver em tela cheia, deslizar para a próxima e dar zoom. Dá para escrever uma observação, que vai junto na mensagem. Foto apagada fica 7 dias na lixeira. A tela também ficou mais leve. Em Lançar, as quantidades não salvas continuam lá se o app fechar, e Rotas reabre na rota em que você estava.'],
 ['24/12/2026','0.88','home','Abre em cerca de 1 segundo','Com sinal ruim, o app não fica mais esperando a internet: depois de 1 segundo, abre com o que já está no celular.'],
-['24/12/2026','0.87','home','Abre melhor com sinal ruim','O app usa os arquivos já guardados no celular, sem baixar de novo a cada abertura. Por dentro, o código foi separado por tela. Nada muda no visual nem nos seus dados.'],
+['24/12/2026','0.87','home','Abre melhor com sinal ruim','O app usa os arquivos já guardados no celular, sem baixar de novo a cada abertura.'],
 ['24/12/2026','0.86','home','Visual mais leve','Contorno preto e sombra agora ficam nos botões e no que você marca. As caixas que só mostram informação ficaram lisas, no claro e no escuro.'],
 ['24/12/2026','0.85','star','Procurar nova versão','A procura agora dura cerca de 10 segundos e confere várias vezes, então uma falha rápida da internet não atrapalha mais. Se achar uma versão nova, ela aparece logo. A roda de carregamento e os botões redondos da câmera do relatório ficam redondos também nos celulares Android.'],
 ['23/12/2026','0.84','cam','Lanterna no seu controle','Ao ler um relatório, a câmera abre sempre com a lanterna apagada. Ela só acende quando você toca no botão da lanterna. Se o lugar estiver escuro demais para ler, aparece Pouca luz no topo.'],
