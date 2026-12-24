@@ -3,7 +3,7 @@
 // e sem ele abriria em branco. Carrega as mesmas partes, na mesma ordem.
 for (const f of ['base', 'estado', 'tela', 'ordenar', 'plantao', 'avisos','fechado','painel', 'foto-relatorio', 'rotas', 'tarefas', 'lancar', 'dupla', 'voz', 'voz-grava', 'validades', 'relatorios', 'fotos', 'historico', 'backup', 'novidades', 'config', 'acoes', 'inicio']) {
   const s = document.createElement('script');
-  s.src = 'js/' + f + '.js?v=106';
+  s.src = 'js/' + f + '.js?v=107';
   s.async = false;
   document.head.append(s);
 }

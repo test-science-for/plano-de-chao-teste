@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "0.98.0-beta",
-  "build": "pwa-v106-android",
+  "version": "0.99.0-beta",
+  "build": "pwa-v107-android",
   "language": "pt-BR",
   "notes": [
-    "Ajustes internos. Suas telas continuam iguais."
+    "O app envia erros de uso. Detalhes em Configurações › Permissões."
   ]
 }
