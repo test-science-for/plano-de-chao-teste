@@ -3,9 +3,12 @@ on:
   pull_request:
   push:
     branches: [main]
+# Os testes só leem o código: nem uma PR com defeito consegue escrever no repositório por aqui.
+permissions:
+  contents: read
 jobs:
-  testes:
-    name: Android
+  codigo:
+    name: Código
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -14,49 +17,73 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - name: Testes dos arquivos
-        run: npm test
-      - name: Testes de uso no tamanho do celular, em 4 partes ao mesmo tempo
-        run: |
-          pids=()
-          for p in 1 2 3 4; do PARTE=$p/4 npm run -s test:e2e > parte-$p.txt 2>&1 & pids+=($!); done
-          falhou=0
-          for i in 0 1 2 3; do wait "${pids[$i]}" || falhou=1; cat "parte-$((i+1)).txt"; done
-          exit $falhou
-  juiz:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
       - name: Código sem erro bobo
         run: npm run lint
+  arquivos:
+    name: Arquivos e servidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Arquivos do app, versão e servidor
+        run: npm test
+  android:
+    name: Android ${{ matrix.parte }} de 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # uma parte com defeito não esconde o resultado das outras
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Uso de verdade no tamanho do celular
+        run: npm run -s test:e2e
+        env:
+          PARTE: ${{ matrix.parte }}/4
+  telas:
+    name: Telas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
       - name: Medidas de tela em 5 aparências
         run: npm run juiz
   iphone:
+    name: ${{ matrix.nome }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Imagem pronta com o WebKit: baixar as peças dele do Ubuntu a cada vez já travou o teste (23/12). A versão é a mesma do playwright no package.json.
     container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: iPhone
+            teste: test:iphone
+          - nome: Dois celulares ligados
+            teste: test:ligar
+          - nome: Cópia com a digital
+            teste: test:copia
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-audit --no-fund
-      - name: Testes no motor do iPhone
-        run: npm run test:iphone
-        env:
-          HOME: /root
-      - name: Dois celulares ligados, Android e iPhone
-        run: npm run test:ligar
-        env:
-          HOME: /root
-          IPHONE: webkit
-      - name: Cópia no servidor aberta com a digital
-        run: npm run test:copia
+      - name: Teste no motor do iPhone
+        run: npm run ${{ matrix.teste }}
         env:
           HOME: /root
           IPHONE: webkit
@@ -104,3 +131,24 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: O app ficou mais pesado para abrir?
         run: npm run test:velocidade
+  # Um resultado só para a PR inteira. Se os testes nem começarem, ele não aparece, e a falta dele é o aviso.
+  tudo:
+    name: Tudo certo
+    if: always()
+    needs: [codigo, arquivos, android, telas, iphone, atualizacao, acaso, velocidade]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos os testes passaram?
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+          # Só o de velocidade pode ser pulado, e só fora de PR.
+          VELOCIDADE: ${{ needs.velocidade.result }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          echo "$RESULTADOS"
+          for r in $RESULTADOS; do
+            [ "$r" = success ] && continue
+            [ "$r" = skipped ] && [ "$VELOCIDADE" = skipped ] && [ "$EVENTO" = push ] && continue
+            echo "Algum teste não passou. Veja qual está vermelho na lista."; exit 1
+          done
