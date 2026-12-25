@@ -1,9 +1,12 @@
 // Peças de tela e desenho: tema, avisos rápidos, botões, caixas, janelas e render().
-function applyTheme(){const t=state.settings.theme||'light',r=document.documentElement,c=state.settings.contrast||'system';r.dataset.theme=t;const st=state.settings,dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.radius=st.radius||'medio';r.dataset.density=st.density||'compacta';r.dataset.skin='papel';r.dataset.kit=st.skin==='capsula'?'capsula':'carimbo';r.dataset.motion=st.motion===false?'off':'on';r.dataset.contrast=(c==='high'||(c==='system'&&matchMedia('(prefers-contrast: more)').matches))?'high':'normal';const tb=document.querySelector('#theme-btn');if(tb&&tb.dataset.dark!==String(dark)){tb.dataset.dark=dark;tb.innerHTML=ic(dark?'moon':'sun');tb.setAttribute('aria-label',dark?'Trocar para o tema claro':'Trocar para o tema escuro')}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dark?'#161614':'#FBFAF7')}
+function applyTheme(){const t=state.settings.theme||'light',r=document.documentElement,c=state.settings.contrast||'system';r.dataset.theme=t;const st=state.settings,dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.radius=st.radius||'medio';r.dataset.density=st.density||'compacta';r.dataset.skin='papel';r.dataset.motion=st.motion===false?'off':'on';r.dataset.contrast=(c==='high'||(c==='system'&&matchMedia('(prefers-contrast: more)').matches))?'high':'normal';const tb=document.querySelector('#theme-btn');if(tb&&tb.dataset.dark!==String(dark)){tb.dataset.dark=dark;tb.innerHTML=ic(dark?'moon':'sun');tb.setAttribute('aria-label',dark?'Trocar para o tema claro':'Trocar para o tema escuro')}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dark?'#161614':'#FBFAF7')}
 // Caixas abertas. A parte da última hora do relatório já nasce aberta: é a que se usa toda hora.
 const openEdits=new Set(['rep-last']);
 document.addEventListener('change',e=>{const k=e.target?.dataset?.shareMsg;if(k==null)return;state.shareMsgs={...(state.shareMsgs||{}),[k]:e.target.value.trim()};save();toast('Mensagem salva')});
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
+// O navegador só avisa que a caixa abriu ou fechou um instante depois do toque. Se a tela for redesenhada nesse meio, vale o toque.
+const tocadas=new Map();
+document.addEventListener('click',e=>{const d=e.target.closest?.('summary')?.parentElement;if(d?.dataset.edit)tocadas.set(d.dataset.edit,!d.open)});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){tocadas.delete(d.dataset.edit);if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
 let avisoEm=0;
 // Aviso que já estava na tela sai quando a pessoa abre uma janela ou troca de tela. O que nasceu junto com a troca fica.
 function somAviso(){if(Date.now()-avisoEm>400)document.querySelector('#toast')?.classList.remove('show','has-undo')}
@@ -18,7 +21,11 @@ function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(tit
 const rolagem=()=>iOS?document.querySelector('.app-shell'):window,rolou=()=>iOS?rolagem().scrollTop:scrollY;
 // O teclado do iPhone empurra a página para cima e às vezes não devolve.
 if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},120));
-function go(v){const nv=v!==view;if(nv){somAviso();history.pushState({v},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
+// Telas que não estão na barra de baixo: têm a seta de voltar no topo, e a barra marca o Menu.
+const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','desenvolvedor','duplavoz'];
+// Voltar deixa a tela na altura em que ela estava. O Android faz isso com a página; no iPhone quem rola é a caixa do app.
+const paradaEm={};
+function go(v){const nv=v!==view;if(nv){somAviso();paradaEm[view]=rolou();history.pushState({v,de:view},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
 function btn(label,action,attrs='',kind=''){return '<button type="button" class="button '+kind+'" data-action="'+action+'" '+attrs+'>'+label+'</button>'}
 function icon(label,action,attrs=''){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(/^Edit/.test(label)?ic('edit'):/^(Excluir|Remover)/.test(label)?ic('trash'):/^Arquivar/.test(label)?ic('arch'):label)+'</button>'}
 function head(title,desc='',action=''){return '<div class="page-head"><div><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'}
@@ -34,16 +41,19 @@ function markAt(o,f,k,on){if(!o[f]||typeof o[f]!=='object')o[f]={};if(on)o[f][k]
 var drawnView=null;
 function morphKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>{const o=A[i];if(!o)a.appendChild(n);else if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||(o.nodeType===1&&o.type!==n.type))a.replaceChild(n,o);else if(o.nodeType===1)morphEl(o,n);else if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue});for(let i=A.length-1;i>=B.length;i--)A[i].remove()}
 function morphEl(o,n){for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&!(name==='src'&&o.tagName==='IMG'))o.removeAttribute(name);for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);morphKids(o,n);if(o.tagName==='INPUT'&&o.type!=='file'){if(o.type==='checkbox'||o.type==='radio')o.checked=n.hasAttribute('checked');else if(o.value!==(n.getAttribute('value')??''))o.value=n.getAttribute('value')??''}else if(o.tagName==='TEXTAREA'){if(o.value!==n.textContent)o.value=n.textContent}else if(o.tagName==='SELECT'){const v=(n.querySelector('option[selected]')||n.querySelector('option'))?.value;if(v!=null&&o.value!==v)o.value=v}}
-function render(){if(view==='checklist')view='rotas';
+function render(){tocadas.forEach((abre,k)=>openEdits[abre?'add':'delete'](k));tocadas.clear();if(view==='checklist')view='rotas';
+const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor,duplavoz};
+if(!Object.hasOwn(map,view))view='plantao'; // tela que saiu do app numa versão nova
 if(view!=='fotos')photoSel=null;
 try{sessionStorage.setItem('plano-current-view',view)}catch{}
 const app=document.querySelector('#app');
 app.classList.remove('view-enter');
-const map={novidades,plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor,duplavoz},html=(map[view]||plantao)();
+const html=map[view]();
 if(drawnView===view&&app.firstChild){const t=document.createElement('div');t.innerHTML=html;morphKids(app,t)}else app.innerHTML=html;
 if(drawnView!==view)setTimeout(wakeSync,0);
 drawnView=view;
-document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'].includes(view)?'mais':view)));
+document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(DO_MENU.includes(view)?'mais':view)));
+{const s=document.querySelector('.topbar .voltar');if(s)s.hidden=!DO_MENU.includes(view)}
 paintUpdate();
 hydratePhotos();
 if(view==='fotos'||view==='backup')updateStorage();

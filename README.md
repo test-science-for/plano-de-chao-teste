@@ -164,6 +164,19 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.117 (PR 117)
+
+Pedidos do dono em 25/12, vendo o app no celular.
+
+- **Seta de voltar** no canto de cima de toda tela que não está na barra de baixo, igual à do Sobre o app. Volta para a tela de onde a pessoa veio, na mesma altura; sem tela anterior, vai para o Menu (`voltar`, em `js/acoes.js`).
+- **Validades**: as mesmas faixas (Até 1h, 2h, 4h a 6h, 8h a 23h), uma caixa para cada uma, sem linha entre os produtos e com os tempos terminando na mesma coluna. O "?" de tempo a confirmar fica depois da coluna.
+- **Relatar problema**: só o campo e o Enviar, que manda pelo servidor. O WhatsApp saiu. Se o envio falhar, o texto fica guardado para a próxima vez.
+- **Aparência** sem Estilo: ficou só o Carimbo. Quem usava a Cápsula passa para ele, sem mudar cantos, tema nem densidade.
+- **Pessoas por área** saiu de Configurações, porque a tabela é padrão. Continua na tela Desenvolvedor, e o que a pessoa já tinha mudado continua valendo.
+- **Novidades** saiu do Menu e ficou na tela Desenvolvedor, uma caixa por dia, só com o que deu certo e ainda está no app. Tirou algo do app? A linha sai daqui na mesma versão (`SAIU`, em `test-pwa.mjs`, confere). Versão nova não ganha mais cartão: a linha entra no dia.
+- **Caixas**: redesenhar a tela no instante do toque não fecha mais a caixa que a pessoa acabou de abrir (`tocadas`, em `js/tela.js`). Vale para todas.
+- Testes: a atualização por trás é acompanhada até o fim da instalação, em vez de esperar um tempo fixo, e dois testes da v0.115 não dependem mais do instante em que o app mostra um recado.
+
 ## v0.115 (PR 115)
 
 - **Backup em celular sem uso**: restaurar deixa o app igual ao do arquivo, com configurações, textos de compartilhar e lojas da Dupla. `settings.inicio` guarda um resumo das listas do primeiro dia; se nada mudou e não há plantão com dados, o celular está sem uso (`semUso`, em `js/backup.js`). O que havia antes fica em `plano-de-chao:data:v6:antes-restaurar`. Celular em uso continua juntando, agora sem repetir tarefa ou item de mesmo nome.

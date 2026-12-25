@@ -47,9 +47,9 @@ if(a==='tour-end'){document.querySelector('#modal-root').innerHTML='';history.ba
 if(a==='open-tour'){tour(0);return}
 if(a==='open-feedback'){feedback();return}
 if(a==='fb-envia'){await enviaRelato(el);return}
-if(a==='fb-send'){const f=el.closest('form');if(!read(f).texto?.trim()){toast('Escreva o que aconteceu ou a sua ideia');return}const u='https://wa.me/'+FEEDBACK_WA+'?text='+encodeURIComponent(feedbackText(f));const w=window.open(u,'_blank','noopener');if(!w)location.href=u;return}
+if(a==='pick-relato'){pickRelato(el);return}
 if(a==='download-all-photos'){downloadPhotos(state.photos);return}
-if(a==='pick-radius'||a==='pick-density'||a==='pick-skin'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
+if(a==='pick-radius'||a==='pick-density'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
 if(a==='toggle-stamp'){state.settings.stamp=state.settings.stamp===false;save();render();return}
 if(a==='pick-contrast'){state.settings.contrast=el.dataset.v;save();render();return}
 if(a==='pq-plus'||a==='pq-minus'){buzz(30);const k=el.dataset.key,n=(presetQty[k]||0)+(a==='pq-plus'?1:-1);presetQty[k]=Math.max(0,n);const q=el.parentElement.querySelector('input');if(q)q.value=presetQty[k];el.closest('.preset-row').classList.toggle('has-q',presetQty[k]>0);lotPaint();later();return}
@@ -69,6 +69,8 @@ if(a==='open-shift-id'){state.currentShiftId=el.dataset.id;taskFilter='';save();
 if(a==='undo'){if(undoSnap&&undoAfter&&undoKey()!==undoAfter){undoSnap=null;undoAfter=null;toast('Não deu para desfazer: você mudou outra coisa depois. Desfaça à mão.');return}if(undoSnap){const keep=state.photos;state=JSON.parse(undoSnap);const ids=new Set(state.photos.map(p=>p.id));keep.forEach(p=>{if(!ids.has(p.id))state.photos.push(p)});undoSnap=null;undoVolta?.();undoVolta=null;save();render();toast('Desfeito')}return}
 if(a==='check-update'){checkUpdate(true);return}
 if(a==='apply-update'){aplicaUpdate(el);return}
+// Volta para a tela de onde a pessoa veio. Aberta direto (atalho do ícone, aviso), não há de onde: vai para a tela de cima.
+if(a==='voltar'){if(history.state?.de)history.back();else go({quadro:'dupla',duplavoz:'desenvolvedor'}[view]||'mais');return}
 if(a==='go'){if(el.dataset.view==='rotas'&&el.dataset.filter)routeFilter=el.dataset.filter;if(el.dataset.view==='tarefas'&&el.dataset.filter)taskFilter=el.dataset.filter;if(el.dataset.view==='dupla'&&el.dataset.filter)checkFilter=el.dataset.filter;go(el.dataset.view);return}
 if(a==='ask-yes'||a==='ask-no'){const r=askRes;askRes=null;document.querySelector('#modal-root').innerHTML='';r?.(a==='ask-yes');return}
 if(a==='close'){askRes?.(false);askRes=null;stopCam();document.querySelector('#modal-root').innerHTML='';render();return}

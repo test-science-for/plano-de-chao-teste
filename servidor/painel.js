@@ -9,7 +9,7 @@ import { tocar } from './tocar.js';
 const HORA = 36e5, DIA = 24 * HORA, GUARDA = 90, GUARDA_ERRO = 30, MAX_ERROS = 200, NOVOS_POR_DIA = 300, PEDIDOS_POR_DIA = 5000;
 const GUARDA_RELATO = 180, MAX_RELATOS = 500, MAX_TEXTO = 2000, MAX_ABERTURAS = 500, MAX_VIGIAS = 5, AVISOS_DONO = 10, MAX_FILA = 100;
 // As telas do app. Nome que não está aqui não entra na conta. A lista tem que ser igual à do app (test-pwa.mjs confere).
-export const TELAS_APP = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'novidades'];
+export const TELAS_APP = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config'];
 // Dia no horário de Brasília.
 const dia = (atras = 0) => new Date(Date.now() - 3 * HORA - atras * DIA).toISOString().slice(0, 10);
 // O dono só é avisado das 8h às 23h de Brasília (11h às 2h no horário do servidor). O que chega de noite espera a manhã.

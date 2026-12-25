@@ -349,6 +349,57 @@ await test('Arquivo particular: validade ao lado do item, check-list curto no lu
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
 });
 
+await test('Validades: uma caixa para cada faixa de tempo, sem linha entre os produtos e com os tempos alinhados', async page => {
+  await page.evaluate(() => applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }, { nome: 'Alface', horas: 2, confirmar: 'x' }, { nome: 'Queijo', horas: 12 }, { nome: 'Ovo', horas: 1 / 3 }, { nome: 'Pão', horas: 1 }, { nome: 'Peito de frango com legumes', horas: 4, confirmar: 'x' }] } }, 'Teste'));
+  await more(page, 'validades');
+  const faixas = () => page.locator('#app section').evaluateAll(l => l.map(s => [s.querySelector('.kicker').textContent, ...[...s.querySelectorAll('.item-box .v-row')].map(x => x.textContent)]));
+  assert.deepEqual(await faixas(), [['Até 1h', 'Ovo20 min', 'Pão1h'], ['2h', 'Alface2h?', 'Tomate2h'], ['4h a 6h', 'Peito de frango com legumes4h?'], ['8h a 23h', 'Queijo12h']]);
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 780 });
+    const m = await page.evaluate(() => {
+      const r = e => e.getBoundingClientRect(), cx = r(document.querySelector('.v-box')), l = [...document.querySelectorAll('.v-row')];
+      return { caixas: document.querySelectorAll('.v-box').length, titulo: [...document.querySelectorAll('#app section')].every(s => r(s.querySelector('.kicker')).bottom <= r(s.querySelector('.v-box')).top), esquerda: [...new Set(l.map(e => Math.round(r(e.firstChild).left)))].length, direita: [...new Set(l.map(e => Math.round(r(e.querySelector('.vt')).right)))].length, dentro: Math.max(...[...document.querySelectorAll('.vq')].map(e => r(e).right)) < cx.right - 4, altura: Math.min(...l.map(e => e.offsetHeight)), linhas: l.some(e => parseFloat(getComputedStyle(e).borderTopWidth) || parseFloat(getComputedStyle(e).borderBottomWidth)), sai: document.documentElement.scrollWidth > innerWidth };
+    });
+    assert.deepEqual(m, { caixas: 4, titulo: true, esquerda: 1, direita: 1, dentro: true, altura: 40, linhas: false, sai: false }, 'em ' + width + ' px');
+  }
+});
+
+await test('Seta de voltar: nas telas que abrem pelo Menu, e volta para onde a pessoa estava', async page => {
+  const seta = page.locator('.topbar [data-action="voltar"]'), em = v => page.waitForFunction(x => view === x && !!document.querySelector('#app h1'), v);
+  await page.evaluate(() => { state.settings.dev = true; applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }] } }, 'Teste') });
+  for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais']) { await nav(page, v); assert.equal(await seta.isVisible(), false, v + ' já está na barra de baixo'); }
+  const telas = await page.locator('.quick[data-view]').evaluateAll(l => l.map(x => x.dataset.view));
+  assert.ok(telas.length >= 7, telas.join());
+  for (const v of telas) {
+    await more(page, v);
+    assert.equal(await seta.isVisible(), true, 'seta em ' + v);
+    await seta.click(); await em('mais');
+    assert.equal(await seta.isVisible(), false);
+  }
+  // Mesma linha e mesmo tamanho do botão do outro lado, sem tirar o nome do meio.
+  await more(page, 'validades');
+  const p = await page.evaluate(() => ['.voltar', '#theme-btn', '.brand'].map(s => { const r = document.querySelector('.topbar ' + s).getBoundingClientRect(); return [r.left, innerWidth - r.right, r.top, r.width, r.height].map(Math.round) }));
+  assert.equal(p[0][0], p[1][1], 'mesma distância da borda'); assert.deepEqual(p[0].slice(2), p[1].slice(2)); assert.ok(Math.abs(p[2][0] - p[2][1]) <= 1, 'nome no meio: ' + p[2]);
+  assert.equal(await seta.getAttribute('aria-label'), 'Voltar');
+  // De onde abriu é para onde volta, com a tela na mesma altura.
+  await nav(page, 'plantao');
+  await page.evaluate(() => { document.querySelector('#app').insertAdjacentHTML('beforeend', '<button data-action="go" data-view="historico" id="t-ir">ir</button>') });
+  await page.locator('#t-ir').click(); await em('historico'); await seta.click(); await em('plantao');
+  await page.setViewportSize({ width: 360, height: 420 });
+  await nav(page, 'mais');
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.locator('.quick[data-view="historico"]').click(); await em('historico');
+  assert.equal(await page.evaluate(() => scrollY), 0, 'tela nova abre no começo');
+  await seta.click(); await em('mais');
+  await page.waitForFunction(() => Math.abs(scrollY - 150) < 3);
+  // Dentro da Dupla, volta para a Dupla.
+  await more(page, 'dupla'); await page.evaluate(() => go('quadro'));
+  await seta.click(); await em('dupla'); await seta.click(); await em('mais');
+  // Aberta direto pelo atalho do ícone ou por um aviso, não há para onde voltar: vai ao Menu.
+  await page.goto(url + '?go=dupla'); await em('dupla');
+  await seta.click(); await em('mais');
+});
+
 await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e um padrão novo não apaga', async page => {
   const pad = v => ({ format: 'plano-de-chao-particular', versao: v,
     validades: { itens: [{ rota: 'Rota hora a hora', item: 'Molho Cheddar', validade: '2h', confirmar: 'teste' }, { rota: 'Rota hora a hora', item: 'Molho Cheddar novo', validade: '6h' }], produtos: [{ nome: 'Produto teste', horas: 0.5, onde: 'UHC', confirmar: 'x' }] } });
@@ -694,10 +745,11 @@ await test('Pico que passa da meia-noite não aparece como encerrado', async pag
 });
 
 await test('Erro do app entra no Relatar problema', async page => {
+  const mandou = await servidorFalso(page); await nav(page, 'mais');
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'teste-erro' })));
-  const txt = await page.evaluate(() => { const f = document.createElement('form'); f.innerHTML = '<input name="tipo" value="problema"><input name="texto" value="x">'; return feedbackText(f); });
-  assert.match(txt, /Erros recentes/);
-  assert.match(txt, /teste-erro/);
+  await page.locator('[data-action="open-feedback"]').click(); await page.locator('#fb-text').fill('x'); await page.locator('[data-action="fb-envia"]').click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  assert.match(mandou[0][1].erros[0].msg, /teste-erro/);
 });
 
 await test('Dados e backup mostra se os dados estão protegidos; Permissões ficam em Configurações', async page => {
@@ -723,13 +775,15 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   assert.equal(await page.locator('a[href="sobre.html"]').count(), 0, 'Sobre não repete em Configurações');
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
-  assert.equal(await page.locator('.modal [data-action="fb-copy"]').count(), 0, 'sem Copiar texto');
-  await page.locator('#fb-text').fill('Teste do relato');
-  await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
-  await page.locator('[data-action="fb-send"]').click();
-  const u = new URL(await page.evaluate(() => window.__open));
-  assert.equal(u.origin + u.pathname, 'https://wa.me/5587991180892', 'vai para o WhatsApp, sem pedir conta');
-  assert.match(u.searchParams.get('text'), /Teste do relato/);
+  // Pedido do dono (25/12): sem WhatsApp e limpa. Só a escolha, a caixa de texto, um botão e uma linha.
+  const cada = sel => page.locator('.modal ' + sel).evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })), larg = await page.locator('.modal form').evaluate(x => x.clientWidth);
+  assert.deepEqual(await page.locator('.modal button').allTextContents(), ['', 'Problema', 'Ideia', 'Enviar']); assert.doesNotMatch(await page.locator('.modal').innerText(), /whats/i);
+  const [[p, ph], [i, ih]] = await cada('.seg-btn'); assert.ok(Math.abs(p - i) <= 1 && ph === ih && ph <= 48, 'as duas opções iguais e baixas'); assert.equal(await page.locator('.modal input').count(), 0, 'sem bolinha de escolher');
+  const [[t, th]] = await cada('#fb-text'); assert.ok(t >= larg - 1 && th >= 120, 'cabe o que a pessoa vai contar'); assert.equal(await page.locator('#fb-text').evaluate(x => getComputedStyle(x).resize), 'none', 'sem a alça no canto');
+  const [[e]] = await cada('[data-action="fb-envia"]'); assert.ok(e >= larg - 1, 'botão sozinho na largura toda');
+  // A pergunta muda com a escolha, e o que já foi escrito fica.
+  assert.match(await page.locator('#fb-text').getAttribute('placeholder'), /aconteceu/); await page.locator('#fb-text').fill('Teste do relato'); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click();
+  assert.match(await page.locator('#fb-text').getAttribute('placeholder'), /quer/); assert.equal(await page.locator('#fb-text').inputValue(), 'Teste do relato'); assert.deepEqual(await page.locator('.modal .seg-btn').evaluateAll(l => l.map(x => [x.classList.contains('is-active'), x.getAttribute('aria-checked')])), [[false, 'false'], [true, 'true']]);
 });
 
 await test('Backup: botões dizem o destino e o selo avisa cópia só no celular', async page => {
@@ -1263,7 +1317,7 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra só no que
   assert.equal(await page.locator('details[data-edit="cfg-ap2"]').getAttribute('open'), '', 'Mais ajustes continua aberto');
 });
 
-await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda', async page => {
+await test('Aparência sem Estilo: tudo no Carimbo, e a caixinha marcada afunda', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   await nav(page, 'rotas');
   const id = await page.locator('.compact-row:not(.is-done) .check').first().getAttribute('data-id');
@@ -1280,25 +1334,15 @@ await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda
   assert.equal(c.tf, '2px 2px', 'marcada afunda');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
-  const opts = await page.locator('[data-action="pick-skin"]').allTextContents();
-  assert.deepEqual(opts, ['Carimbo', 'Cápsula'], 'dois estilos, o Clássico saiu');
-  const seg = () => page.locator('[data-action="pick-skin"].is-active').evaluate(e => { const c = getComputedStyle(e), t = getComputedStyle(e.parentElement); return { bg: c.backgroundColor, tf: c.transform, track: t.borderRadius }; });
-  let sg = await seg();
-  assert.equal(sg.bg, 'rgb(26, 26, 24)', 'Carimbo: escolhido em tinta');
-  assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'Carimbo: escolhido afunda');
-  await page.locator('[data-action="pick-skin"][data-v="capsula"]').click();
-  assert.equal((await data(page)).settings.skin, 'capsula', 'fica salvo');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula');
-  sg = await seg();
-  assert.equal(sg.track, '20px', 'Cápsula: seletor num trilho');
-  assert.equal(await page.locator('[data-action="pick-theme"][data-v="dark"]').evaluate(e => getComputedStyle(e).borderRadius), '16px', 'Cápsula continua redonda com os cantos suaves');
-  await nav(page, 'rotas');
-  c = await look();
-  assert.equal(c.r, '50%', 'Cápsula: caixinha redonda');
-  assert.equal(c.tf, 'none', 'Cápsula: marcada não afunda');
+  const caixa = page.locator('details[data-edit="cfg-ap"]');
+  assert.deepEqual(await caixa.locator('.set-label:visible').allTextContents(), ['Tema'], 'à vista fica só o Tema');
+  assert.doesNotMatch(await caixa.textContent(), /Estilo|Cápsula|Carimbo/, 'a escolha de estilo saiu');
+  const sg = await caixa.locator('[data-action="pick-theme"].is-active').evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, tf: c.transform }; });
+  assert.equal(sg.bg, 'rgb(26, 26, 24)', 'escolhido em tinta');
+  assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'escolhido afunda');
 });
 
-await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
+await test('Sobre o app segue o Tema escolhido', async page => {
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const cta = () => page.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor);
   const sobre = async () => { await page.goto(url + 'sobre.html'); await page.waitForLoadState(); };
@@ -1308,7 +1352,7 @@ await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
   assert.equal(await cta(), 'rgb(200, 245, 96)', 'botão limão do Papel');
   await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'capsula'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await sobre();
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '999px', 'Sobre no Cápsula: botão em cápsula');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '14px', 'quem usava o Cápsula vê o mesmo Sobre que todos');
   await page.goto(url);
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
@@ -1326,12 +1370,17 @@ await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
 });
 
-await test('Quem usava Atual ou Clássico passa para o Carimbo', async page => {
-  for (const v of ['atual', 'classico']) {
-    await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem(k)); s.settings.skin = v; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, v]);
+await test('Quem usava Cápsula, Clássico ou Atual fica no Carimbo, com os outros ajustes iguais', async page => {
+  const jeito = () => page.locator('.compact-row .check').first().evaluate(e => { const b = getComputedStyle(document.querySelector('.photo-bar .button')); return [getComputedStyle(e).borderRadius, b.borderRadius, b.boxShadow] });
+  await nav(page, 'rotas');
+  const carimbo = await jeito();
+  assert.match(carimbo[2], /2px 2px 0px/, 'botão do Carimbo tem sombra');
+  for (const v of ['capsula', 'classico', 'atual']) {
+    await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.settings, { skin: v, density: 'normal' }); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, v]);
     await page.reload();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'carimbo');
+    await nav(page, 'rotas');
+    assert.deepEqual(await jeito(), carimbo, v + ' vira Carimbo');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.density), 'normal', 'a densidade escolhida continua');
   }
 });
 
@@ -1784,6 +1833,18 @@ await test('Relatórios: a parte da última hora já vem aberta, e fechar contin
   assert.equal(await page.locator('details.rb-last[open]').count(), 0);
 });
 
+// O navegador avisa que a caixa abriu um instante depois do toque. Antes, redesenhar nesse meio fechava a caixa.
+await test('Caixa continua aberta se a tela for redesenhada no instante do toque', async page => {
+  await more(page, 'relatorios');
+  const toca = (sel, f) => page.evaluate(([sel, f]) => { document.querySelector(sel + ' summary').click(); if (f) { const i = document.querySelector(sel + ' [data-report-key="MFY"]'); i.value = '45'; i.dispatchEvent(new Event('input', { bubbles: true })); } else render(); return document.querySelector(sel).open; }, [sel, f]);
+  assert.equal(await toca('details.rb-day', true), true, 'abriu e digitou'); assert.equal(await toca('details.rb-shift'), true);
+  await page.waitForTimeout(100); await page.evaluate(() => render());
+  assert.deepEqual(await page.locator('details.report-block[open]').evaluateAll(l => l.map(d => d.dataset.edit)), ['rep-last', 'rep-day', 'rep-shift']);
+  assert.equal(await toca('details.rb-day'), false, 'fechar também vale');
+  await page.waitForTimeout(100); await page.evaluate(() => { openEdits.add('rep-day'); render(); });
+  assert.equal(await page.locator('details.rb-day[open]').count(), 1, 'e o app continua podendo abrir uma caixa');
+});
+
 await test('Relatórios: digitou, entra no relatório; a caixinha e apagar tudo tiram', async page => {
   await more(page, 'relatorios');
   const bloco = page.locator('details.rb-day'), caixa = bloco.locator('[data-report-section]'), previa = () => page.locator('#report-preview').textContent();
@@ -2168,16 +2229,31 @@ await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page =
   assert.equal(a.people, '1234');
 });
 
-await test('Mais › Novidades: linha do tempo, sem passar da versão atual', async page => {
-  await more(page, 'novidades');
-  const first = page.locator('.news-card').first();
-  assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
-  const n = v => +v.split('.').pop(); assert.ok(n(await first.locator('footer b').textContent()) <= n(await page.evaluate(() => APP_VERSION)));
-  assert.ok(await page.locator('.news-card').count() >= 10);
-  // Curta: as cinco mais novas à vista, e o resto fechado.
-  const vistas = () => page.locator('.news-card').evaluateAll(l => l.filter(x => x.checkVisibility()).length); assert.equal(await vistas(), 5);
-  assert.ok(await page.evaluate(() => document.querySelector('#app').scrollHeight / innerHeight) < 2, 'menos de duas telas');
-  await page.locator('#app summary', { hasText: 'Ver mais' }).click(); assert.equal(await vistas(), await page.locator('.news-card').count());
+await test('Novidades: só no Desenvolvedor, separada por dias, com o dia mais novo aberto', async page => {
+  await nav(page, 'mais');
+  assert.equal(await page.locator('#app').getByText('Novidades').count(), 0, 'no Menu de quem usa o app não aparece');
+  for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
+  await page.locator('.quick[data-view="desenvolvedor"]').waitFor();
+  assert.equal(await page.locator('.quick', { hasText: 'Novidades' }).count(), 0, 'nem solta no Menu do dono');
+  await page.locator('.quick[data-view="desenvolvedor"]').click();
+  const caixa = page.locator('details[data-edit="dev-nov"]'), dias = caixa.locator('.nov-dia');
+  await caixa.locator('> summary').click();
+  const datas = await dias.evaluateAll(l => l.map(d => d.querySelector('summary').textContent.trim()));
+  assert.ok(datas.length >= 9, datas.join(' | '));
+  assert.deepEqual(datas.slice(-2), ['17/12 quinta', '16/12 quarta'], 'do mais novo para o primeiro');
+  const abertos = () => dias.evaluateAll(l => l.map(d => d.open));
+  assert.deepEqual(await abertos(), datas.map((_, i) => i === 0), 'só o dia mais novo aberto');
+  // Dentro do dia: o nome da tela e, embaixo, uma coisa por linha.
+  await dias.last().locator('summary').click();
+  assert.equal(await dias.last().locator('.nov-tela').first().textContent(), 'Plantão');
+  assert.ok(await dias.last().locator('li').count() > 10);
+  await page.evaluate(() => render());
+  assert.deepEqual(await abertos(), datas.map((_, i) => i === 0 || i === datas.length - 1), 'redesenhar a tela não fecha nem abre dia');
+  const m = await page.evaluate(() => ({ sai: document.documentElement.scrollWidth > innerWidth, toque: Math.min(...[...document.querySelectorAll('.nov-dia>summary')].map(s => s.offsetHeight)) }));
+  assert.equal(m.sai, false); assert.ok(m.toque >= 40, 'toque: ' + m.toque);
+  // Quem estava na tela antiga quando o app atualizou cai no Plantão.
+  await page.evaluate(() => sessionStorage.setItem('plano-current-view', 'novidades')); await page.reload();
+  await page.locator('.nav-item.is-active[data-view="plantao"]').waitFor();
 });
 await test('Janelas de editar: Excluir fica na esquerda e o principal na direita', async page => {
   const janelas = await page.evaluate(() => { const c = state.checkCats[0], p = Object.keys(state.presets).find(k => state.presets[k].length); state.checks[c] = [{ id: 'v', name: 'Queijo', date: '' }]; save(); return [['edit-task-category', { category: state.taskCats[0] }], ['rename-item', { kind: 'route', id: state.routes[0].id }], ['rename-item', { kind: 'check', list: c, id: 'v' }], ['rename-item', { kind: 'preset', category: p, product: state.presets[p][0] }], ['task-notes', { id: state.tasks[0].id }]] });
@@ -2446,8 +2522,11 @@ await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo 
   assert.equal(r.paper, null, 'papel do Delivery lido no Delivery');
 });
 
-await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
+await test('Pessoas por área: fora de Configurações, a conta segue o padrão e a tabela fica no Desenvolvedor', async page => {
   await more(page, 'config');
+  assert.equal(await page.locator('details[data-edit="cfg-lb"]').count(), 0, 'não aparece em Configurações');
+  assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '6', 'a conta segue o padrão sem ninguém mexer');
+  await page.evaluate(() => { state.settings.dev = true; save(); go('desenvolvedor') });
   // Abre a caixa (e confere que abriu: um toque durante a animação pode fechar de novo).
   const open = async sel => { for (let k = 0; k < 4 && !(await page.locator(sel).evaluate(d => d.open)); k++) { await page.locator(sel + ' > summary').click(); await page.waitForTimeout(400) } };
   await open('details[data-edit="cfg-lb"]');
@@ -2560,16 +2639,16 @@ const aviso = (page, texto) => page.locator('.toast.show', { hasText: texto }).w
 await test('Relatar problema: vai direto pelo app, com versão e tipo de celular, e sem internet o texto não se perde', async page => {
   let resposta = null; const mandou = await servidorFalso(page, { '/relato': () => resposta });
   await page.evaluate(() => { logError('Falhou em "Maria"'); go('rotas'); go('mais') }); await page.locator('[data-action="open-feedback"]').click();
-  const b = page.locator('.modal .button-row .button'), form = await page.locator('.modal form').boundingBox(), cx = await b.evaluateAll(l => l.map(x => x.getBoundingClientRect().width));
-  assert.deepEqual(await b.allTextContents(), ['WhatsApp', 'Enviar'], 'o principal fica à direita'); assert.ok(Math.abs(cx[0] - cx[1]) < 2 && cx[0] + cx[1] > form.width * .9);
   const enviar = page.locator('[data-action="fb-envia"]'); await enviar.click(); await aviso(page, 'Escreva o que aconteceu'); assert.equal(mandou.length, 0);
   await page.locator('#fb-text').fill('A barra não enche'); await enviar.click(); await aviso(page, 'Não deu para enviar'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche'); assert.ok(await enviar.isEnabled());
   resposta = { status: 429 }; await enviar.click(); await aviso(page, 'limite de hoje'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
+  // Sem o WhatsApp de reserva, fechar a janela não pode jogar fora o que a pessoa escreveu.
+  await page.locator('.modal [data-action="close"]').click(); await page.locator('[data-action="open-feedback"]').click(); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
   resposta = {}; mandou.length = 0; await enviar.evaluate(x => { x.click(); x.click() }); await aviso(page, 'Enviado'); await page.locator('.modal').waitFor({ state: 'detached' }); assert.equal(mandou.length, 1, 'dois toques, um envio');
   const [[, r]] = mandou; assert.deepEqual(Object.keys(r), ['tipo', 'texto', 'tela', 'versao', 'celular', 'erros']);
   assert.deepEqual([r.tipo, r.texto, r.tela, r.versao], ['problema', 'A barra não enche', 'mais', await page.evaluate(() => APP_VERSION)]); assert.match(r.celular, /(Chrome|Linux|Android) ?\d*/); assert.ok(r.celular.length <= 80);
   assert.deepEqual(r.erros.map(e => e.msg), ['Falhou em …'], 'sem o que foi escrito no app');
-  await page.locator('[data-action="open-feedback"]').click(); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
+  await page.locator('[data-action="open-feedback"]').click(); assert.equal(await page.locator('#fb-text').inputValue(), '', 'enviado, a janela volta vazia'); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
   assert.deepEqual([mandou[1][1].tipo, mandou[1][1].texto.length, mandou[1][1].erros], ['ideia', 1500, []]);
 });
 await test('Dono: lê os relatos de todos numa lista só, com versão e celular, e apaga', async page => {
@@ -2715,7 +2794,7 @@ await test('Datas do quadro (teste): só leva o que as duas leituras disseram ig
 
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
-  for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config', 'novidades']) await more(page, v);
+  for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);
 });
 
 // Este usa o service worker de verdade, que os outros testes deixam de fora.
@@ -2747,13 +2826,16 @@ if (!process.env.SO && parte === 1 || process.env.SO && 'Atualizar por trás'.in
   });
   await passo('página antiga ainda no ar não entra na versão nova', async () => {
     futuro = { de: v, para: nova, velha: true };
-    const [q, b] = await abre(); assert.equal(b, v); await q.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update().catch(() => {})); await q.waitForTimeout(1500);
-    assert.equal(await q.evaluate(n => caches.has('plano-de-chao-v' + n), nova), false); await q.close();
+    // Acompanha uma instalação até o fim: com a página antiga no ar ela tem de ser recusada, sem deixar nada guardado. O navegador pode tentar outra logo depois, por isso a espera.
+    let q, b; [q, b] = await abre(); assert.equal(b, v);
+    const fim = await q.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return new Promise(ok => { const olha = () => r.installing?.addEventListener('statechange', e => ok(e.target.state)); olha(); r.addEventListener('updatefound', olha); r.update().catch(() => {}); setTimeout(() => ok('não tentou'), 15000) }) });
+    assert.equal(fim, 'redundant', 'a instalação tem de ser recusada'); await q.waitForFunction(async n => !await caches.has('plano-de-chao-v' + n), nova); await q.close();
+    [q, b] = await abre(); assert.equal(b, v, 'abre na versão guardada'); await q.close();
   });
   await passo('Atualizar agora espera baixar e abre na nova, com os dados', async () => {
     futuro = { de: v, para: nova };
     const [q] = await abre(); await q.evaluate(() => { go('config'); return findUpdate().then(paintUpdate) });
-    await Promise.all([q.waitForEvent('load'), q.locator('[data-action="apply-update"]').evaluate(b => b.click())]);
+    await Promise.all([q.waitForEvent('load', { timeout: 20000 }), q.locator('[data-action="apply-update"]').evaluate(b => b.click())]);
     await q.waitForFunction(n => typeof APP_BUILD !== 'undefined' && APP_BUILD === n, nova); assert.ok(await q.evaluate(() => state.tasks.some(t => t.id === 'minha'))); await q.close();
   });
   await passo('sozinho: avisa quando está pronta e vale na abertura seguinte', async () => {

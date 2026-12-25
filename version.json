@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.115.0-beta",
-  "build": "pwa-v124-android",
+  "version": "0.117.0-beta",
+  "build": "pwa-v125-android",
   "language": "pt-BR",
-  "notes": ["Em celular novo, restaurar o backup deixa tudo igual, com as configurações.", "Lembrete novo: o que vence até amanhã, uma vez por plantão.", "Compartilhar fotos manda só as novas.", "Relatar problema envia direto pelo app."]
+  "notes": ["Seta de voltar no topo das telas que abrem pelo Menu.", "Validades mais limpa, com uma caixa para cada faixa de tempo.", "Relatar problema numa janela mais simples."]
 }

@@ -2,7 +2,7 @@
 // Guarda neste celular o nome do botão e da tela. Nunca o que foi escrito, nomes, fotos ou números.
 // Os toques só saem se a pessoa tocar em Enviar uso. Com o envio ligado, vai só quantas vezes cada tela abriu (telasNovas, no js/painel.js).
 const USO_KEY = 'plano-de-chao:uso:v1', EQUIPE_KEY = 'plano-de-chao:uso-equipe:v1', USO_DIAS = 90;
-const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
+const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
 // Telas que não entram em nenhuma conta.
 const FORA_DA_CONTA = ['desenvolvedor', 'duplavoz'];
 const BOTOES = {
@@ -15,7 +15,7 @@ const BOTOES = {
   'share-report': 'Compartilhar relatório', 'copy-report': 'Copiar relatório', 'clear-report': 'Limpar tempos', 'save-crew': 'Salvar G.P. e G.A.',
   'open-shift': 'Novo plantão', 'start-shift': 'Abrir plantão', 'save-shift': 'Salvar plantão', 'edit-shift': 'Editar plantão', 'hist-open': 'Ver plantão antigo', 'open-shift-id': 'Abrir plantão antigo',
   'rename-item': 'Editar item', 'task-notes': 'Editar tarefa', 'add-route-batch': 'Criar item de rota', 'add-task-batch': 'Criar tarefa', 'add-preset-batch': 'Criar produto', 'add-check-batch': 'Criar item de quadro',
-  'lig-mostra': 'Mostrar código para ligar', 'lig-digita': 'Digitar código para ligar', 'lig-agora': 'Trocar agora com o outro celular', 'lig-solta': 'Desligar o outro celular', 'export-backup': 'Enviar backup', 'download-backup': 'Baixar backup', 'theme-toggle': 'Sol e lua no topo', 'open-feedback': 'Relatar problema', 'fb-envia': 'Enviar relato', 'fb-send': 'Enviar relato pelo WhatsApp', 'check-update': 'Procurar nova versão', 'open-tour': 'Ver tour', 'v-info': 'Ver validade', undo: 'Desfazer', 'voz-liga': 'Falar as datas', 'voz-para': 'Parar a voz', 'voz-item': 'Escolher item da voz', 'voz-volta': 'Desfazer item da voz', 'voz-levar': 'Levar datas da voz', 'ri-abre': 'Relatório com IA (teste)', 'ri-ler': 'Ler relatório com IA (teste)'
+  'lig-mostra': 'Mostrar código para ligar', 'lig-digita': 'Digitar código para ligar', 'lig-agora': 'Trocar agora com o outro celular', 'lig-solta': 'Desligar o outro celular', 'export-backup': 'Enviar backup', 'download-backup': 'Baixar backup', 'theme-toggle': 'Sol e lua no topo', 'open-feedback': 'Relatar problema', 'fb-envia': 'Enviar relato', 'check-update': 'Procurar nova versão', 'open-tour': 'Ver tour', voltar: 'Voltar', 'v-info': 'Ver validade', undo: 'Desfazer', 'voz-liga': 'Falar as datas', 'voz-para': 'Parar a voz', 'voz-item': 'Escolher item da voz', 'voz-volta': 'Desfazer item da voz', 'voz-levar': 'Levar datas da voz', 'ri-abre': 'Relatório com IA (teste)', 'ri-ler': 'Ler relatório com IA (teste)'
 };
 // Caixas que abrem e fecham, pelo começo do data-edit: o resto pode ter nome escrito pela pessoa.
 const CAIXAS = [['Editar lançamentos', 'Editar lançamentos'], ['Editar rotas', 'Editar rotas'], ['Editar tarefas', 'Editar tarefas'], ['Editar lista', 'Editar lista (Dupla)'], ['Envios', 'Envios'], ['avisos', 'Ver mais avisos'], ['cfg-ap', 'Aparência'], ['cfg-lb', 'Pessoas por área'], ['cfg-tq', 'Toque e fotos'], ['cfg-nt', 'Notificações e lembretes'], ['cfg-pm', 'Permissões'], ['cfg-uso', 'Uso do app'], ['rep-', 'Tempos do relatório'], ['sum-', 'Resumo por produto']].map(([p, n], i) => [p, n, 'c' + i]);
@@ -110,7 +110,7 @@ async function apLer() {
     ['Dados protegidos', prot === null ? 'não informado' : prot ? 'sim' : 'não'],
     ['Câmera', await perm('camera')],
     ['Notificações', 'Notification' in window ? { granted: 'liberadas', denied: 'bloqueadas' }[Notification.permission] || 'ainda não pedidas' : 'não existem aqui'],
-    ['Aparência', [st.skin === 'capsula' ? 'Cápsula' : 'Carimbo', { dark: 'Escuro', system: 'Automático' }[st.theme] || 'Claro', st.density === 'normal' ? 'Confortável' : 'Compacta'].join(', ')],
+    ['Aparência', [{ dark: 'Escuro', system: 'Automático' }[st.theme] || 'Claro', { reto: 'cantos Retos', redondo: 'cantos Redondos' }[st.radius] || 'cantos Médios', st.density === 'normal' ? 'Confortável' : 'Compacta'].join(', ')],
     ['Erros guardados', String(recentErrors().length)]
   ];
 }
@@ -127,10 +127,12 @@ function desenvolvedor() {
   if (!painelDados && !painelErro) lePainel();
   return head('Desenvolvedor') +
     '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Relatório com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + '</section>' +
+    caixa('dev-nov', 'Novidades', novBox()) +
     (SERVIDOR_AVISOS && chaveDono() ? caixa('dev-relatos', 'Relatos' + (painelDados?.relatos?.length ? ' · ' + painelDados.relatos.length : ''), relatosBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
     (SERVIDOR_AVISOS ? caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
+    laborBox() +
     caixa('dev-erros', 'Erros recentes · ' + erros.length, erros.length ? erros.map(x => '<div class="uso-row"><span><b>' + esc(x.msg) + '</b><small>' + esc([TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')) + '</small></span></div>').join('') : '<p class="muted mini">Nenhum erro guardado.</p>') +
     caixa('dev-voz', 'Voz da Dupla · ' + vozFrases().length, '<p class="mini muted">O que o app ouviu e o item que achou. Só sai se você tocar em Enviar.</p>' + vozFrases().slice(-10).reverse().map(([a, b, c]) => '<div class="uso-row"><span><b>' + esc(a || '?') + '</b><small>' + esc(b) + '</small></span><b>' + esc(nice(c)) + '</b></div>').join('') + (vozFrases().length ? btn(ic('share') + '<span>Enviar o que a voz ouviu</span>', 'voz-enviar', '', 'wide') : '')) +
     caixa('dev-ap', 'Este aparelho', (apDados ? apDados.map(([k, v]) => '<div class="uso-row"><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('') : '<p class="muted mini">Lendo o celular…</p>') + '<p class="mini muted">Só dados do celular e do app. Nenhum nome, foto ou texto seu. Só sai se você tocar em Enviar.</p>' + btn(ic('share') + '<span>Enviar dados do aparelho</span>', 'ap-enviar', '', 'wide')) +
@@ -142,7 +144,7 @@ function usoBox() {
   const on = state.settings.uso !== false, eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
   if (!op.includes(usoVer)) usoVer = op[0];
   const u = usoVer === op[0] ? uso : usoVer === 'Todos juntos' ? usoSoma([uso, ...Object.values(eq)]) : eq[usoVer];
-  const telas = Object.entries(u.telas).filter(([k]) => !FORA_DA_CONTA.includes(k)).sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
+  const telas = Object.entries(u.telas).filter(([k]) => TELAS[k] && !FORA_DA_CONTA.includes(k)).sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
   const vazio = '<p class="muted mini">Use o app e volte aqui.</p>', lista = {
     Telas: () => telas.map(([k, x]) => usoLinha(TELAS[k] || k, usoTempo(x.s) + ' de uso', x.n, telas[0][1].n)).join('') || vazio,
     'Botões': () => toques.slice(0, 15).map(([k, n]) => { const [t, id] = k.split('|'); return usoLinha(usoBotao(id), TELAS[t] || t, n, toques[0][1]) }).join('') || vazio,
