@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.117.0-beta",
-  "build": "pwa-v125-android",
+  "version": "1.18.0-beta",
+  "build": "pwa-v126-android",
   "language": "pt-BR",
-  "notes": ["Seta de voltar no topo das telas que abrem pelo Menu.", "Validades mais limpa, com uma caixa para cada faixa de tempo.", "Relatar problema numa janela mais simples."]
+  "notes": ["Número da versão mais curto."]
 }

@@ -547,7 +547,7 @@ await test('Uso do app: conta só telas e botões, nada do que foi digitado', as
   await page.evaluate(() => { logError('erro de teste'); navigator.share = async d => { window.__ap = d.text } });
   await page.locator('[data-action="ap-enviar"]').click();
   const ap = await page.evaluate(() => window.__ap);
-  assert.match(ap, /APARELHO1\nVersão: v0\.\d+ \(\d+\)\nCelular: /);
+  assert.match(ap, /APARELHO1\nVersão: v\d+\.\d\d \(\d+\)\nCelular: /);
   assert.match(ap, /Tempo para abrir: \d+,\d s/);
   assert.match(ap, /Erro: erro de teste/);
   await page.evaluate(() => go('config'));

@@ -164,6 +164,11 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.18 (PR 118)
+
+- **Nome da versão** mais curto, escolha do dono: o número da PR com um ponto antes dos dois últimos. PR 118 é a v1.18 e PR 205 será a v2.05. Quem manda na atualização continua sendo o `APP_BUILD`, que só sobe.
+- **Novidades** é de novo uma tela do Menu, entre Sobre o app e Desenvolvedor, e só aparece com o modo Desenvolvedor liberado. Continua separada por dia.
+
 ## v0.117 (PR 117)
 
 Pedidos do dono em 25/12, vendo o app no celular.
