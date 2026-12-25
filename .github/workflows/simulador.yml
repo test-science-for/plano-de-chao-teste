@@ -8,14 +8,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [A113, B114, C114M, A112]
+        variante: [B114, A113, C114M, A112]
     # Os Macs com chip da Apple estão em falta no GitHub e a fila cancela sozinha em 15 minutos. Os Intel atendem na hora.
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       VARIANTE: ${{ matrix.variante }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 80
-      - run: simulador/roda.sh
+      - run: simulador/roda.sh prepara
+      - run: simulador/roda.sh liga
+        timeout-minutes: 12
+      - run: simulador/roda.sh compila
+        timeout-minutes: 8
+      - run: simulador/roda.sh testa
+        timeout-minutes: 16
+      - run: simulador/roda.sh mostra
+        if: always()
+        timeout-minutes: 5
