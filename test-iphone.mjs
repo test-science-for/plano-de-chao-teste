@@ -225,17 +225,37 @@ await test('No navegador, Sobre não mostra Voltar', async page => {
   assert.equal(await page.locator('.voltar').isVisible(), false);
 });
 
-await test('Deitado, o aviso cobre o app; em pé, volta tudo como estava', async page => {
+await test('Celular deitado: o app continua em pé no aparelho, igual em todas as telas', async page => {
   await fecha(page);
-  await page.evaluate(() => go('rotas'));
-  const cobre = () => page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest('.em-pe'));
-  assert.equal(await cobre(), false, 'em pé');
+  // Posição das peças dentro do app, em pé e deitado: tem de ser a mesma.
+  const mede = tela => page.evaluate(async v => {
+    go(v);
+    await new Promise(r => setTimeout(r, 40));
+    return [...document.querySelectorAll('.topbar,.bottom-nav,.nav-item,#app h1,#app .button,#app .card')].filter(x => x.getClientRects().length).map(x => { const c = emPe.caixa(x); return [Math.round(c.top), Math.round(c.height)]; });
+  }, tela);
+  const chegou = fundo => page.waitForFunction(f => Math.round(emPe.caixa(document.querySelector('.bottom-nav')).bottom) === f && emPe.altura() === f, fundo);
+  // Aqui o WebKit não refaz a página quando só a altura muda. Passar pela tela deitada faz ela assumir os 844 px.
+  for (const [width, height] of [[844, 390], [390, 844]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(150); }
+  await chegou(844);
+  const emPe = {};
+  for (const t of TELAS) emPe[t] = await mede(t);
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForSelector('.em-pe');
-  assert.equal(await cobre(), true, 'deitado');
+  await page.waitForSelector('html.deitado', { state: 'attached' });
+  await chegou(844);
+  for (const t of TELAS) {
+    const d = await mede(t);
+    assert.equal(d.length, emPe[t].length, t);
+    assert.equal(await page.evaluate(() => { const c = rolagem(); return c.scrollWidth - c.clientWidth; }), 0, t + ' não rola para os lados');
+    d.forEach((x, i) => assert.ok(Math.abs(x[0] - emPe[t][i][0]) <= 1 && Math.abs(x[1] - emPe[t][i][1]) <= 1, `${t}, peça ${i}: ${emPe[t][i]} em pé, ${x} deitado`));
+  }
+  // O toque cai no botão que está debaixo do dedo.
+  await page.locator('.nav-item[data-view="tarefas"]').click();
+  assert.equal(await page.evaluate(() => view), 'tarefas');
+  // Virar de volta continua no mesmo ponto da lista.
+  await page.evaluate(() => { go('dupla'); rolagem().scrollTo(0, 300); });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForSelector('.em-pe', { state: 'detached' });
-  assert.equal(await page.evaluate(() => view), 'rotas');
+  await page.waitForSelector('html:not(.deitado)', { state: 'attached' });
+  assert.deepEqual(await page.evaluate(() => [view, Math.round(rolou())]), ['dupla', 300]);
 }, true);
 
 await browser.close();

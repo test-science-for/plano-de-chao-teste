@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.112 (PR 112)
+
+- O app não gira mais, em nenhum celular, e o aviso "Vire o celular em pé" saiu (pedido do dono). O iPhone, e o Android fora do app instalado, não deixam o site travar a tela: quando ela deita, `em-pe.js` gira o app ao contrário e ele fica no mesmo lugar do aparelho. Computador e tablet não mudam.
+- Para medir posição de peça ou altura da tela pelo código, use `emPe.caixa(el)` e `emPe.altura()`, e não `getBoundingClientRect` ou `innerHeight`. `clientX` e `clientY` dos toques já chegam na posição dentro do app. Medida nova em `vh` ou `vw` precisa do par em `em-pe.css`.
+- Na câmera, a imagem não gira com o app: foto tirada com o celular deitado sai deitada e direita.
+
 ## v0.111 (PR 111)
 
 - iPhone: a barra de baixo não solta mais. A página fica parada e quem rola é `.app-shell` (`iphone.css`), porque o iOS deixava arrastar a tela inteira, com o topo e a barra. Para rolar pelo código, use `rolagem()` e `rolou()`, de `js/tela.js`, e não `scrollTo` ou `scrollY`. Android e computador não mudam.

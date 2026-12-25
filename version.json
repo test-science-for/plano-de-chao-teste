@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.111.0-beta",
-  "build": "pwa-v120-android",
+  "version": "0.112.0-beta",
+  "build": "pwa-v121-android",
   "language": "pt-BR",
-  "notes": ["No iPhone, a barra de baixo fica presa no fundo da tela."]
+  "notes": ["A tela não gira mais: o app fica parado em pé."]
 }

@@ -121,7 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-head h2{margin:0}
 .modal-close{border:0;background:0 0}
 .muted{color:var(--muted)}
-@media (min-width:600px){
+@media (min-width:600px) and (min-height:480px){
   main{padding:28px 24px 42px}
   .quick{display:block;min-height:130px}
   .quick-icon{margin-bottom:13px}
@@ -217,7 +217,7 @@ progress::-moz-progress-bar{background:var(--green)}
 .qty-control{grid-template-columns:48px minmax(56px,1fr) 48px;margin-inline:auto}
 .round-card{display:flex;flex-wrap:wrap}
 .round-card time,details.report-block>summary .pill{margin-left:auto}
-@media (max-width:599px){
+@media (max-width:599px),(max-height:479px){
 }
 :root[data-contrast=high]{--line:#647268;--muted:#45554a}
 :root[data-theme=dark][data-contrast=high]{--line:#a8c0ac;--muted:#d1e0d3}
