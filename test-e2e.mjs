@@ -47,6 +47,14 @@ async function fresh({ shift = true, padrao = false } = {}) {
 const data = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 const nav = (page, v) => page.locator(`nav [data-view="${v}"]`).click();
 const more = async (page, v) => { await nav(page, 'mais'); await page.locator(`.quick[data-view="${v}"]`).click(); };
+// Datas contadas a partir do dia do plantão, no formato da Dupla.
+const naDupla = (page, itens, abriu = '17:40') => page.evaluate(([itens, abriu]) => {
+  const sh = shift(), [y, m, d] = sh.date.split('-').map(Number), [h, mi] = abriu.split(':').map(Number); sh.period = 'noite'; sh.createdAt = new Date(y, m - 1, d, h, mi, 20).toISOString();
+  const br = n => { const t = new Date(y, m - 1, d + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }, c = state.checkCats[0];
+  state.checkCats.forEach(k => { state.checks[k] = [] }); state.checks[c] = itens.map(([name, n], i) => ({ id: 'v' + i, name, date: n === null ? '' : br(n), done: false }));
+  Object.assign(state.settings, { remindPeak: false, remindHourly: false, remindReport: false, remindTasks: false, remindDue: true }); save();
+  return { c, l: agenda(new Date(y, m - 1, d, 18).getTime()).map(x => [x.tipo, timeBR(new Date(x.at)), x.title, x.body, x.go]) };
+}, [itens, abriu]);
 
 // Arrasta a linha pela alça ≡, como o dedo faria: segura, desce aos poucos e solta.
 async function dragRow(page, row, by) {
@@ -1618,9 +1626,11 @@ await test('Voz pelo servidor: corta no silêncio, junta as falas e desliga o mi
 });
 
 await test('Voz pelo servidor: cota no fim ou erro cai no microfone do teclado; sair da tela desliga', async page => {
-  let status = 429;
-  await comServidor(page, () => ({ status, json: { erro: 'x' } }));
+  let status = 429, erro = 'limite deste celular';
+  await comServidor(page, () => ({ status, json: { erro } }));
   await fala(page);
+  await page.waitForFunction(() => /Este celular já usou a voz de hoje/.test(document.querySelector('.voz-campo')?.textContent));
+  erro = 'limite do dia'; await page.locator('[data-action="voz-para"]').click(); await page.locator('[data-action="voz-liga"]').click(); await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.'); await fala(page);
   await page.waitForFunction(() => /cota de voz de hoje acabou/.test(document.querySelector('.voz-campo')?.textContent));
   assert.equal(await page.evaluate(() => __trilha.readyState), 'ended');
   await page.locator('[data-voz-campo]').fill('molho tasty 10 do 4 de 27'); await page.waitForTimeout(600);
@@ -2162,6 +2172,28 @@ await test('Mais › Novidades: linha do tempo, sem passar da versão atual', as
   assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
   const n = v => +v.split('.').pop(); assert.ok(n(await first.locator('footer b').textContent()) <= n(await page.evaluate(() => APP_VERSION)));
   assert.ok(await page.locator('.news-card').count() >= 10);
+  // Curta: as cinco mais novas à vista, e o resto fechado.
+  const vistas = () => page.locator('.news-card').evaluateAll(l => l.filter(x => x.checkVisibility()).length); assert.equal(await vistas(), 5);
+  assert.ok(await page.evaluate(() => document.querySelector('#app').scrollHeight / innerHeight) < 2, 'menos de duas telas');
+  await page.locator('#app summary', { hasText: 'Ver mais' }).click(); assert.equal(await vistas(), await page.locator('.news-card').count());
+});
+await test('Janelas de editar: Excluir fica na esquerda e o principal na direita', async page => {
+  const janelas = await page.evaluate(() => { const c = state.checkCats[0], p = Object.keys(state.presets).find(k => state.presets[k].length); state.checks[c] = [{ id: 'v', name: 'Queijo', date: '' }]; save(); return [['edit-task-category', { category: state.taskCats[0] }], ['rename-item', { kind: 'route', id: state.routes[0].id }], ['rename-item', { kind: 'check', list: c, id: 'v' }], ['rename-item', { kind: 'preset', category: p, product: state.presets[p][0] }], ['task-notes', { id: state.tasks[0].id }]] });
+  for (const [a, d] of janelas) {
+    await page.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.action = a; Object.assign(b.dataset, d); document.querySelector('#app').append(b); b.click(); b.remove() }, [a, d]);
+    const l = page.locator('.modal .modal-actions .button'); await l.first().waitFor();
+    assert.deepEqual(await l.evaluateAll(l => l.map(x => x.className.trim().split(/\s+/).pop())), ['danger', 'primary'], a + ' ' + (d.kind || '')); await page.locator('.modal [data-action="close"]').click();
+  }
+});
+await test('Dupla: item vencido não leva o ✓, mesmo conferido', async page => {
+  await page.evaluate(() => { const br = n => { const t = new Date(); t.setDate(t.getDate() + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }; checkFilter = state.checkCats[0]; state.checks[checkFilter] = [['Queijo', -2], ['Molho', 0], ['Sal', 90]].map(([name, n]) => ({ id: name, name, date: br(n), done: true })); save(); go('dupla') });
+  const t = await page.locator('.due-txt').allTextContents(); assert.match(t[0], /^vencido há \d d$/); assert.match(t[1], /^✓ /); assert.match(t[2], /^✓ em \d+ d$/);
+});
+await test('Plantão: avisos com a mesma largura, baixos, e fáceis de tocar', async page => {
+  await naDupla(page, [['Queijo', 0]], '00:05'); await page.evaluate(() => { const o = new Date(); o.setDate(o.getDate() - 2); shift().date = iso(o); save(); go('mais'); go('plantao') });
+  await page.locator('.av-row', { hasText: 'Fazer backup' }).waitFor(); await page.locator('.av-row', { hasText: 'Este plantão é de' }).waitFor(); await page.locator('.av-more summary').click();
+  const l = await page.locator('.av-row').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(), t = (x.matches('button') ? x : x.querySelector('button')).getBoundingClientRect(); return [r.width, r.height, t.height].map(n => Math.round(n * 10) / 10) }));
+  assert.ok(l.length >= 5); assert.equal(new Set(l.map(x => x[0])).size, 1, 'larguras: ' + l.map(x => x[0])); for (const [, alto, toque] of l) assert.ok(alto <= 41 && toque >= 40, JSON.stringify(l));
 });
 
 await test('Plantão diurno ou noturno, e pessoas calculadas pela tabela da área', async page => {
@@ -2485,14 +2517,6 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   assert.equal(await page.evaluate(async () => { testeAt = 0; await sincronizando; await syncFechado(); state.settings.remindPeak = true; falaServidor = async () => { window.falhas = (window.falhas || 0) + 1; throw new Error('fora') }; await syncFechado(); await syncFechado(); return window.falhas }), 1, 'falhou: não insiste a cada volta');
 });
 
-// Datas contadas a partir do dia do plantão, no formato da Dupla.
-const naDupla = (page, itens, abriu = '17:40') => page.evaluate(([itens, abriu]) => {
-  const sh = shift(), [y, m, d] = sh.date.split('-').map(Number), [h, mi] = abriu.split(':').map(Number); sh.period = 'noite'; sh.createdAt = new Date(y, m - 1, d, h, mi, 20).toISOString();
-  const br = n => { const t = new Date(y, m - 1, d + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }, c = state.checkCats[0];
-  state.checkCats.forEach(k => { state.checks[k] = [] }); state.checks[c] = itens.map(([name, n], i) => ({ id: 'v' + i, name, date: n === null ? '' : br(n), done: false }));
-  Object.assign(state.settings, { remindPeak: false, remindHourly: false, remindReport: false, remindTasks: false, remindDue: true }); save();
-  return { c, l: agenda(new Date(y, m - 1, d, 18).getTime()).map(x => [x.tipo, timeBR(new Date(x.at)), x.title, x.body, x.go]) };
-}, [itens, abriu]);
 await test('Lembrete de validade: uma vez por plantão, com o que vence até amanhã', async page => {
   let r = await naDupla(page, [['MOLHO TASTY', 0], ['Sal', 2], ['Sem data', null], ['Parado', -9]]);
   assert.deepEqual(r.l, [['validade', '19:00', 'Molho tasty vence hoje', r.c, 'dupla']]);

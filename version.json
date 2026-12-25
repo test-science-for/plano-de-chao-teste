@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.114.0-beta",
-  "build": "pwa-v123-android",
+  "version": "0.115.0-beta",
+  "build": "pwa-v124-android",
   "language": "pt-BR",
-  "notes": ["No iPhone, deitar o celular e voltar não deixa mais a tela fora do lugar."]
+  "notes": ["Em celular novo, restaurar o backup deixa tudo igual, com as configurações.", "Lembrete novo: o que vence até amanhã, uma vez por plantão.", "Compartilhar fotos manda só as novas.", "Relatar problema envia direto pelo app."]
 }

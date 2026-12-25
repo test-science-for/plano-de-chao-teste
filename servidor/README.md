@@ -4,10 +4,10 @@ Faz o lembrete tocar na hora certa mesmo com o Plano de Chão fechado. Roda na C
 
 ## O que ele guarda
 
-Por celular, e só de quem ligar a opção no app:
+Por celular, e só de quem tem algum lembrete ligado no app:
 
 - o endereço do aviso, que o próprio navegador cria (não diz quem é a pessoa);
-- os horários dos próximos avisos e o tipo de cada um (rota, relatório, pico, tarefa).
+- os horários dos próximos avisos e o tipo de cada um (rota, relatório, pico, tarefa, validade).
 
 Não recebe nome, foto, item de rota, número do plantão nem texto digitado. Depois do último aviso, apaga tudo daquele celular.
 
@@ -23,13 +23,23 @@ A chave secreta é criada pelo próprio servidor na primeira vez e não sai de l
 
 ## Números de uso (`painel.js`)
 
-Só de quem aceitou no app. Uma vez por dia o celular manda um número sorteado por ele mesmo, a versão, o sistema (Android, iPhone ou outro), se o app está instalado e até 5 erros novos. Não guarda o endereço de internet. O dono vê só os totais. Quem desliga sai da conta na hora, e o que tem mais de 90 dias (erros, 30) some sozinho.
+O envio já vem ligado, por escolha do dono, e se desliga em Configurações. Uma vez por dia o celular manda um número sorteado por ele mesmo, a versão, o sistema (Android, iPhone ou outro), se o app está instalado, até 5 erros novos e quantas vezes cada tela abriu desde o último envio. Não guarda o endereço de internet. O dono vê só os totais. Quem desliga sai da conta na hora, e o que tem mais de 90 dias (erros, 30) some sozinho.
+
+As telas são somadas por dia, sem dizer de qual celular vieram. Só entram os nomes de `TELAS_APP`, que é igual à lista do app. Tela nova no app entra também ali (o `npm test` confere).
 
 `GET /painel` exige a senha do dono, criada por ele na Cloudflare como segredo `SENHA_DONO` (10 letras ou mais). Trocar a senha tira o acesso de todos os celulares.
 
+## Relatos (`painel.js`)
+
+`POST /relato` recebe o que a pessoa escreveu em Relatar problema ou ideia, com a tela, a versão, o modelo do celular e até 5 erros. Não recebe nome nem número, e o endereço de internet não é guardado. Até 10 por dia de cada lugar e 200 no total. Ficam os 500 mais novos, por no máximo 180 dias. O dono lê em `GET /painel` e apaga em `POST /relato/apagar`.
+
+## Aviso de erro e relato novos (`painel.js`)
+
+`POST /vigia` liga e desliga o aviso no celular do dono. Ligar exige a senha; desligar, não. Erro que ainda não tinha aparecido e relato novo entram numa fila, e um minuto depois sai um aviso só com o que juntou. O mesmo erro em outra linha do código não é novo. Das 23h às 8h espera a manhã, e são no máximo 10 avisos por dia. Trocar a senha desliga todos. Quem entrega é o `tocar.js`, o mesmo dos lembretes.
+
 ## Voz (`voz.js`)
 
-`POST /voz` recebe um pedaço de fala (WAV de 16 kHz, até 16 segundos) e devolve `{ texto }`. Usa o Whisper da própria Cloudflare (ligação `AI`). O som só existe durante o pedido: não é guardado nem vai para registro. Até 1500 falas por dia; a cota grátis da IA dá perto de 200 minutos de fala por dia. Passou, responde 429 até as 21h de Brasília, sem cobrança.
+`POST /voz` recebe um pedaço de fala (WAV de 16 kHz, até 16 segundos) e devolve `{ texto }`. Usa o Whisper da própria Cloudflare (ligação `AI`). O som só existe durante o pedido: não é guardado nem vai para registro. Até 1500 falas por dia, e no máximo 400 de cada celular, para um só não gastar a cota de todos; a cota grátis da IA dá perto de 200 minutos de fala por dia. Passou, responde 429 até as 21h de Brasília, sem cobrança.
 
 ## Ligar dois celulares (`ligar.js`)
 
@@ -45,7 +55,7 @@ Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos
 
 ## Rota nova
 
-Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
+Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. `gastaLugar` faz o mesmo com um limite menor para cada lugar: o endereço de internet vira um código, embaralhado com um número sorteado que muda todo dia, e o código some em 2 dias. Quem está no mesmo Wi-Fi conta como um lugar só. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
 
 ## Limites
 

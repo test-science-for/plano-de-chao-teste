@@ -164,6 +164,19 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.115 (PR 115)
+
+- **Backup em celular sem uso**: restaurar deixa o app igual ao do arquivo, com configurações, textos de compartilhar e lojas da Dupla. `settings.inicio` guarda um resumo das listas do primeiro dia; se nada mudou e não há plantão com dados, o celular está sem uso (`semUso`, em `js/backup.js`). O que havia antes fica em `plano-de-chao:data:v6:antes-restaurar`. Celular em uso continua juntando, agora sem repetir tarefa ou item de mesmo nome.
+- **Tarefa sem plantão aberto**: avisa e oferece abrir o plantão, em vez de mostrar um check que não era guardado.
+- **Compartilhar fotos**: vão só as que ainda não foram. Se todas já foram, pergunta se é para enviar de novo.
+- **Lembrete de validade** (`avisoValidade`, em `js/fechado.js`): uma vez por plantão, uma hora depois de abrir, com o que vence até amanhã na Dupla. Toca com o app fechado. Veio ligado só para quem já usava algum lembrete.
+- **Relatar problema**: o botão Enviar manda pelo servidor, sem dizer quem mandou, com a versão, o modelo do celular e os últimos erros. O WhatsApp continua ao lado, para quem quer resposta.
+- **Telas abertas**: com o envio de erros e uso ligado, vai também quantas vezes cada tela abriu desde o último envio. Nada diz qual celular abriu o quê.
+- **Voz**: cada celular tem um limite por dia no servidor, para um só não gastar a cota de todos.
+- Tela Desenvolvedor, só com a senha do dono: caixa Relatos, telas mais abertas e as que ninguém abriu, e a chave que avisa no celular dele quando chega erro ou relato novo.
+- Janelas de editar com Excluir na esquerda e Salvar na direita; item vencido da Dupla sem o ✓; avisos do Plantão com a mesma largura e 40 px de altura; Novidades com as cinco mais novas à vista e o resto em Ver mais.
+- Ritmo combinado com o dono (25/12): uma versão por dia. Conserto urgente continua saindo na hora.
+
 ## v0.114 (PR 114)
 
 - iPhone: depois de deitar e voltar, o app ficava uns 48 pontos para baixo, com a barra cortada, até ser fechado. Vinha da tela preta da v0.113. Saiu tudo o que mexia na tela quando o celular deita (`em-pe.js` e `em-pe.css`, das versões 0.109, 0.112 e 0.113). A tela do iPhone volta a acompanhar o celular.

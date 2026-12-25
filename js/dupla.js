@@ -39,6 +39,7 @@ function parseBR(v){const m=/^(\d{2})\/(\d{2})\/(\d{2})$/.exec(v||'');if(!m)retu
 // "Data de hoje" mudada à mão vale só naquele dia da loja; depois volta sozinha para a data real.
 const refMudada=()=>state.settings.refDia===diaLoja()&&state.settings.refDate||'',refToday=()=>refMudada()||today();
 const warnDays=()=>Number(state.settings.warnDays)>0?Number(state.settings.warnDays):30;
-function dueTxt(x){const d=dueInfo(x.date);return (x.done?'✓ ':'')+(d?d.txt:x.done?'conferido':'')}
+// Vencido não leva o ✓: conferir a data não resolve o produto.
+function dueTxt(x){const d=dueInfo(x.date);return (x.done&&!(d?.diff<0)?'✓ ':'')+(d?d.txt:x.done?'conferido':'')}
 function dueInfo(v){const d=parseBR(v);if(!d)return null;const diff=Math.round((d-new Date(refToday()+'T12:00:00'))/864e5);return {diff,cls:diff<0?'due-bad':diff<=warnDays()?'due-soon':'',txt:diff<0?'vencido há '+(-diff)+' d':diff===0?'vence hoje':'em '+diff+' d'}}
 function checkStats(cat){const l=checkVisible(cat),all=(state.checks[cat]||[]).length,none=l.filter(x=>!parseBR(x.date)).length,inf=l.map(x=>dueInfo(x.date)).filter(Boolean),bad=inf.filter(i=>i.diff<0).length,soon=inf.filter(i=>i.diff>=0&&i.cls==='due-soon').length;return [(l.length<all?l.length+' de '+all:l.length)+' itens',none+' sem data',bad?bad+' vencido'+(bad>1?'s':''):'',soon?soon+' em até '+warnDays()+' d':''].filter(Boolean).map(t=>t.replace(/ /g,'\u00a0')).join(' · ')}
