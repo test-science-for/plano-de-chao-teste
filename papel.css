@@ -16,7 +16,7 @@
 [data-skin=papel] :is(.cat-pick,.ref-box,.now-tile){border:1.5px solid var(--edge)!important;box-shadow:var(--drop)!important;border-radius:var(--r)}
 [data-skin=papel] .compact-row+.compact-row,[data-skin=papel] .summary-row{border-color:var(--line)}
 /* destaque forte: só data do plantão, fila de picos e folhas */
-[data-skin=papel] .hero{background:var(--hero)!important;border:1.5px solid var(--ink)!important;box-shadow:var(--drop)!important}
+[data-skin=papel] .hero{background:var(--hero)!important}
 [data-skin=papel] .hero,[data-skin=papel] .hero *{color:var(--hero-ink)!important}
 [data-skin=papel] .hero .kicker::before{background:var(--accent)}
 [data-skin=papel] .peak-queue{border:1px solid var(--line);box-shadow:none;background:var(--surface)}
