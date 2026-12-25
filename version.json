@@ -1,7 +1,11 @@
 {
   "app": "Plano de Chão",
-  "version": "1.18.0-beta",
-  "build": "pwa-v126-android",
+  "version": "1.21.0-beta",
+  "build": "pwa-v127-android",
   "language": "pt-BR",
-  "notes": ["Número da versão mais curto."]
+  "notes": [
+    "Restauração preserva os dados se faltar espaço.",
+    "Voz com avisos mais claros e acessíveis.",
+    "Recuperação da cópia entre celulares mais segura."
+  ]
 }
