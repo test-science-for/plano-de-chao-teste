@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.26.0-beta",
-  "build": "pwa-v131-android",
+  "version": "1.27.0-beta",
+  "build": "pwa-v132-android",
   "language": "pt-BR",
-  "notes": ["A seta do topo e o Voltar do celular levam para a tela certa, mesmo depois de abrir e fechar uma janela."]
+  "notes": ["Nome comprido de lista aparece inteiro, e o app ficou mais fácil para quem usa o leitor de tela do celular."]
 }

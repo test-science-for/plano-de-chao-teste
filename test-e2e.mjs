@@ -3164,6 +3164,35 @@ await test('Ler o quadro: fechar a janela no meio cancela a leitura', async page
   assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'rotas', 'Quem fechou e foi para outra tela fica nela');
 });
 
+await test('Leitor de tela: a janela prende o foco, Esc fecha e o foco volta para o botão', async page => {
+  await nav(page, 'mais');
+  const foco = () => page.evaluate(() => document.activeElement.id || document.activeElement.dataset.action || document.activeElement.tagName), b = page.locator('[data-action="open-feedback"]');
+  await b.focus(); await page.keyboard.press('Enter');
+  const j = page.getByRole('dialog', { name: 'Relatar' }); await j.waitFor();
+  assert.equal(await foco(), 'modal-titulo', 'começa no título da janela');
+  assert.equal(await page.locator('.app-shell').evaluate(e => e.inert), true, 'o que está atrás fica fora do alcance');
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.app-shell')), false, 'o Tab não sai para trás da janela') }
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.modal'));
+  assert.equal(await foco(), 'open-feedback'); assert.equal(await page.locator('.app-shell').evaluate(e => e.inert), false);
+  await b.click(); await j.waitFor(); await voltaCel(page);
+  assert.equal(await foco(), 'open-feedback', 'e o Voltar do celular também devolve');
+  assert.equal(await b.evaluate(e => getComputedStyle(e).outlineStyle), 'none', 'com o dedo, sem contorno sobrando no botão');
+});
+await test('Leitor de tela: trocar de tela vai para o título, e + e − dizem o produto e o total', async page => {
+  await nav(page, 'lancamentos');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Lançamentos');
+  assert.equal(await page.locator('.nav-item[aria-current]').innerText(), 'Lançar');
+  const p = await page.evaluate(() => state.presets[presetCategory][0]), mais = page.getByRole('button', { name: 'Mais ' + p, exact: true });
+  await mais.click(); await mais.click(); assert.equal(await page.locator('#fala').textContent(), p + ': 2');
+  const menos = page.getByRole('button', { name: 'Menos ' + p, exact: true }); await menos.click(); await menos.click();
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Mais ' + p, 'o − some no zero e o foco não se perde');
+  await more(page, 'dupla'); assert.equal(await page.locator('.nav-item[aria-current]').getAttribute('data-view'), 'mais');
+  await voltaCel(page); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Menu');
+});
+await test('Nome comprido de lista aparece inteiro', async page => {
+  await nav(page, 'lancamentos'); await page.setViewportSize({ width: 320, height: 700 });
+  assert.equal(await page.locator('.cp-main b').first().evaluate(e => e.scrollWidth <= e.clientWidth && getComputedStyle(e).whiteSpace === 'normal'), true);
+});
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

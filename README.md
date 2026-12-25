@@ -145,6 +145,16 @@ npm run test:iphone
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.27 (PR 127)
+
+Acessibilidade. O `npm run juiz` já media toque, contraste e letra; faltava o que só aparece usando leitor de tela, teclado ou letra maior.
+
+- **Janelas e câmera**: são anunciadas pelo título, o que está atrás fica fora do alcance e, ao fechar, o foco volta para o botão que abriu. Esc fecha. Vale para toda janela, em `js/acesso.js`.
+- **Troca de tela**: o leitor vai para o título da tela nova, e a barra de baixo diz qual está aberta.
+- **Nomes dos botões**: + e − do Lançar dizem o produto e o total; as fotos dizem a lista e a hora.
+- **Visual**: nome comprido de lista aparece inteiro, picos que já passaram ficaram legíveis, e a janela da hora do pico fecha no ✕, com botões maiores em tela pequena.
+- **Letra**: o tamanho base é `1rem`, para tudo crescer junto se a letra do navegador for maior.
+
 ## v1.26 (PR 126)
 
 - **Seta do topo e Voltar do celular**: depois de fechar uma janela, levam para a tela de onde a pessoa veio, sem o toque que não fazia nada. Na fila do Voltar entra sempre por `empurra()` (`js/tela.js`).

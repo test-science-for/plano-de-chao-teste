@@ -8,6 +8,8 @@ const NOVIDADES=[
 ['Relatar problema','Vai direto pelo app, em janela simples'],
 ['Dados e backup','A situação numa linha, o resto em caixas','Cópia no servidor, que só a sua digital abre','O app guarda essa cópia sozinho','Celular novo: volta tudo, até os ajustes','Apagar uma cópia só do servidor','Celular em uso: junta sem repetir'],
 ['Plantão','Avisos mais baixos, todos da mesma largura'],
+['Lançar','Nome comprido do tipo aparece inteiro'],
+['Leitor de tela','Cada botão diz o que é e de qual item'],
 ['Tarefas','Sem plantão, avisa e oferece abrir um'],
 ['Dupla checagem','Item vencido não mostra mais o ✓'],
 ['Fotos','Compartilhar manda só as novas'],
