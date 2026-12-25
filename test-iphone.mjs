@@ -233,9 +233,9 @@ await test('Celular deitado: o app continua em pé no aparelho, igual em todas a
     await new Promise(r => setTimeout(r, 40));
     return [...document.querySelectorAll('.topbar,.bottom-nav,.nav-item,#app h1,#app .button,#app .card')].filter(x => x.getClientRects().length).map(x => { const c = emPe.caixa(x); return [Math.round(c.top), Math.round(c.height)]; });
   }, tela);
-  // O WebKit muda o tamanho da janela um pouco depois: só mede quando a barra já chegou ao fundo novo.
   const chegou = fundo => page.waitForFunction(f => Math.round(emPe.caixa(document.querySelector('.bottom-nav')).bottom) === f && emPe.altura() === f, fundo);
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Aqui o WebKit não refaz a página quando só a altura muda. Passar pela tela deitada faz ela assumir os 844 px.
+  for (const [width, height] of [[844, 390], [390, 844]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(150); }
   await chegou(844);
   const emPe = {};
   for (const t of TELAS) emPe[t] = await mede(t);
