@@ -512,6 +512,42 @@ await test('Validades: uma caixa para cada faixa de tempo, sem linha entre os pr
   }
 });
 
+await test('Topo: o nome da tela fica preso ao rolar, e no Plantão continua o nome do app', async page => {
+  const topo = page.locator('.topo-tela'), marca = page.locator('.brand');
+  assert.equal(await marca.isVisible(), true); assert.equal(await topo.isVisible(), false);
+  for (const [v, nome] of [['rotas', 'Rotas'], ['lancamentos', 'Lançamentos'], ['tarefas', 'Tarefas'], ['mais', 'Menu']]) {
+    await nav(page, v); assert.equal(await topo.textContent(), nome); assert.equal(await marca.isVisible(), false);
+    assert.equal(await page.locator('#app h1').textContent(), nome, 'o leitor de tela ainda acha o título');
+  }
+  await more(page, 'dupla'); await page.evaluate(() => scrollTo(0, 900));
+  assert.ok(await topo.evaluate(e => { const r = e.getBoundingClientRect(); return scrollY > 500 && r.top >= 0 && r.bottom < 70 }), 'à vista depois de rolar');
+  await nav(page, 'plantao'); assert.equal(await marca.isVisible(), true);
+});
+
+await test('Janela: puxar para baixo fecha, puxar pouco volta, e o que está embaixo não some', async page => {
+  const cd = await page.context().newCDPSession(page), dedo = (type, y) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 150, y }] });
+  const puxa = async (de, quanto) => { await dedo('touchStart', de); for (let i = 1; i <= 15; i++) { await dedo('touchMove', de + quanto * i / 15); await page.waitForTimeout(16) } await page.waitForTimeout(120); await dedo('touchEnd'); await page.waitForTimeout(400) };
+  const topo = () => page.evaluate(() => document.querySelector('.modal')?.getBoundingClientRect().top ?? null);
+  await nav(page, 'mais'); await page.locator('[data-action="open-feedback"]').click(); await page.waitForTimeout(400);
+  await page.locator('#fb-text').fill('Texto que não pode sumir'); const y = await topo();
+  await puxa(y + 8, 40); assert.equal(await topo(), y, 'puxou pouco: volta para o lugar');
+  await puxa(y + 200, 200); assert.equal(await topo(), y, 'puxar pelo meio da janela não fecha');
+  await puxa(y + 8, 200); assert.equal(await topo(), null); assert.equal(await page.evaluate(() => view), 'mais');
+  await page.locator('[data-action="open-feedback"]').click(); assert.equal(await page.locator('#fb-text').inputValue(), 'Texto que não pode sumir');
+  // Pergunta de Cancelar ou Apagar: puxar vale como Cancelar.
+  await page.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; perguntar('Apagar?', 'Teste', 'Apagar').then(r => { window.resposta = r }) }); await page.waitForTimeout(400);
+  await puxa(await topo() + 8, 160); assert.equal(await page.evaluate(() => window.resposta), false);
+});
+
+await test('Dupla: data posta fica sem caixa, com risco embaixo, e um toque corrige', async page => {
+  await more(page, 'dupla'); const c = page.locator('#check-box .date-cell').first(), borda = () => c.evaluate(e => getComputedStyle(e).borderTopColor), sem = 'rgba(0, 0, 0, 0)';
+  assert.notEqual(await borda(), sem, 'vazia tem caixa');
+  await c.fill('130727'); await page.locator('#check-q').focus(); assert.equal(await c.inputValue(), '13/07/27'); assert.equal(await borda(), sem);
+  assert.match(await c.evaluate(e => getComputedStyle(e).backgroundImage), /gradient/);
+  await c.click(); assert.notEqual(await borda(), sem, 'no toque a caixa volta'); await page.waitForTimeout(50);
+  await page.keyboard.type('140827'); await page.locator('#check-q').focus(); assert.equal(await c.inputValue(), '14/08/27');
+});
+
 await test('Seta de voltar: nas telas que abrem pelo Menu, e volta para onde a pessoa estava', async page => {
   const seta = page.locator('.topbar [data-action="voltar"]'), em = v => page.waitForFunction(x => view === x && !!document.querySelector('#app h1'), v);
   await page.evaluate(() => { state.settings.dev = true; applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }] } }, 'Teste') });
@@ -526,7 +562,7 @@ await test('Seta de voltar: nas telas que abrem pelo Menu, e volta para onde a p
   }
   // Mesma linha e mesmo tamanho do botão do outro lado, sem tirar o nome do meio.
   await more(page, 'validades');
-  const p = await page.evaluate(() => ['.voltar', '#theme-btn', '.brand'].map(s => { const r = document.querySelector('.topbar ' + s).getBoundingClientRect(); return [r.left, innerWidth - r.right, r.top, r.width, r.height].map(Math.round) }));
+  const p = await page.evaluate(() => ['.voltar', '#theme-btn', '.topo-tela'].map(s => { const r = document.querySelector('.topbar ' + s).getBoundingClientRect(); return [r.left, innerWidth - r.right, r.top, r.width, r.height].map(Math.round) }));
   assert.equal(p[0][0], p[1][1], 'mesma distância da borda'); assert.deepEqual(p[0].slice(2), p[1].slice(2)); assert.ok(Math.abs(p[2][0] - p[2][1]) <= 1, 'nome no meio: ' + p[2]);
   assert.equal(await seta.getAttribute('aria-label'), 'Voltar');
   // De onde abriu é para onde volta, com a tela na mesma altura.

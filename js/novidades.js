@@ -3,6 +3,10 @@
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
 ['26/12/2026',
+['Todas as telas','O nome da tela fica no topo ao rolar','Puxar a janela para baixo fecha'],
+['Dupla checagem','Data posta sem caixa, um toque corrige'],
+['Configurações','Tudo numa lista só, como no Menu'],
+['Relatórios','Uma lista só, com campos mais largos'],
 ['Menu','Passar o app para alguém com QR code'],
 ['Tarefas','A que repete mostra a última vez'],
 ['Desenvolvedor','Ligar outro celular lendo um QR code']],

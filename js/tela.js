@@ -59,6 +59,8 @@ if(drawnView!==view)setTimeout(wakeSync,0);
 drawnView=view;
 document.querySelectorAll('.nav-item').forEach(x=>{const on=x.dataset.view===(DO_MENU.includes(view)?'mais':view);x.classList.toggle('is-active',on);if(on)x.setAttribute('aria-current',x.dataset.view===view?'page':'true');else x.removeAttribute('aria-current')});
 {const s=document.querySelector('.topbar .voltar');if(s)s.hidden=!DO_MENU.includes(view)}
+// O nome da tela fica no topo, preso. O título de dentro continua lá só para o leitor de tela. No Plantão, o topo é o nome do app.
+document.querySelector('.app-shell').classList.toggle('com-nome',view!=='plantao');document.querySelector('.topo-tela').textContent=app.querySelector('h1')?.textContent||'';
 paintUpdate();
 hydratePhotos();
 if(view==='config')paintPerms();
@@ -85,6 +87,18 @@ document.addEventListener('touchmove',e=>{const a=document.activeElement,p=e.tou
 // Uma janela atrás da outra ocupa um lugar só no Voltar do celular, e guarda em que tela ela abriu e de onde a pessoa veio.
 const marcaJanela=()=>{const h=history.state;if(!h?.m)empurra({m:1,v:view,de:h?.de})};
 function modal(title,body){somAviso();marcaJanela();setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo"><div class="modal-head"><h2 id="modal-titulo" tabindex="-1">'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
+// Puxar a janela para baixo pela parte de cima (tracinho e título) fecha, igual ao X. Soltou antes da hora, ela volta para o lugar.
+{const raiz=document.querySelector('#modal-root');let puxa=null;
+const poe=y=>{const {m}=puxa;m.style.transform=y?'translateY('+y+'px)':'';m.parentElement.style.backgroundColor=y?'rgb(26 26 24 / '+(.7*Math.max(0,1-y/m.offsetHeight)).toFixed(2)+')':''};
+const solta=fecha=>{const p=puxa;if(!p)return;const {m}=p,x=m.querySelector('.modal-close');puxa=null;if(!p.y)return;
+const calmo=document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!calmo)m.style.transition='transform 180ms ease-out';
+if(!fecha||!x){m.style.transform='';m.parentElement.style.backgroundColor='';return}
+m.style.transform='translateY(100%)';setTimeout(()=>{if(x.isConnected)x.click()},calmo?0:170)};
+raiz.addEventListener('touchstart',e=>{if(e.touches.length>1)return solta(false);const m=e.target.closest('.modal'),t=e.touches[0];if(!m||m.scrollTop>0||!m.querySelector('.modal-close')||e.target.closest('button')||t.clientY>m.querySelector('.modal-head').getBoundingClientRect().bottom)return;puxa={m,de:t.clientY,y:0,em:e.timeStamp}},{passive:true});
+raiz.addEventListener('touchmove',e=>{if(!puxa)return;e.preventDefault();puxa.y=Math.max(0,e.touches[0].clientY-puxa.de);puxa.m.style.animation='none';puxa.m.style.transition='none';poe(puxa.y)},{passive:false});
+raiz.addEventListener('touchend',e=>{if(puxa)solta(puxa.y>110||puxa.y>40&&puxa.y/(e.timeStamp-puxa.em)>.5)});
+raiz.addEventListener('touchcancel',()=>solta(false))}
 function categories(form){return [...form.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)}
 function addBatchInputs(id,name){const box=document.querySelector('#'+id);if(box)box.insertAdjacentHTML('beforeend','<input class="input" name="'+name+'" placeholder="'+esc(box.querySelector('input')?.placeholder||'Nome do item')+'">')}
 const SEG_NOME={theme:'Tema',contrast:'Contraste',radius:'Cantos',density:'Densidade',relato:'O que você quer relatar'};
