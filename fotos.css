@@ -9,7 +9,7 @@
 .pswp.pswp--open~.toast,body:has(.pswp) .toast{z-index:40;top:calc(66px + env(safe-area-inset-top));bottom:auto}
 .pswp__counter{height:44px;margin:8px 0 0 16px;font-size:1rem;font-weight:700;line-height:44px;opacity:1;text-shadow:none}
 .pswp__top-bar{height:calc(60px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
-.pswp__pe{position:absolute;right:0;bottom:0;left:0;padding:12px 16px calc(16px + var(--pe));background:#111110;color:#fff}
+.pswp__pe{position:absolute;right:0;bottom:0;left:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:#111110;color:#fff}
 .pswp__pe>b,.pswp__pe>small{display:block}
 .pswp__pe>small{color:#c9c7bd;font-size:.8125rem}
 .pswp__pe>p{margin:6px 0 0;font-size:.95rem}

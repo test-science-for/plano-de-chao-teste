@@ -14,8 +14,8 @@ function toast(text){avisoEm=Date.now();const x=document.querySelector('#toast')
 // Pergunta antes do que não tem volta (ou leva vários itens junto). O resto não pergunta: tem Desfazer.
 let askRes=null;
 function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(title),'<p>'+esc(text)+'</p><div class="button-row modal-actions">'+btn('Cancelar','ask-no')+btn(yes,'ask-yes','','danger')+'</div>')})}
-// Quem rola a tela: no iPhone e com o celular deitado (em-pe.js), a caixa do app; no resto, a página.
-const naCaixa=()=>iOS||emPe.deitado(),rolagem=()=>naCaixa()?document.querySelector('.app-shell'):window,rolou=()=>naCaixa()?rolagem().scrollTop:scrollY;
+// Quem rola a tela: no iPhone, a caixa do app (iphone.css); nos outros, a página.
+const rolagem=()=>iOS?document.querySelector('.app-shell'):window,rolou=()=>iOS?rolagem().scrollTop:scrollY;
 // O teclado do iPhone empurra a página para cima e às vezes não devolve.
 if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},120));
 function go(v){const nv=v!==view;if(nv){somAviso();history.pushState({v},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}

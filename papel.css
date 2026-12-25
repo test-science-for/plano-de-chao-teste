@@ -179,7 +179,7 @@
 /* Safari: vídeo com altura em % dentro de grid cobre os botões */
 .acam-w{position:relative;flex:1;min-height:0}
 .acam-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.acam-bot{display:grid;gap:10px;padding:14px 16px calc(14px + var(--pe));background:#111110;color:#fff}
+.acam-bot{display:grid;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#111110;color:#fff}
 .acam-msg{font-size:1.0625rem;text-align:center}
 /* Cantos: Retos e Redondos alcançam as mesmas peças que os Médios */
 [data-radius=reto][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.quick-list,.now-tile,.done-sheet,.order-list,.report-block,.report-preview,.empty,.av-row,.data-counts div,.button,.input,.select,.seg-btn,.icon-button,.chip,.nav-item,.textarea,.brand-mark,.quick-icon,.pbar,.modal){border-radius:4px!important}

@@ -1,10 +1,12 @@
 /* Só no iPhone. A página fica parada e quem rola é .app-shell: com a página rolando, o iOS às vezes deixa arrastar a
    tela inteira, e a barra de baixo sobe junto. Arrastar em cima da barra, do topo ou do fundo de uma janela não move nada. */
 .ios,.ios body{height:100%;overflow:hidden;overscroll-behavior:none}
+/* Ao deitar, o iPhone aumenta a letra de alguns textos e não volta. */
+.ios{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ios body{padding-bottom:0}
 .ios .app-shell{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain}
 /* 1 px a mais que a tela: sem nada para rolar, o arrasto passaria para a página. */
 .ios .modal{position:relative}
 .ios :is(.app-shell,.modal)::after{content:"";position:absolute;top:100%;width:1px;height:1px}
-.ios #app{margin-bottom:calc(82px + var(--pe))}
+.ios #app{margin-bottom:calc(82px + env(safe-area-inset-bottom))}
 .ios .bottom-nav,.ios .topbar,.ios .modal-backdrop{touch-action:none}
