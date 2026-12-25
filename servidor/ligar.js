@@ -9,10 +9,11 @@ const CODIGOS_POR_DIA = 300, ENTRADAS_POR_DIA = 1000, SALAS_POR_DIA = 60, TENTAT
 const MAX_LINHAS = 100, MAX_LINHA = 2e5, MAX_SALA = 2e4, PAGINA = 6e5;
 export const MAX_TROCA = 7e5;
 
-const texto = (v, re) => typeof v === 'string' && re.test(v) ? v : null;
-const ID = /^[\w-]{22,43}$/, PUB = /^[\w-]{87}$/, CODIGO = /^\d{6}$/, HASH = /^[\w-]{43}$/;
+export const texto = (v, re) => typeof v === 'string' && re.test(v) ? v : null;
+const ID = /^[\w-]{22,43}$/, PUB = /^[\w-]{87}$/, CODIGO = /^\d{6}$/;
+export const HASH = /^[\w-]{43}$/;
 const sorteia = n => b64(crypto.getRandomValues(new Uint8Array(n)));
-const resumo = async t => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+export const resumo = async t => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 
 // Muitos códigos digitados do mesmo lugar em 10 minutos: espera. O lugar fica só na memória, nunca guardado.
 const tentou = new Map();
@@ -24,7 +25,7 @@ function podeTentar(lugar) {
   return true;
 }
 
-async function corpo(req, max = 4096) { try { const t = await req.text(); return t.length > max ? null : JSON.parse(t); } catch { return null; } }
+export async function corpo(req, max = 4096) { try { const t = await req.text(); return t.length > max ? null : JSON.parse(t); } catch { return null; } }
 const convite = (env, codigo) => env.CONVITE.getByName(codigo), sala = (env, nome) => env.SALA.getByName(nome);
 
 export const ROTAS_LIGAR = {

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test-pwa.mjs && node servidor/teste.mjs && node servidor/teste-ligar.mjs",
+    "test": "node test-pwa.mjs && node servidor/teste.mjs && node servidor/teste-ligar.mjs && node servidor/teste-copia.mjs",
     "test:e2e": "node test-e2e.mjs",
     "test:ligar": "node test-ligar.mjs",
     "test:iphone": "node test-iphone.mjs",
