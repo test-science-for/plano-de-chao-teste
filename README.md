@@ -152,6 +152,13 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.34 (PR 134)
+
+- **O nome da tela no topo**, no lugar do nome do app, preso ao rolar. No Plantão continua o nome do app. O `h1` de cada tela segue no conteúdo, só para o leitor de tela; quem aparece é `.topo-tela`.
+- **Puxar a janela para baixo fecha**, pela parte de cima dela (tracinho e título). Passa pelo mesmo caminho do X, então uma pergunta puxada vale como Cancelar.
+- **Dupla checagem:** a data já posta fica sem caixa, com um risco embaixo; no toque a caixa volta com o número escolhido, e digitar troca. Caixa à mostra só onde falta data.
+- **Configurações, Dados e backup e Relatórios:** as caixas que abrem viraram uma lista só. Nada mudou de lugar.
+
 ## v1.33 (PR 133)
 
 - **Passar o app para alguém**, no Menu: um QR code com o endereço do app (`icons/qr-app.svg`), que funciona sem internet neste celular. Os dados não vão junto.
