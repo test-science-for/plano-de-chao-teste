@@ -45,7 +45,7 @@ async function celular(nav, n, k, nome = 'Android') {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce', ...(nome === 'iPhone' ? { userAgent: IPHONE } : {}) });
   const c = { ctx, rede: true, pedidos: [], erros: [] };
   // Pelo caminho de verdade no Chrome. O motor do iPhone não deixa simular a pergunta que vem antes de um pedido com senha, então lá o pedido é desviado na página.
-  const atende = async (caminho, corpo, chave) => { c.pedidos.push([caminho, corpo]); if (c.antigo) return [404, '{"erro":"não existe"}']; const r = await n.pede(caminho, corpo, ORIGEM, '1.1.1.1', chave ? { Authorization: chave } : {}); return [r.status, await r.text()] };
+  const atende = async (caminho, corpo, chave) => { c.pedidos.push([caminho, corpo]); if (c.antigo) return [404, '{"erro":"não existe"}']; const r = await n.pede(caminho, corpo, ORIGEM, '1.1.1.1', chave ? { Authorization: chave } : {}); if (caminho === '/copia/apagar') await c.segura; return [r.status, await r.text()] };
   await ctx.route(/workers\.dev/, async r => {
     const q = r.request(), caminho = new URL(q.url()).pathname;
     if (!c.rede || !caminho.startsWith('/copia/')) return r.abort();
@@ -159,7 +159,10 @@ test('Desligar apaga do servidor na hora, e a chave só sai do celular quando n�
   assert.equal(noServidor(n).length, 2);
   const desliga = async c => { await c.caixa(); await c.toca('cp-desliga'); await c.toca('ask-yes') };
   a.rede = false; await desliga(a); await a.diz('Confira a internet'); assert.ok(await a.faz(() => cpLe()), 'Sem internet continua ligada'); a.rede = true;
-  await desliga(a); await a.p.locator('.modal').getByText('do outro celular').waitFor(); assert.equal(await a.faz(() => cpLe()), null); assert.equal(noServidor(n).length, 1, 'A do outro celular fica'); await a.toca('ask-no'); assert.deepEqual(k.tiradas, [], 'A chave ainda abre a do outro');
+  // O relógio do app toca enquanto o servidor apaga: não sai outra cópia por cima.
+  await a.muda('A2'); await a.atrasa(4 * HORA); let solta; a.segura = new Promise(r => { solta = r }); await desliga(a);
+  for (let i = 0; i < 200 && noServidor(n).length > 1; i++) await new Promise(r => setTimeout(r, 20)); assert.equal(await a.faz(() => cpManda()), false, 'Está apagando'); solta();
+  await a.p.locator('.modal').getByText('do outro celular').waitFor(); assert.equal(await a.faz(() => cpLe()), null); assert.equal(noServidor(n).length, 1, 'A do outro celular fica'); await a.toca('ask-no'); assert.deepEqual(k.tiradas, [], 'A chave ainda abre a do outro');
   await desliga(b); await b.diz('Cópia apagada do servidor'); assert.deepEqual(noServidor(n), []); assert.deepEqual(k.tiradas, [{ rpId: 'localhost', credentialId: id }]);
   await a.p.locator('[data-action="cp-liga"]').waitFor(); assert.ok((await a.dados()).tasks.some(t => t.name === 'A'), 'Os dados do celular ficam');
 });

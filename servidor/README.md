@@ -49,9 +49,9 @@ Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos
 
 Só de quem ligou, na tela Desenvolvedor. O celular tranca a cópia antes de mandar (AES-GCM), com uma chave que nasce da digital da pessoa. A chave nunca chega aqui, nem o nome do celular: o servidor vê só o tamanho e a hora. Para guardar, listar, trazer e apagar é preciso o nome e a senha da cópia, que nascem da mesma digital; aqui fica só o resumo da senha.
 
-Fica uma cópia por dia da loja (vira às 5h), dos 3 últimos dias com mudança de cada celular, de até 5 celulares da mesma pessoa. Desligar apaga na hora as daquele celular. Cópia parada some em 180 dias. Até 1,5 MB cada uma, 200 envios por dia de cada lugar e 2000 no total.
+Fica uma cópia por dia da loja (vira às 5h), dos 3 últimos dias com mudança de cada celular, de até 5 celulares da mesma pessoa. Desligar apaga na hora as daquele celular ou, se a pessoa quiser, as de todos. Cópia parada some em 180 dias. Até 1,5 MB cada uma, 200 envios por dia de cada lugar e 2000 no total.
 
-Enquanto está em teste, cópia nova só nasce com a senha do dono. Quem perde a chave da digital perde a cópia: não há como abrir por aqui. Por isso o backup em arquivo continua existindo.
+Enquanto está em teste, cópia nova só nasce com a senha do dono, e só quando o celular diz que acabou de ligar (`nova`): a que foi apagada não volta sozinha. Cópia que não existe responde 410, para o app não confundir com servidor antigo, que responde 404. Quem perde a chave da digital perde a cópia: não há como abrir por aqui. Por isso o backup em arquivo continua existindo.
 
 ## Datas do quadro (`quadro.js`, em teste)
 

@@ -44,10 +44,11 @@ function cpMotivo(e) {
 const cpPassa = (dados, fluxo) => new Response(new Blob([dados]).stream().pipeThrough(fluxo));
 // O lacre prende cada pedaço ao celular e à hora dele: trocado de lugar, não abre.
 const cpLacre = (parte, x) => parte + ':' + x.celular + ':' + x.vez;
-// Um envio de cada vez. Quem tocou no botão espera o que estiver no meio.
+// Uma conversa de cada vez: guardar e apagar nunca se cruzam. Quem tocou no botão espera a que estiver no meio.
+function cpFila(faz) { const p = faz().finally(() => { cpOcupado = null }); cpOcupado = p.catch(() => {}); return p }
 async function cpManda(ja = false, saindo = false) {
-  if (cpOcupado) { if (!ja) return false; await cpOcupado }
-  return cpOcupado = cpGuarda(ja, saindo).finally(() => { cpOcupado = null });
+  while (cpOcupado) { if (!ja) return false; await cpOcupado }
+  return cpFila(() => cpGuarda(ja, saindo));
 }
 // Sozinha, só quando algo mudou: de 3 em 3 horas com o app aberto, e ao sair dele se a última tem mais de meia hora.
 // Celular que perdeu os dados e voltou ao começo não manda nada, para não pôr uma cópia vazia no lugar da boa.
@@ -100,11 +101,16 @@ async function cpAgora() {
 // Apaga o que é deste celular. Se sobrou cópia de outro, pergunta: a chave continua no gerenciador de senhas enquanto abrir alguma.
 async function cpDesliga() {
   if (!await perguntar('Desligar a cópia?', 'O que este celular guardou no servidor é apagado agora. Seus dados continuam aqui.', 'Desligar')) return;
-  await cpOcupado; const c = cpLe(); if (!c) return render();
-  const k = await cpChaves(c), apaga = async mais => { const { vazia } = await cpFala('apagar', k, mais).catch(e => { if (cpCod(e) === 410) return { vazia: true }; throw e }); if (vazia) cpTiraChave(c.cred); return vazia };
+  while (cpOcupado) await cpOcupado;
+  const c = cpLe(); if (!c) return render();
+  const apaga = mais => cpFila(async () => {
+    const { vazia } = await cpFala('apagar', await cpChaves(c), mais).catch(e => { if (cpCod(e) === 410) return { vazia: true }; throw e });
+    if (vazia) cpTiraChave(c.cred);
+    return vazia;
+  });
   try {
     const vazia = await apaga({ celular: c.celular }); cpPoe(null); cpErro = ''; render(); toast('Cópia apagada do servidor');
-    if (!vazia && await perguntar('Apagar também as do outro celular?', 'O servidor ainda tem cópias que outro celular seu guardou com a mesma digital.', 'Apagar')) { await apaga({ tudo: true }); toast('Tudo apagado do servidor') }
+    if (!vazia && await perguntar('Apagar também as do outro celular?', 'Ainda há cópias guardadas com a mesma digital por outro celular seu, ou por este antes de apagar os dados.', 'Apagar')) { await apaga({ tudo: true }); toast('Tudo apagado do servidor') }
   } catch (e) { toast(cpMotivo(e)) }
 }
 // Pede sempre a digital, mesmo com a cópia ligada: a conta pode ter a chave de outro celular, e quem escolhe é a pessoa.
