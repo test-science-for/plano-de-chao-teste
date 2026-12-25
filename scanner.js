@@ -177,7 +177,7 @@ async function autoCam(f, ar, input) {
       if (!vale()) return;
       clearInterval(eu.t); eu.s.getTracks().forEach(t => t.stop());
       entrega(papel, res);
-    } catch (e) { logError('IA: ' + (e?.message || e)); if (vale()) volta(e?.message || 'O leitor não respondeu. Tente de novo.') }
+    } catch (e) { const aviso = e?.name === 'Error'; if (!aviso) logError('IA: ' + (e?.message || e)); if (vale()) volta(aviso ? e.message : 'O leitor não respondeu. Tente de novo.') }
   };
 
   // Amostra do quadro inteiro, 8 vezes por segundo. Nitidez: laplaciano em proporção à luz do papel. Movimento: média de blocos 8x8, que não se assusta com o tremor da mão.
@@ -213,7 +213,7 @@ async function autoCam(f, ar, input) {
     const folha = papel && faixas > 1.8;
     if (!gelo) cantos(folha && lugar({ x: papel.x * vw, y: papel.y * vh, w: papel.w * vw, h: papel.h * vh }, vw, vh));
     if (far) { visto = 0; best = 0 } else { visto ||= now; longe = now }
-    if (!lendo && !lidas) diz(now < eu.avisoAte ? eu.aviso : now - longe > 2500 ? 'Aponte para as horas do relatório' : claro < 95 && !eu.luz && now - t0 > 1500 ? 'Pouca luz' : now - qFail < 900 ? 'Focando…' : nome);
+    if (!lendo && !lidas) diz(eu.quer ? 'Segure firme…' : now < eu.avisoAte ? eu.aviso : now - longe > 2500 ? 'Aponte para as horas do relatório' : claro < 95 && !eu.luz && now - t0 > 1500 ? 'Pouca luz' : now - qFail < 900 ? 'Focando…' : nome);
     if (now - t0 > 7000 && !lidas) $('.scan-foto').hidden = false;
     if (ia && eu.quer && eu.quer !== toque) { toque = eu.quer; best = 0 }
     if (!far && mo < 4 && sh > best * 1.03) { best = sh; guarda(melhor) }
@@ -224,8 +224,8 @@ async function autoCam(f, ar, input) {
         guarda(agora); const r = regua(agora);
         if (r?.sharp >= .22 && r.text >= .2) { const a = agora; agora = tela(); lerIA(a); return }
       }
-      if (ha > 900 && best) { const a = melhor; melhor = tela(); lerIA(a) }
-      else if (ha > 900) { eu.quer = 0; eu.aviso = 'Aponte para as horas do relatório'; eu.avisoAte = now + 2500 }
+      if (ha > 900 && best && faixas > 1.25) { const a = melhor; melhor = tela(); lerIA(a) }
+      else if (ha > 900) { eu.quer = 0; eu.aviso = best || far ? 'Aponte para as horas do relatório' : 'Segure firme e toque de novo'; eu.avisoAte = now + 2500 }
       return;
     }
     if (lendo || far) return;

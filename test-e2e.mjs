@@ -2981,6 +2981,19 @@ await test('Horário de pico com IA (teste): a câmera só manda o papel no toqu
   assert.match(await page.locator('.shift-summary').textContent(), /Drive20 - 2158/);
 });
 
+await test('Horário de pico com IA (teste): sem relatório na frente, o toque não manda nada', async page => {
+  const veio = await abrePicoIA(page, () => []);
+  await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const x = c.getContext('2d'); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+    x.fillStyle = '#4a4642'; x.fillRect(0, 0, 720, 1280); for (let k = 0; k < 6000; k++) { const v = 40 + R() * 110 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(R() * 720, R() * 1280, 1 + R() * 6, 1 + R() * 6) }
+    const tick = () => { x.fillRect(0, 0, 1, 1); requestAnimationFrame(tick) }; tick(); navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
+  });
+  await camIA(page, 'Drive'); await page.waitForFunction(() => document.querySelector('.acam-v')?.videoWidth); await page.waitForTimeout(1200);
+  await page.locator('[data-action="scan-ia"]').click(); await page.locator('.acam-msg', { hasText: 'Segure firme' }).waitFor();
+  await page.locator('.acam-msg', { hasText: 'Aponte para as horas' }).waitFor(); await page.waitForTimeout(600);
+  assert.equal(veio.length, 0); assert.equal(await page.locator('.scan.is-parado').count(), 0);
+});
+
 await test('Horário de pico com IA (teste): na dúvida mostra as horas no formulário, e erro deixa tentar de novo', async page => {
   await camPapel(page);
   // 1ª: servidor não responde. 2ª: a conta das 20h não fecha. 3ª: 20h não veio, do lado das maiores.

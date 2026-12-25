@@ -19,7 +19,7 @@ at.insertAdjacentHTML('afterend','<div class="ocr-panel is-busy" data-area="'+ar
 const pn=at.nextElementSibling,msg=pn.querySelector('.ocr-msg'),bar=pn.querySelector('progress');
 pn.scrollIntoView?.({block:'nearest'});
 let etapa=0,antes=0;
-try{if(ia){msg.textContent='Lendo com IA…';bar.removeAttribute('value');const r=await riFoto(file,ar,per);if(pn.isConnected)ocrMostra(f,ar,per,r,file);return}
+try{if(ia){msg.textContent='Lendo com IA…';bar.remove();const r=await riFoto(file,ar,per);if(pn.isConnected)ocrMostra(f,ar,per,r,file);return}
 await loadOcr();const r=await OCR.read(file,ar,per,x=>{if(!pn.isConnected)return;const t=x.status||'';msg.textContent=/recogn/.test(t)?(x.tries>1?'Conferindo os números…':'Lendo a foto…'):t==='preparing'?'Preparando a foto…':'Baixando o leitor (só na primeira vez)…';if(/recogn/.test(t)){const p=x.p||0;if(p<antes-.05)etapa++;antes=p;bar.value=Math.max(bar.value,Math.round(100*(1-.35**etapa*(1-.65*p))))}},{force});if(pn.isConnected)ocrMostra(f,ar,per,r,file)}catch(err){logError('OCR: '+(err?.message||err));if(pn.isConnected)pn.outerHTML=ocrPanel(ar,'<b>Não deu para ler</b><p class="mini">'+esc(err?.message||'Erro')+'</p><div class="button-row">'+btn('Fechar','ocr-close','','small')+'</div>')}}
 const ocrUnsure=x=>!x.ok&&!(x.votes>=2);
 function ocrResult(ar,per,r){const k=r.key,b=r.best,again=ocrCam(ar,'Tirar outra','primary'),close=btn('Fechar','ocr-close','','small');
