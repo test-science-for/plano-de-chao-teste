@@ -765,9 +765,11 @@ await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', asy
 
 // Arquivo de backup igual ao que o app cria, a partir do celular `page`.
 const fazBackup = async page => { const t = await page.evaluate(() => JSON.stringify({ format: 'plano-de-chao-backup', createdAt: now(), data: { ...state, photos: [], photoTrash: [] } })); return { name: 'backup.txt', mimeType: 'text/plain', buffer: Buffer.from(t) } };
-const restaura = async (page, file) => { await more(page, 'backup'); await page.locator('#import-file').setInputFiles(file); await page.waitForFunction(() => /restaurado/.test(document.querySelector('#toast')?.textContent || '')); };
+const restaura = async (page, file) => { await more(page, 'backup'); await page.evaluate(() => { document.querySelector('#toast').textContent = '' }); await page.locator('#import-file').setInputFiles(file); await page.waitForFunction(() => /restaurado/.test(document.querySelector('#toast')?.textContent || '')); };
 
-await test('Backup em celular sem uso: fica igual ao do arquivo, com configurações, textos e lojas', async page => {
+// O celular do backup já tem o padrão da loja, como todo celular de verdade. Sem isso, ele entraria de novo 0,6 s depois de restaurar, e o recado dele podia cobrir o "Backup restaurado" antes de o teste ver.
+await test('Backup em celular sem uso: fica igual ao do arquivo, com configurações, textos e lojas', Object.assign(async page => {
+  await page.waitForFunction(() => state.settings.padraoLoja);
   await page.evaluate(() => {
     Object.assign(state.settings, { theme: 'dark', warnDays: 12, labor: { Cozinha: [[10, 1], [null, 2]] }, remindHourlyMin: 20 });
     state.shareMsgs = { 'Rotas|Cozinha': 'Texto dele' }; lojaDe().atual = 'Loja A'; state.duplaLojas.outras['Loja B'] = { cats: ['Seco'], checks: { Seco: [{ id: 'b1', name: 'ARROZ', date: '01/02/28', done: true }] }, fora: {} };
@@ -783,7 +785,7 @@ await test('Backup em celular sem uso: fica igual ao do arquivo, com configuraç
     assert.match(await outro.page.locator('#app').textContent(), /ainda está sem uso/);
     await restaura(outro.page, file);
     const depois = await data(outro.page);
-    for (const k of Object.keys(antes)) if (!['settings', 'shifts', 'validades', 'photos'].includes(k)) assert.deepEqual(depois[k], antes[k], k + ' voltou igual');
+    for (const k of Object.keys(antes)) if (!['settings', 'shifts', 'photos'].includes(k)) assert.deepEqual(depois[k], antes[k], k + ' voltou igual');
     assert.ok(depois.shifts.some(s => s.id === antes.currentShiftId));
     for (const k of ['theme', 'warnDays', 'labor', 'remindHourlyMin']) assert.deepEqual(depois.settings[k], antes.settings[k], k);
     assert.equal(await outro.page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.className).then(t => /dark/.test(t)), true, 'a aparência também');
@@ -795,7 +797,7 @@ await test('Backup em celular sem uso: fica igual ao do arquivo, com configuraç
     assert.equal(fim.settings.theme, 'light'); assert.equal(fim.routes[0].name, 'Mudou depois');
     assert.deepEqual(outro.errors, []);
   } finally { await outro.ctx.close(); }
-});
+}, { options: { padrao: true } }));
 
 await test('Backup em celular já usado: junta textos, lojas e marcações, sem repetir tarefa', async page => {
   const velho = await page.evaluate(() => {
@@ -2190,7 +2192,8 @@ await test('Dupla: item vencido não leva o ✓, mesmo conferido', async page =>
   const t = await page.locator('.due-txt').allTextContents(); assert.match(t[0], /^vencido há \d d$/); assert.match(t[1], /^✓ /); assert.match(t[2], /^✓ em \d+ d$/);
 });
 await test('Plantão: avisos com a mesma largura, baixos, e fáceis de tocar', async page => {
-  await naDupla(page, [['Queijo', 0]], '00:05'); await page.evaluate(() => { const o = new Date(); o.setDate(o.getDate() - 2); shift().date = iso(o); save(); go('mais'); go('plantao') });
+  // Com o plantão antigo já respondido: a pergunta abre sozinha 0,9 s depois de abrir o app e taparia a tela no meio do teste.
+  await naDupla(page, [['Queijo', 0]], '00:05'); await page.evaluate(() => { const o = new Date(); o.setDate(o.getDate() - 2); shift().date = iso(o); state.settings.velhoVisto = shift().id + diaLoja(); save(); go('mais'); go('plantao') });
   await page.locator('.av-row', { hasText: 'Fazer backup' }).waitFor(); await page.locator('.av-row', { hasText: 'Este plantão é de' }).waitFor(); await page.locator('.av-more summary').click();
   const l = await page.locator('.av-row').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(), t = (x.matches('button') ? x : x.querySelector('button')).getBoundingClientRect(); return [r.width, r.height, t.height].map(n => Math.round(n * 10) / 10) }));
   assert.ok(l.length >= 5); assert.equal(new Set(l.map(x => x[0])).size, 1, 'larguras: ' + l.map(x => x[0])); for (const [, alto, toque] of l) assert.ok(alto <= 41 && toque >= 40, JSON.stringify(l));
