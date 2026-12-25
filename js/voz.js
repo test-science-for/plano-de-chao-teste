@@ -9,13 +9,23 @@ const vozData = x => vozT.datas[x.id] ?? x.date ?? '';
 const vozPor = (id, v) => { if (v === undefined) delete vozT.datas[id]; else vozT.datas[id] = v; };
 const vozNovos = () => Object.values(state.checks).flat().filter(x => vozT.datas[x.id]);
 
-const VOZ_NUM = { zero: 0, um: 1, uma: 1, primeiro: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, meia: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40 };
-const VOZ_MES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const VOZ_SOLTA = new Set('a o as os e de do da dos das em no na com para pra que eh ai entao agora proximo proxima data dia validade vence vencimento venceu vencendo aqui esse essa este esta isso ta caixa produto item depois ne ok certo mes ano'.split(' '));
-const VOZ_LIGA = new Set(['do', 'de', 'da', 'dia', 'mes', 'ano', 'barra', 'traco']);
+const VOZ_ERRO = {
+  network: 'Sem internet.',
+  'not-allowed': 'O microfone está bloqueado para o app.',
+  'service-not-allowed': 'O reconhecimento de voz está bloqueado pelo navegador.',
+  'audio-capture': 'Não encontrei um microfone neste aparelho.',
+  'language-not-supported': 'O reconhecimento de voz em português não está disponível.',
+};
+
+// O interpretador e suas tabelas ficam privados; o restante do app usa só ler e limpar.
+const { ler: vozLe, limpar: vozLimpa } = (() => {
+  const VOZ_NUM = { zero: 0, um: 1, uma: 1, primeiro: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, meia: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40 };
+  const VOZ_MES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const VOZ_SOLTA = new Set('a o as os e de do da dos das em no na com para pra que eh ai entao agora proximo proxima data dia validade vence vencimento venceu vencendo aqui esse essa este esta isso ta caixa produto item depois ne ok certo mes ano'.split(' '));
+  const VOZ_LIGA = new Set(['do', 'de', 'da', 'dia', 'mes', 'ano', 'barra', 'traco']);
 
 // Quebra a fala em palavras e números. "Vinte e sete" vira 27, "dois mil e vinte e sete" vira 2027, "março" vira mês 3.
-function vozPalavras(texto) {
+  function vozPalavras(texto) {
   const w = fold(texto).match(/[a-z]+|\d+/g) || [], out = [];
   for (let i = 0; i < w.length; i++) {
     const t = w[i];
@@ -43,10 +53,10 @@ function vozPalavras(texto) {
   }
   return out;
 }
-const vozAno = n => { const y = n < 100 ? 2000 + n : n, a = new Date().getFullYear(); return y >= a - 2 && y <= a + 10 ? y : 0; };
+  const vozAno = n => { const y = n < 100 ? 2000 + n : n, a = new Date().getFullYear(); return y >= a - 2 && y <= a + 10 ? y : 0; };
 // Lê a fala inteira. itens: { nome, data } ou { nome, falta: 'ano' }. resto: o que ainda não tem data.
 // fim: a fala terminou (servidor). Aí número com ano que não virou data é data mal ouvida, e não espera o resto.
-function vozLe(texto, fim) {
+  function vozLeitura(texto, fim) {
   const p = vozPalavras(texto), itens = [], nome = l => l.filter(x => x.t).map(x => x.t).join(' ');
   const pula = i => { while (p[i]?.t && VOZ_LIGA.has(p[i].t)) i++; return i; };
   let ini = 0;
@@ -76,9 +86,11 @@ function vozLe(texto, fim) {
     if (ns.length > 1 && ns.at(-1) === s.at(-1) && ns.at(-1).n >= 20 && vozAno(ns.at(-1).n)) { itens.push({ nome: nome(s.filter(x => x.n === undefined && !x.m && !VOZ_SOLTA.has(x.t))), falta: 'data certa' }); ini = p.length; }
   }
   return { itens, resto: nome(p.slice(ini)), falta: ini < p.length };
-}
+  }
 
-const vozLimpa = t => fold(t).match(/[a-z]+|\d+/g)?.filter(w => !VOZ_SOLTA.has(w)) || [];
+  const vozLimpar = t => fold(t).match(/[a-z]+|\d+/g)?.filter(w => !VOZ_SOLTA.has(w)) || [];
+  return { ler: vozLeitura, limpar: vozLimpar };
+})();
 // Som parecido conta igual: shoyo e shoyu, sachet e sachê, nuggats e nuggets.
 const vozSom = w => w.replace(/ch|sh/g, 'x').replace(/ph/g, 'f').replace(/[wy]/g, 'i').replace(/k|qu/g, 'c').replace(/([a-z])\1/g, '$1').replace(/(?<=.{3})s$/, '').replace(/(?<=.{3})t$/, '');
 const vozSim = (a, b) => /^\d/.test(a) || /^\d/.test(b) ? +(a === b) : boardSim(vozSom(a), vozSom(b));
@@ -146,7 +158,7 @@ function vozEscuta() {
   r.onerror = e => {
     if (voz !== v || e.error === 'no-speech' || e.error === 'aborted') return;
     v.rec = null; r.onend = null;
-    vozCampo(e.error === 'network' ? 'Sem internet.' : e.error === 'not-allowed' ? 'O microfone está bloqueado para o app.' : 'Este navegador não deixa o app ouvir.');
+    vozCampo(VOZ_ERRO[e.error] || 'Este navegador não deixa o app ouvir.');
   };
   // O Android desliga a escuta sozinho depois de um silêncio: liga de novo, sem ficar insistindo se falhar.
   r.onend = () => {
@@ -156,7 +168,7 @@ function vozEscuta() {
     if (Date.now() - inicio < 400 && (v.curtas = (v.curtas || 0) + 1) > 4) { v.rec = null; vozCampo('O microfone não ficou ligado.'); return; }
     v.volta = setTimeout(() => { if (voz === v) vozEscuta(); }, v.curtas > 1 ? 900 : 60);
   };
-  try { r.start(); } catch { v.rec = null; v.campo = true; v.aviso = 'Este navegador não deixa o app ouvir.'; }
+  try { r.start(); } catch { if (voz === v) { v.rec = null; vozCampo('Este navegador não deixa o app ouvir.'); } }
 }
 // Na tela, só o fim da fala: a conversa inteira não cabe e não interessa.
 const vozFim = t => t.length > 60 ? '…' + t.slice(-60).replace(/^\S*\s/, '') : t || 'Ouvindo…';
@@ -284,7 +296,7 @@ function vozPainel() {
   const d = voz.duvidas[0], n = voz.duvidas.length;
   return '<section class="voz-bar" aria-label="Voz">' + (d ? vozDuvida(d) + (n > 1 ? '<small class="muted">Mais ' + (n - 1) + ' para escolher</small>' : '') : '')
     + (d ? [] : voz.log).map(l => '<div class="voz-linha' + (l.falta ? ' is-falta' : '') + '"><span>' + esc(nice(l.nome)) + (l.c && l.c !== vozLista ? '<small>' + esc(l.c) + '</small>' : '') + '</span><b>' + (l.falta ? 'Faltou ' + (l.falta === 'ano' ? 'o ano' : 'a ' + l.falta) : l.data) + '</b>' + (l.falta ? '' : '<button type="button" class="icon-button" data-action="voz-volta" data-id="' + l.id + '" aria-label="Desfazer ' + esc(l.nome) + '">' + ic('x') + '</button>') + '</div>').join('')
-    + (voz.campo ? '<label class="voz-campo">' + (voz.aviso ? esc(voz.aviso) + ' ' : '') + 'Toque no microfone do teclado e fale.<textarea class="input" rows="2" data-voz-campo placeholder="Batata doce, 12 do 3 de 27">' + esc(voz.texto) + '</textarea></label>' : '<p class="voz-ouve"><i aria-hidden="true"></i><span id="voz-texto">' + esc(voz.grava ? '' : vozFim(voz.texto)) + '</span></p>')
+    + (voz.campo ? '<label class="voz-campo">' + (voz.aviso ? esc(voz.aviso) + ' ' : '') + 'Toque no microfone do teclado e fale.<textarea class="input" rows="2" data-voz-campo placeholder="Batata doce, 12 do 3 de 27">' + esc(voz.texto) + '</textarea></label>' : '<p class="voz-ouve"><i aria-hidden="true"></i><span id="voz-texto" role="status" aria-live="polite" aria-atomic="true">' + esc(voz.grava ? '' : vozFim(voz.texto)) + '</span></p>')
     + (voz.log.length || d || voz.campo ? '' : '<p class="mini muted">Fale o produto e a data com o ano: "batata doce, 12 do 3 de 27". ' + (voz.grava ? 'O nosso servidor transforma a voz em texto, pela internet, e não guarda o som.' : 'O Google ou a Apple transforma a voz em texto, pela internet.') + '</p>')
     + btn(voz.fim ? 'Sair sem esperar' : 'Parar', 'voz-para', '', 'wide') + '</section>';
 }

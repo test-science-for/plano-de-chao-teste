@@ -54,7 +54,7 @@ function readBackup(raw){try{const x=JSON.parse(raw);return x&&x.format==='plano
 // Arquivo particular (validades, check-lists resumidos, preventivas): material da rede que fica só no celular, nunca no app publicado.
 function readPrivate(raw){try{const x=JSON.parse(raw);return x&&x.format==='plano-de-chao-particular'?x:null}catch{return null}}
 function applyPrivate(x,lab='Arquivo particular'){const novo=lab==='Padrão da loja'&&semUso();try{localStorage.setItem(KEY+':antes-particular',JSON.stringify(state))}catch{}
-keepUndo();
+keepUndo();const antes=undoSnap;
 const out=[],v=x.validades;
 if(v&&Array.isArray(v.itens)){state.validades={itens:v.itens.filter(i=>i&&str(i.item)&&str(i.validade)).map(i=>({rota:str(i.rota),item:i.item,validade:i.validade,confirmar:str(i.confirmar)})),produtos:(Array.isArray(v.produtos)?v.produtos:[]).filter(p=>p&&str(p.nome)&&Number(p.horas)>0).map(p=>({nome:p.nome,horas:+p.horas,onde:str(p.onde),outras:str(p.outras),confirmar:str(p.confirmar)})),at:now()};out.push(state.validades.itens.length+' validades')}
 // Check-list curto (v0.82, pedido dele: só a versão curta). Cada linha é [curta, ...textos antigos]: a curta fica no lugar da longa (e da curta antiga), com a marcação; o que ele criou continua.
@@ -71,13 +71,13 @@ if(du?.listas&&typeof du.listas==='object'){let nD=0;for(const [c,l] of Object.e
 const t=x.tarefas;
 if(t&&str(t.categoria)&&Array.isArray(t.itens)){const c=t.categoria;let k=0;if(!state.taskCats.includes(c))state.taskCats.push(c);t.itens.forEach(i=>{if(!i||!str(i.nome)||state.tasks.some(y=>!y.archived&&fold(y.name)===fold(i.nome)&&(y.categories||[]).includes(c)))return;state.tasks.push({id:uid(),name:i.nome,categories:[c],notes:str(i.notas),archived:false,doneBy:[],doneAt:{},times:[]});k++});if(k)out.push(k+(k>1?' tarefas':' tarefa')+' em '+c)}
 if(novo)state.settings.inicio=retrato();
-save();
+if(!save()){state=JSON.parse(antes);undoSnap=null;undoVolta=null;render();return false}
 render();
 if(lab==='Padrão da loja'){if(out.length&&state.shifts.length)toast('Padrão da loja atualizado')}else toast(out.length?lab+': '+out.join(' · '):lab+' já estava aplicado');
 return true}
 // Padrão da loja (validades, check-list curto e Preventivas): entra sozinho, uma vez por versão do padrão. O check-list curto tem versão própria e troca as linhas longas; o resto não apaga nem renomeia nada do usuário.
 async function padraoLoja(){try{const r=await fetch('padrao-loja.json?v='+APP_BUILD);if(!r.ok)return;const x=readPrivate(await r.text());if(!x)return;if((state.settings.padraoLoja||0)<(x.versao||1)){state.settings.padraoLoja=x.versao||1;applyPrivate(x,'Padrão da loja')}else{const p={};if(x.checklistCurto&&(state.settings.ckCurto||0)<(x.checklistCurto.versao||1))p.checklistCurto=x.checklistCurto;if(x.dupla&&(state.settings.duplaPadrao||0)<(x.dupla.versao||1))p.dupla=x.dupla;if(Object.keys(p).length)applyPrivate(p,'Padrão da loja')}}catch{}}
-function restoreBackup(raw){const p=readPrivate(raw);if(p)return applyPrivate(p);const x=readBackup(raw);if(!x){toast('Este arquivo não é um backup do Plano de Chão.');return false}if(semUso())return trocaTudo(x);state=mergeData(state,x.data);save();migratePhotos();toast('Backup restaurado');render();return true}
+function restoreBackup(raw){const p=readPrivate(raw);if(p)return applyPrivate(p);const x=readBackup(raw);if(!x){toast('Este arquivo não é um backup do Plano de Chão.');return false}if(semUso())return trocaTudo(x);const antes=state;state=mergeData(state,x.data);if(!save()){state=antes;return false}migratePhotos();toast('Backup restaurado');render();return true}
 const isBackupFile=f=>/\.(txt|json)$/i.test(f.name||'')||/^(text\/|application\/json)/.test(f.type||'');
 async function clearShared(keys){try{const c=await caches.open('plano-share');for(const k of keys)await c.delete(k)}catch{}}
 // Backup que chegou pelo Compartilhar (ex.: arquivo do WhatsApp): mostra de quando é e o que tem, e só junta depois do toque.

@@ -1,64 +1,44 @@
-# Plano de Chão — beta local funcional v10.2
+# Plano de Chão
 
-Beta mobile-first em português brasileiro para organizar plantões de cozinha. Não exige conta e salva os dados no navegador do aparelho.
+**Versão atual do código: v1.18.0-beta (APP_BUILD 126).** PWA mobile-first em português brasileiro para organizar plantões de cozinha.
 
-## Atualização v10.2
+## O que o app faz
 
-- Editar plantão compacto (uma linha por área; produtos antes de pessoas) e Plantão sem faixa de 7 dias.
-- Lançar: categorias salvas para escolher, vários presets de uma vez, botões − e + grandes ao lado de cada preset, exclusão de presets em Editar lançamentos, marcação de lote lançado no dashboard.
-- Fotos: câmera própria para tirar várias fotos em sequência; botões grandes (Foto, Baixar fotos e, em Rotas, Limpar); lista com nome das fotos do plantão.
-- Rotas e Tarefas sem filtro "Todas"; Limpar lança a rodada (com data e hora) e limpa os checks.
-- Dupla checagem: data digitada direto na linha, itens em lote por categoria, exclusão de item.
-- Relatórios: G.P. e G.A. salvos por plantão; tela mais compacta.
-- Configurações: Sistema/Claro/Escuro e contraste em botões; Mais com ícone de engrenagem e versão no rodapé.
-- Corrigido: troca de categoria em Lançar, última tela mantida ao atualizar, formulário de itens da dupla checagem.
+- Organiza plantões, rotas, tarefas, lançamentos, dupla checagem e validades.
+- Ajuda a acompanhar picos e tarefas no painel do Plantão; inclui relatórios, fotos e compartilhamento.
+- Pode ser instalado como PWA. O app shell e os dados principais ficam no aparelho; funções que usam o servidor, como voz por IA e avisos com o app fechado, precisam de internet.
+- Não exige conta para o uso local. O servidor oferece recursos auxiliares; o que cada recurso envia e por quanto tempo fica guardado está descrito em [servidor/README.md](servidor/README.md).
 
-## Atualização v10.1
+## Dados e cópias
 
-- Plantão mais limpo, sem faixa de 7 dias; edição da cozinha mostra produtos antes de pessoas.
-- Lançamentos com presets selecionáveis em conjunto, cadastro de presets em lote, controle de quantidade maior e marcação manual do dashboard.
-- Rodadas exibem data e hora; limpar checks mantém o histórico e pede confirmação.
-- Rotas vêm com os itens informados para Salão, Balcão, Cozinha e câmaras.
-- Estoque seco vem com 52 nomes, sem datas; a migração salva tudo uma vez no navegador do aparelho e preserva os dados existentes.
-- O app mantém a última tela aberta após atualização/recarregamento.
+- Os dados operacionais ficam no armazenamento do navegador deste aparelho. Fotos ficam no IndexedDB.
+- O backup em arquivo não inclui fotos. Exporte-o para outro local regularmente; fotos podem ser baixadas separadamente.
+- A cópia entre aparelhos com a digital está **em teste** e depende de suporte a WebAuthn PRF no gerenciador de credenciais. Não a use como única cópia: mantenha o backup em arquivo.
+- Apagar dados do navegador ou perder o aparelho pode apagar os dados locais que não tenham outra cópia.
 
-## Funciona nesta versão
+## Testes para quem desenvolve
 
-- Plantões com data obrigatória, vários plantões no mesmo dia e histórico.
-- Projeção simples por área, sem substituir o chart oficial em papel.
-- Rotas por categoria, itens por área, check por plantão e rodadas numeradas.
-- Tarefas persistentes, categorias, conclusão separada por plantão, observações e arquivamento.
-- Lançamentos de Desperdício Incompleto, Desperdício Completo e Breaks, com várias linhas e quantidade positiva.
-- Fotos locais para rotas, tarefas e desperdício; nenhuma é enviada sozinha.
-- Relatório Tempos com limites MFY 50s, OEPE 120s, R2P 90s, Delivery 300s e Pronto 90%.
-- Cópia e compartilhamento somente por toque explícito.
-- Dupla checagem com itens iniciais em Estoque seco e listas editáveis para Câmara de resfriados e Câmara de congelados.
-- Exportação e importação de backup por mesclagem, sem apagar dados existentes.
-- Lixeira para plantões e rotas excluídos.
-- Tema do sistema, claro/escuro, foco visível e movimento reduzido.
-- PWA com manifesto e cache offline do app shell.
+Requer Node.js e as dependências do projeto. Os testes de navegador usam Playwright; o teste de iPhone simula o Safari com WebKit e precisa dos pré-requisitos do navegador no sistema.
 
-## Limites conhecidos do beta
-
-- O navegador decide se câmera, galeria e compartilhamento em lote estão disponíveis.
-- Fotos grandes podem ocupar muito armazenamento local; exporte backups regularmente.
-- Presets editáveis de lançamentos, reordenação por arrastar, lixeira visual completa e mensagens padrão por contexto ainda precisam de uma rodada específica.
-- Não foi testado em aparelho físico nesta sessão.
-- O app não envia feedback automaticamente nem conecta WhatsApp, dashboard ou outro serviço.
-
-## Teste local
-
-Use um servidor local para o service worker:
-
-```powershell
-npx --yes serve .
+```sh
+npm install
+npx playwright install chromium webkit
+npm test
+npm run lint
+npm run juiz
+npm run test:e2e
+npm run test:iphone
 ```
 
-Abra o endereço local, faça um plantão e teste os botões. Depois desligue a rede do navegador para testar o shell offline.
+`npm test` também executa os testes do servidor, da ligação entre aparelhos e da cópia. O CI executa os testes de iPhone/WebKit na imagem Playwright indicada em `.github/workflows/testes.yml`. Testes simulados não substituem a validação de câmera, notificações ou autenticação biométrica em aparelhos físicos.
 
-## Publicação
+## Organização do código
 
-A publicação no GitHub Pages deve ser feita somente depois de validar o repositório e o deploy. O app não possui backend.
+- `index.html` define a ordem dos scripts: os arquivos de `js/` compartilham escopo e dependem dessa sequência; `js/inicio.js` inicializa o app por último.
+- A lista de arquivos offline também fica em `sw.js`. Ao adicionar um script, atualize as duas listas e rode `npm test` e `npm run lint`; o teste de PWA confere a montagem e a ordem.
+- `npm run lint` combina os scripts para detectar nomes duplicados entre arquivos. No código de voz, o interpretador agora mantém suas tabelas e funções auxiliares privadas e expõe só as operações de leitura e limpeza.
+
+## Histórico de versões
 
 ## v11
 
