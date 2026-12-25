@@ -19,7 +19,7 @@ await new Promise(r => server.listen(0, 'localhost', r));
 const url = `http://localhost:${server.address().port}/`, chrome = await pw.chromium.launch(), motores = [['Android', chrome], ...(process.env.IPHONE === 'webkit' ? [['iPhone', await pw.webkit.launch()]] : [])];
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 let falhas = 0;
-const CAIXA = '.card:has([data-action="cp-traz"])'; // em Dados e backup, para todos
+const CAIXA = '.upd-card'; // a situação, no alto de Dados e backup
 
 // As chaves por digital de uma conta: valem em todos os celulares dela, como no Gerenciador de senhas do Google.
 const cofre = () => ({ chaves: [], usos: 0, quando: [], cancela: [], semPrf: false, calado: false, semTrava: false, tiradas: [] });
@@ -63,7 +63,8 @@ async function celular(nav, n, k, nome = 'Android') {
   c.faz = (f, x) => c.p.evaluate(f, x);
   c.abre = async () => { await c.p.goto(url); await c.p.waitForFunction(() => state.settings.padraoLoja); await c.faz(() => { document.querySelector('#modal-root').innerHTML = '' }) };
   c.caixa = async () => { await c.faz(() => go('backup')); await c.p.locator(CAIXA).waitFor() };
-  c.toca = a => c.p.locator('[data-action="' + a + '"]').first().click();
+  // Toca como a pessoa: se o botão está numa caixa fechada, abre a caixa antes.
+  c.toca = async a => { const b = c.p.locator('[data-action="' + a + '"]').first(); await b.waitFor({ state: 'attached' }); const fechada = c.p.locator('#app details:not([open]):has([data-action="' + a + '"]) > summary'); if (await fechada.count()) await fechada.first().click(); await b.click() };
   c.diz = t => c.p.locator('#toast.show', { hasText: t }).waitFor();
   c.liga = async () => { await c.caixa(); await c.toca('cp-liga'); await c.diz('Cópia ligada') };
   c.dados = () => c.faz(() => JSON.parse(localStorage.getItem('plano-de-chao:data:v6')));
@@ -90,7 +91,7 @@ test('Liga com a digital, guarda trancada e volta inteira num celular novo', asy
   await x.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true } });
   await c.muda('Só no Moto'); await c.faz(() => { state.settings.theme = 'dark'; state.shifts.push({ id: uid(), date: diaLoja(), period: 'dia', areas: {}, createdAt: now(), projection: { b: 7 } }); state.currentShiftId = state.shifts[0].id; save() });
   await c.liga(); const antes = await c.dados(), l = noServidor(n); assert.equal(l.length, 1);
-  assert.match(await c.p.locator(CAIXA).textContent(), /Última cópia/);
+  assert.match(await c.p.locator(CAIXA).textContent(), /Backup em dia.*No servidor · hoje, \d\d:\d\d/);
   // O servidor não lê nada, nem o nome do celular.
   const tudo = JSON.stringify(c.pedidos) + JSON.stringify(l), segredo = await c.faz(() => cpLe().mestre);
   for (const t of ['Só no Moto', 'tasks', 'Android', 'plano-de-chao-backup', segredo]) assert.ok(!tudo.includes(t), 'O servidor não vê: ' + t);
@@ -99,7 +100,7 @@ test('Liga com a digital, guarda trancada e volta inteira num celular novo', asy
   await c.faz(() => { apagando = true; localStorage.clear(); indexedDB.deleteDatabase('plano-de-chao-fotos') }); await c.abre();
   assert.equal(await c.faz(() => semUso()), true); assert.equal(await c.faz(() => cpLe()), null);
   await c.caixa(); await c.toca('cp-traz'); await c.p.locator('.modal').getByText('ele fica igual ao da cópia').waitFor(); await c.p.locator('.modal').getByText('também guarda sozinho').waitFor();
-  assert.match(await c.p.locator('.modal .uso-row').textContent(), /1 plantão · \d+ tarefas/);
+  assert.match(await c.p.locator('.modal .trash-list li').textContent(), /^\d\d\/\d\d\/\d\d, \d\d:\d\d\D.* · 1 plantãoTrazer$/);
   await c.toca('cp-escolhe'); await c.diz('Backup restaurado');
   const depois = await c.dados(); for (const q of ['tasks', 'routes', 'shifts', 'currentShiftId', 'checks']) assert.deepEqual(depois[q], antes[q], 'Igual ao antigo: ' + q);
   assert.equal(depois.settings.theme, 'dark', 'Até a aparência');
@@ -117,7 +118,7 @@ test('Guarda sozinha só quando algo mudou, de 3 em 3 horas e ao sair', async ({
   await c.muda('Terceira'); await c.atrasa(20 * 6e4); await sai(); assert.equal(c.enviou(), 2, 'Saiu e voltou logo: não repete');
   await c.atrasa(40 * 6e4); await sai(); assert.equal(c.enviou(), 3, 'Saiu do app: guarda');
   // Sem internet: diz na caixa, não insiste a cada minuto e volta sozinha.
-  c.rede = false; await c.muda('Quarta'); await c.atrasa(4 * HORA); assert.equal(await sozinha(), false); await c.caixa();
+  c.rede = false; await c.muda('Quarta'); await c.atrasa(4 * HORA); assert.equal(await sozinha(), false); await c.caixa(); await c.p.locator(CAIXA + ' > summary').click();
   await c.p.locator(CAIXA).getByText('Sem internet').waitFor(); const vezes = c.pedidos.length; c.rede = true;
   assert.equal(await sozinha(), false, 'Espera um pouco antes de insistir'); assert.equal(c.pedidos.length, vezes);
   await c.faz(async () => { dispatchEvent(new Event('online')); await cpOcupado }); assert.equal(c.enviou(), 4);
@@ -152,11 +153,63 @@ test('Celular que perdeu os dados não põe cópia vazia por cima', async ({ n, 
 test('Celular em uso: a cópia se junta e nada é apagado', async ({ k, novo }) => {
   const a = await novo(); await a.muda('Do antigo'); await a.liga();
   const b = await novo(); await b.muda('Do novo'); await b.caixa(); await b.toca('cp-traz');
-  await b.p.locator('.modal').getByText('Junta com os dados deste celular. Não apaga nada.').waitFor(); await b.toca('cp-escolhe'); await b.diz('Backup restaurado');
+  await b.p.locator('.modal').getByText('Trazer junta com os dados deste celular, sem apagar nada.').waitFor(); await b.toca('cp-escolhe'); await b.diz('Backup restaurado');
   const nomes = (await b.dados()).tasks.map(t => t.name + ' ' + t.categories); for (const t of ['Do antigo Cozinha', 'Do novo Cozinha']) assert.ok(nomes.includes(t), t); assert.equal(new Set(nomes).size, nomes.length, 'Sem repetir');
   // Trazer pede sempre a digital, mesmo com a cópia já ligada: pode haver mais de uma chave na conta.
-  await b.caixa(); const usos = k.usos; await b.toca('cp-traz'); await b.p.locator('.modal .uso-row').first().waitFor(); assert.equal(k.usos, usos + 1);
+  await b.caixa(); const usos = k.usos; await b.toca('cp-traz'); await b.p.locator('.modal .trash-list li').first().waitFor(); assert.equal(k.usos, usos + 1);
   assert.equal(await b.p.locator('.modal').getByText('também guarda sozinho').count(), 0, 'Este já guarda');
+});
+
+// A cópia de agora vira a de outro dia, como se o app tivesse guardado antes. A hora do celular (vez) fica: ela faz parte do lacre.
+const envelhece = (n, dias) => { for (const o of n.env.COPIA.l.values()) o.ctx.storage.sql.exec("UPDATE copias SET em = em - ?, dia = ? WHERE dia NOT LIKE 'dia -%'", dias * 24 * HORA, 'dia -' + dias) };
+const linhas = c => c.p.locator('.modal .trash-list li').allTextContents();
+
+test('Apagar uma cópia: ali na lista, só aquela, sem pedir a digital de novo', async ({ n, k, novo }) => {
+  const c = await novo(); await c.muda('Antiga'); await c.liga(); envelhece(n, 2); await c.muda('Nova'); await c.toca('cp-agora'); await c.diz('Cópia guardada'); assert.equal(noServidor(n).length, 2);
+  await c.toca('cp-traz'); await c.p.locator('.modal .trash-list li').nth(1).waitFor(); const usos = k.usos, antes = await linhas(c), atual = noServidor(n).find(x => !x.dia.startsWith('dia -')).id;
+  const lixeiras = c.p.locator('.modal [data-action="cp-apaga"]'); for (const b of await lixeiras.all()) { const r = await b.boundingBox(); assert.ok(r.width >= 40 && r.height >= 40, 'dá para acertar com o dedo') }
+  // Pergunta antes e diz qual é. Cancelar volta para a lista, igual.
+  await lixeiras.nth(1).click(); const data = antes[1].match(/^[\d/]+, [\d:]+/)[0]; assert.ok((await c.p.locator('.modal').textContent()).includes(data), 'diz qual'); await c.toca('ask-no');
+  await lixeiras.nth(1).waitFor(); assert.deepEqual(await linhas(c), antes); assert.equal(noServidor(n).length, 2);
+  await lixeiras.nth(1).click(); await c.toca('ask-yes'); await c.diz('Cópia apagada do servidor'); await c.p.locator('.modal .trash-list li').waitFor();
+  assert.deepEqual(await linhas(c), antes.slice(0, 1), 'A outra continua na lista'); assert.deepEqual(noServidor(n).map(x => x.id), [atual], 'E no servidor'); assert.equal(k.usos, usos, 'Sem digital de novo');
+  await c.toca('cp-escolhe'); await c.diz('Backup restaurado'); assert.match(await c.p.locator(CAIXA).textContent(), /Backup em dia.*hoje/); assert.deepEqual(k.tiradas, []);
+});
+
+test('Apagou a mais nova deste celular: a situação diz a verdade, e o app guarda outra quando algo muda', async ({ n, k, novo }) => {
+  const c = await novo(); await c.muda('Antiga'); await c.liga(); envelhece(n, 2); const velha = await c.faz(() => { cpPoe({ ...cpLe(), em: cpLe().em - 1 }); return cpLe().em + 1 }); await c.muda('Nova'); await c.toca('cp-agora'); await c.diz('Cópia guardada');
+  const apaga = async () => { await c.toca('cp-traz'); await c.p.locator('.modal [data-action="cp-apaga"]').first().click(); const t = await c.p.locator('.modal').textContent(); await c.toca('ask-yes'); await c.diz('Cópia apagada do servidor'); await c.faz(() => document.querySelector('#toast').classList.remove('show')); return t };
+  assert.match(await apaga(), /guarda outra/, 'Avisa que o app vai guardar de novo'); assert.equal(await c.faz(() => cpLe().em), velha, 'Passa a valer a que sobrou'); await c.toca('close');
+  assert.equal(await c.faz(() => cpManda()), false, 'Não põe de volta na hora: nada mudou'); assert.equal(noServidor(n).length, 1);
+  // Apagou a última: a cópia continua ligada, sem nada guardado, e volta sozinha.
+  await apaga(); await c.p.locator('.modal').waitFor({ state: 'detached' }); assert.deepEqual(noServidor(n), []); assert.ok(await c.faz(() => cpLe()), 'Continua ligada'); assert.deepEqual(k.tiradas, []);
+  assert.match(await c.p.locator(CAIXA).textContent(), /Cópia ligada.*Ainda não guardou nada/);
+  await c.toca('cp-traz'); await c.diz('Nenhuma cópia'); assert.equal(await c.p.locator('.modal').count(), 0, 'Sem janela vazia');
+  await c.muda('Mais uma'); assert.equal(await c.faz(() => cpManda()), true); assert.equal(noServidor(n).length, 1); assert.match(await c.p.locator(CAIXA).textContent(), /Backup em dia/);
+});
+
+test('Apagou a última com a cópia desligada aqui: não sobra nada no servidor nem a chave no celular', async ({ n, k, novo }) => {
+  const a = await novo(); await a.muda('Do antigo'); await a.liga(); const id = k.chaves[0].id, b = await novo(); await b.caixa(); await b.toca('cp-traz'); await b.toca('cp-apaga');
+  assert.match(await b.p.locator('.modal').textContent(), /única/); await b.toca('ask-yes'); await b.diz('Cópia apagada do servidor'); await b.p.locator('.modal').waitFor({ state: 'detached' });
+  assert.deepEqual(noServidor(n), []); assert.equal([...n.env.COPIA.l.values()][0].ctx.storage.m.size, 0, 'O lugar fecha'); assert.deepEqual(k.tiradas, [{ rpId: 'localhost', credentialId: id }]);
+});
+
+test('Apagar uma cópia deu errado: diz o motivo, e ela continua na lista', async ({ n, novo }) => {
+  const c = await novo(); await c.muda('X'); await c.liga(); const tenta = async aviso => { await c.toca('cp-apaga'); await c.toca('ask-yes'); await c.diz(aviso); await c.p.locator('.modal .trash-list li').waitFor(); assert.equal(noServidor(n).length, 1) };
+  await c.toca('cp-traz'); await c.p.locator('.modal .trash-list li').waitFor(); c.rede = false; await tenta('Confira a internet'); c.rede = true; c.antigo = true; await tenta('não respondeu direito'); c.antigo = false;
+  assert.match(await c.p.locator(CAIXA).textContent(), /Backup em dia/); await c.toca('cp-apaga'); await c.toca('ask-yes'); await c.diz('Cópia apagada'); assert.deepEqual(noServidor(n), []);
+});
+
+test('Apagar com a internet lenta: a linha diz Apagando, e a janela que a pessoa fechou não volta', async ({ n, novo }) => {
+  const c = await novo(), li = c.p.locator('.modal .trash-list li'), segura = () => { let solta; c.segura = new Promise(r => { solta = r }); return solta };
+  await c.muda('A'); await c.liga(); envelhece(n, 4); await c.muda('B'); await c.toca('cp-agora'); await c.diz('Cópia guardada'); envelhece(n, 2); await c.muda('C'); await c.faz(() => { document.querySelector('#toast').classList.remove('show') }); await c.toca('cp-agora'); await c.diz('Cópia guardada'); assert.equal(noServidor(n).length, 3);
+  await c.toca('cp-traz'); await li.nth(2).waitFor(); let solta = segura();
+  await li.nth(2).locator('[data-action="cp-apaga"]').click(); await c.toca('ask-yes'); await li.nth(2).getByText('Apagando…').waitFor(); assert.deepEqual([await li.nth(2).locator('button').count(), await li.first().locator('button').count()], [0, 2], 'As outras continuam com os botões');
+  // Apagar outra enquanto a primeira não terminou: as duas saem, e nenhuma volta para a lista.
+  await li.nth(1).locator('[data-action="cp-apaga"]').click(); await c.toca('ask-yes'); await li.nth(1).getByText('Apagando…').waitFor(); solta(); await c.p.waitForFunction(() => document.querySelectorAll('.modal .trash-list li').length === 1); assert.equal(noServidor(n).length, 1); assert.equal(await li.getByText('Apagando…').count(), 0);
+  // Fechou a janela e foi para outra tela: a lista não aparece por cima.
+  await c.faz(() => { document.querySelector('#toast').classList.remove('show') }); solta = segura(); await c.toca('cp-apaga'); await c.toca('ask-yes'); await li.getByText('Apagando…').waitFor(); await c.toca('close'); await c.faz(() => go('rotas')); solta(); await c.diz('Cópia apagada do servidor');
+  await c.p.waitForTimeout(100); assert.equal(await c.p.locator('.modal').count(), 0); assert.deepEqual(noServidor(n), []);
 });
 
 test('Desligar apaga do servidor na hora, e a chave só sai do celular quando não abre mais nada', async ({ n, k, novo }) => {

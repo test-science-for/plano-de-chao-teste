@@ -115,6 +115,7 @@ await test('Baixar fotos abre a folha do iPhone uma vez, com todas', async page 
   const r = await page.evaluate(() => ({ folhas: folhas.map(f => f.files.length + (f.text ? ' com texto' : '')), baixou, enviadas: state.photos.filter(p => p.sharedAt).length, aviso: document.querySelector('#toast.show')?.textContent || '' }));
   assert.deepEqual(r, { folhas: ['3'], baixou: 0, enviadas: 0, aviso: '' });
   await page.evaluate(() => go('backup'));
+  await page.locator('[data-edit="bk-arq"] summary').click();
   await page.locator('[data-action="download-backup"]').click();
   await page.waitForTimeout(100);
   assert.deepEqual(await page.evaluate(() => [folhas.length, folhas[1].files[0].name.startsWith('plano-de-chao-backup-'), baixou]), [2, true, 0], 'backup');

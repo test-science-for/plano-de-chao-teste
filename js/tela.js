@@ -58,7 +58,6 @@ document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active'
 {const s=document.querySelector('.topbar .voltar');if(s)s.hidden=!DO_MENU.includes(view)}
 paintUpdate();
 hydratePhotos();
-if(view==='fotos'||view==='backup')updateStorage();
 if(view==='config')paintPerms();
 paintUpdate();
 if(popId){const p=document.querySelector('.check[data-id="'+popId+'"]');popId=null;if(p&&p.checked)p.closest('.compact-row,.list-row')?.classList.add('pop')}}
@@ -80,7 +79,9 @@ document.addEventListener('click',e=>{const n=campoNum;if(n?.t!==e.target)return
 let touch0=null;
 document.addEventListener('touchstart',e=>{const p=e.touches[0];touch0=p?{x:p.clientX,y:p.clientY}:null},{passive:true});
 document.addEventListener('touchmove',e=>{const a=document.activeElement,p=e.touches[0];if(!touch0||!p||!a||!(a.matches('textarea')||a.matches('input')&&!/^(checkbox|radio|range|file|hidden)$/.test(a.type)))return;const dx=Math.abs(p.clientX-touch0.x),dy=Math.abs(p.clientY-touch0.y);if(dy>12&&dy>dx){a.blur();try{getSelection()?.removeAllRanges()}catch{}touch0=null}},{passive:true});
-function modal(title,body){somAviso();history.pushState({m:1},'');setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal"><div class="modal-head"><h2>'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
+// Uma janela atrás da outra ocupa um lugar só no Voltar do celular, e guarda em que tela ela abriu.
+const marcaJanela=()=>{if(!history.state?.m)history.pushState({m:1,v:view},'')};
+function modal(title,body){somAviso();marcaJanela();setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal"><div class="modal-head"><h2>'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
 function categories(form){return [...form.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)}
 function addBatchInputs(id,name){const box=document.querySelector('#'+id);if(box)box.insertAdjacentHTML('beforeend','<input class="input" name="'+name+'" placeholder="'+esc(box.querySelector('input')?.placeholder||'Nome do item')+'">')}
 function seg(name,opts,cur){return '<div class="seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="seg-btn'+(cur===v?' is-active':'')+'" data-action="pick-'+name+'" data-v="'+v+'">'+l+'</button>').join('')+'</div>'}

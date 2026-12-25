@@ -44,7 +44,7 @@ v.on('contentLoad',e=>{const d=e.content.data;if(d.src)return;e.preventDefault()
 v.on('loadComplete',e=>{const d=e.content.data,m=e.content.element;if(e.isError||!m?.naturalWidth||(m.naturalWidth===d.w&&m.naturalHeight===d.h))return;d.w=d.width=m.naturalWidth;d.h=d.height=m.naturalHeight;setTimeout(()=>troca(d),0)});
 v.on('uiRegister',()=>v.ui.registerElement({name:'pe',order:9,isButton:false,appendTo:'root',html:'',onInit:el=>{v.on('change',()=>pswpPe(el));v.on('pe',()=>pswpPe(el))}}));
 v.on('destroy',()=>{pswp=null;for(const u of photoUrls.values())URL.revokeObjectURL(u);photoUrls.clear();if(!v.semVolta){pswpVolta=true;history.back()}});
-history.pushState({m:1},'');
+history.pushState({m:1,v:view},'');
 v.init()}
 // O PhotoSwipe não fecha enquanto ainda está abrindo: nesse caso, fecha assim que terminar.
 function pswpSai(){const v=pswp;if(v.opener.isOpen)v.close();else v.on('openingAnimationEnd',()=>setTimeout(()=>v.close(),0))}
@@ -62,7 +62,6 @@ const idbPut=(id,blob)=>idbTx('readwrite',st=>st.put({id,blob})).then(x=>x!==nul
 const idbGet=id=>idbTx('readonly',st=>st.get(id)).then(x=>(x&&x.blob)||null);
 const idbDel=id=>idbTx('readwrite',st=>st.delete(id));
 const safeName=v=>String(v||'foto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'foto';
-const bigTxt=n=>n>=1073741824?(n/1073741824).toFixed(n<10737418240?1:0).replace('.',',')+' GB':mbTxt(n);
 const mbTxt=n=>(n/1048576).toFixed(n<10485760?1:0).replace('.',',')+' MB';
 const ago=v=>{const d=Math.floor((Date.now()-new Date(v))/864e5);return d<=0?'hoje':d===1?'há 1 dia':'há '+d+' dias'};
 const photoCat=c=>c==='Rotas'?routeFilter:c==='Tarefas'?taskFilter:c==='Lançamentos'?presetCategory:'';
@@ -148,7 +147,7 @@ if(!navigator.mediaDevices?.getUserMedia){if(input)input.click();else go('fotos'
 camCtx=context;
 camCat=cat;
 camN=0;
-history.pushState({m:1},'');
+marcaJanela();
 document.querySelector('#modal-root').innerHTML='<div class="acam" role="dialog" aria-label="Câmera"><div class="acam-w"><video id="cam-video" class="acam-v" autoplay playsinline muted></video></div><div class="acam-bot"><b class="acam-msg">'+esc(cat||context)+'</b><p class="cam-count" id="cam-count" aria-live="polite">Nenhuma foto ainda</p><div class="button-row">'+btn('Concluir','close','','big')+btn(ic('cam')+'<span>Tirar foto</span>','cam-shot','','primary big')+'</div></div></div>';
 try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});const v=document.querySelector('#cam-video');if(v){mostraCam(v);v.srcObject=camStream}else stopCam()}catch{stopCam();document.querySelector('#modal-root').innerHTML='';toast('Câmera indisponível. Abrindo a galeria.');if(input)input.click()}}
 async function camShot(){const v=document.querySelector('#cam-video');if(!v||!v.videoWidth)return;const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);stampCanvas(c,camCat||camCtx);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78));if(!blob)return;if(!await storePhoto(blob,photoMeta(camCtx,camCat))){toast('Celular sem espaço para fotos. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return}camN++;save();askPersist();const t=document.querySelector('#cam-count');if(t)t.textContent=camN+(camN>1?' fotos tiradas':' foto tirada');buzz(50)}

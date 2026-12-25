@@ -112,7 +112,7 @@ await test('Excluir, restaurar, ordenar, rodada, categoria e desmarcar passam pa
   await plantao(a); await liga(a, b);
   const id = await a.faz(() => { const r = state.routes[4]; keepUndo(); state.routes = state.routes.filter(x => x !== r); trashIt(r, 'route'); save(); return r.id });
   await troca(a, b); assert.ok(!(await b.dados()).routes.some(r => r.id === id)); assert.ok((await b.dados()).trash.some(r => r.id === id)); await iguais(a, b);
-  await b.faz(id => { go('backup'); document.querySelector('[data-action="restore-trash"][data-id="' + id + '"]').click() }, id); await troca(b, a);
+  await b.faz(id => { go('backup'); excluidos(); document.querySelector('[data-action="restore-trash"][data-id="' + id + '"]').click() }, id); await troca(b, a);
   assert.ok((await a.dados()).routes.some(r => r.id === id), 'Voltou nos dois'); await iguais(a, b);
   await a.faz(() => { state.routes.reverse(); state.routeCats.push('Nova|/cat'); state.presets['Doces'] = ['B', 'A']; save() }); await troca(a, b); await iguais(a, b);
   assert.deepEqual((await b.dados()).routes.map(r => r.id), (await a.dados()).routes.map(r => r.id), 'Mesma ordem'); assert.deepEqual((await b.dados()).presets.Doces, ['B', 'A']);
