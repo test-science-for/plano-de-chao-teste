@@ -1,9 +1,10 @@
 // Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
 // Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
-['25/12/2026','0.114','home','Tela no lugar depois de deitar o iPhone','Deitar o iPhone e voltar não deixa mais a tela fora do lugar nem corta a barra de baixo. No iPhone, a tela acompanha o celular. No Android instalado, o app continua só na vertical.'],
+['25/12/2026','0.115','bell','Backup completo e aviso de validade','Em celular novo, restaurar o backup deixa tudo igual, com as configurações. Um lembrete novo avisa o que vence até amanhã. Compartilhar fotos manda só as novas. Relatar problema envia direto pelo app.'],
+['25/12/2026','0.114','home','Tela no lugar no iPhone','Deitar o iPhone e voltar não tira mais a tela do lugar nem corta a barra de baixo.'],
 ['24/12/2026','0.111','home','Barra firme no iPhone','No iPhone, a barra de baixo fica presa no fundo da tela. Arrastar a tela não solta mais a barra nem o topo.'],
-['24/12/2026','0.110','home','Menos toques, números certos','Toque num número e digite: ele troca, sem apagar antes. Em Relatórios, o que você digita já entra, e cada plantão começa em branco. Lote salvo tem Desfazer, e tocar no total do resumo corrige. Validade digitada sem unidade segue a que já estava. Na Dupla, o ano pode ter 4 números, Limpar pergunta antes e a data de hoje mudada vale só naquele dia. No Plantão, Tarefas conta a lista do turno e Rotas mostra a hora em que foi feita.'],
+['24/12/2026','0.110','home','Menos toques, números certos','Toque num número e digite: ele troca, sem apagar antes. Em Relatórios, cada plantão começa em branco. Lote salvo tem Desfazer, e tocar no total do resumo corrige.'],
 ['24/12/2026','0.109','home','Sempre em pé no Android','No Android, o app instalado fica só na vertical.'],
 ['24/12/2026','0.107','home','Quanto falta para o pico','No Plantão, cada pico mostra quanto tempo falta, como “em 25 min”. O tempo anda sozinho com a tela aberta.'],
 ['24/12/2026','0.104','bell','Lembretes com o app fechado','Os lembretes de pico, tarefas, rota e relatório da hora chegam mesmo com o app fechado. Escolha quais em Configurações › Notificações e lembretes. No iPhone, o app precisa estar instalado na Tela de Início.'],
@@ -59,4 +60,6 @@ const NOVIDADES=[
 ['17/12/2026','0.43','sound','Retorno por vibração','O app vibra ao marcar itens e ajustar quantidades, com opção de desativar em Configurações.'],
 ['17/12/2026','0.27','bell','Lembretes e atualizações','Lembrete do relatório hora a hora e verificação de novas versões em Configurações.'],
 ['16/12/2026','0.12','share','Compartilhamento com legenda','Fotos são enviadas ao WhatsApp em lotes, com a legenda da rota já preenchida.']];
-function novidades(){return head('Novidades')+'<ol class="news">'+NOVIDADES.map(([d,v,i,t,x])=>'<li><span class="news-dot" aria-hidden="true">'+ic('ok')+'</span><article class="news-card"><h2>'+ic(I[i]?i:'star')+'<span>'+t+'</span></h2><ul class="news-list">'+x.split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/).map(f=>'<li>'+f+'</li>').join('')+'</ul><footer><span>'+d+'</span><b>v'+v+'</b></footer></article></li>').join('')+'</ol>'}
+const novCards=l=>'<ol class="news">'+l.map(([d,v,i,t,x])=>'<li><span class="news-dot" aria-hidden="true">'+ic('ok')+'</span><article class="news-card"><h2>'+ic(I[i]?i:'star')+'<span>'+t+'</span></h2><ul class="news-list">'+x.split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/).map(f=>'<li>'+f+'</li>').join('')+'</ul><footer><span>'+d+'</span><b>v'+v+'</b></footer></article></li>').join('')+'</ol>';
+// As cinco mais novas à vista; o resto só abre se a pessoa quiser.
+function novidades(){return head('Novidades')+novCards(NOVIDADES.slice(0,5))+'<details class="av-more" data-edit="nov-antes"'+(openEdits.has('nov-antes')?' open':'')+'><summary>Ver mais '+(NOVIDADES.length-5)+'</summary>'+novCards(NOVIDADES.slice(5))+'</details>'}

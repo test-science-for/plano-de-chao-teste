@@ -1,17 +1,18 @@
-// Servidor do Plano de Chão: toca o lembrete na hora certa com o app fechado, e soma quantos celulares usam o app (painel.js).
+// Servidor do Plano de Chão: toca o lembrete na hora certa com o app fechado, soma quantos celulares usam o app e guarda os relatos de problema (painel.js).
 // Avisos: guarda por celular só o endereço do aviso (que o próprio navegador cria), os horários e o tipo de cada um. Nada do plantão passa por aqui.
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_TROCA, ROTAS_LIGAR } from './ligar.js';
-import { lerUso } from './painel.js';
-import { ehDono, entrar, temSenha } from './porta.js';
-import { assinar, deB64, embaralhar, novaChave } from './push.js';
+import { lerRelato, lerUso } from './painel.js';
+import { ehDono, entrar, gastaLugar, temSenha } from './porta.js';
+import { assinar, deB64, novaChave } from './push.js';
 import { MAX_FOLHA, quadro } from './quadro.js';
 import { MAX_RELATORIO, relatorio } from './relatorio.js';
+import { tocar } from './tocar.js';
 import { MAX_VOZ, voz } from './voz.js';
 export { Convite, Sala } from './ligar.js';
 export { Painel } from './painel.js';
 
-const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN;
+const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN, RELATOS_POR_LUGAR = 10, RELATOS_POR_DIA = 200;
 // Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
 const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /quadro': MAX_FOLHA, 'POST /relatorio': MAX_RELATORIO, 'POST /ligar/troca': MAX_TROCA };
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
@@ -20,6 +21,7 @@ const TIPOS = {
   relatorio: ['Relatório da hora', 'Hora de enviar o relatório para o grupo', 'relatorios'],
   pico: ['Pico em 15 minutos', 'Confira as áreas do plantão', 'plantao'],
   tarefa: ['Tarefa agora', 'Tem tarefa marcada para este horário', 'tarefas'],
+  validade: ['Produto perto de vencer', 'Confira as datas na Dupla checagem', 'dupla'],
   teste: ['Teste de aviso', 'Os avisos chegam com o app fechado', 'plantao'],
 };
 // Só os serviços de aviso do Google, da Apple, da Mozilla e da Microsoft. Assim ninguém usa o servidor para chamar outro site.
@@ -47,6 +49,7 @@ function lerLista(l, agora) {
   return out.sort((a, b) => a[0] - b[0]);
 }
 
+const lembrete = ([at, tipo]) => { const [title, body, go] = TIPOS[tipo]; return { title, body, tag: tipo, data: { at, tipo, go } }; };
 const nome = async endpoint => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // Uma linha por rota: recebe o pedido, o ambiente e `diz`, que responde em JSON. As que custam cota usam ehDono e gasta (porta.js).
@@ -76,6 +79,28 @@ const ROTAS = {
   'POST /voz': voz,
   'POST /quadro': quadro,
   'POST /relatorio': relatorio,
+  // Qualquer pessoa manda, com limite por lugar e por dia. Ler e apagar é só do dono.
+  'POST /relato': async (req, env, diz) => {
+    const r = lerRelato(await lerCorpo(req));
+    if (!r) return diz({ erro: 'formato' }, 400);
+    const cheio = await gastaLugar(env, req, 'relato', RELATOS_POR_LUGAR, RELATOS_POR_DIA);
+    if (cheio) return diz({ erro: cheio === 'lugar' ? 'limite deste celular' : 'limite do dia' }, 429);
+    await env.PAINEL.getByName('painel').relatar(r); return diz({ ok: true });
+  },
+  'POST /relato/apagar': async (req, env, diz) => {
+    if (!await ehDono(req, env)) return diz({ erro: 'senha' }, 401);
+    const d = await lerCorpo(req);
+    if (!Number.isSafeInteger(d?.id)) return diz({ erro: 'formato' }, 400);
+    await env.PAINEL.getByName('painel').apagarRelato(d.id); return diz({ ok: true });
+  },
+  // O celular do dono pede para ser avisado de erro e relato novos. Desligar não pede senha: basta ser o próprio celular.
+  'POST /vigia': async (req, env, diz) => {
+    const d = await lerCorpo(req), sub = lerAssinatura(d?.assinatura, env);
+    if (!sub || typeof d.liga !== 'boolean') return diz({ erro: 'formato' }, 400);
+    if (d.liga && !await ehDono(req, env)) return diz({ erro: 'senha' }, 401);
+    const painel = env.PAINEL.getByName('painel'), n = await nome(sub.endpoint);
+    await (d.liga ? painel.vigiar(n, sub) : painel.largar(n)); return diz({ ok: true });
+  },
   'GET /painel': async (req, env, diz) => await ehDono(req, env) ? diz(await env.PAINEL.getByName('painel').resumo()) : diz({ erro: 'senha' }, 401),
 };
 
@@ -121,7 +146,7 @@ export class Celular extends DurableObject {
     const agora = Date.now(), hora = d.lista.filter(x => x[0] <= agora + 1000 && x[0] > agora - VALE);
     const falhou = [];
     for (const x of hora) {
-      const r = await this.tocar(d.sub, x);
+      const r = await tocar(this.env, d.sub, lembrete(x), VALE / 1000);
       if (r === 'saiu') return this.sumiu(d.sub);
       if (r === 'depois') falhou.push(x);
     }
@@ -138,24 +163,6 @@ export class Celular extends DurableObject {
   async sumiu(sub) {
     const d = await this.ctx.storage.get('d');
     if (d && d.sub.keys.auth === sub.keys.auth) await this.apagar();
-  }
-
-  async tocar(sub, [t, tipo]) {
-    const [title, body, go] = TIPOS[tipo], app = this.env.APP;
-    // Formato declarativo: no iPhone o aviso aparece mesmo se o app não acordar. No Android, o sw.js lê o mesmo texto.
-    const texto = JSON.stringify({ web_push: 8030, mutable: true, notification: { title, body, navigate: app + '?go=' + go, lang: 'pt-BR', tag: tipo, icon: app + 'icons/icon-192.png', data: { at: t, tipo, go }, mutable: true } });
-    try {
-      const { chave, jwt } = await this.env.COFRE.getByName('cofre').cracha(new URL(sub.endpoint).origin);
-      const res = await fetch(sub.endpoint, {
-        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000), body: await embaralhar(texto, sub.keys),
-        headers: { Authorization: 'vapid t=' + jwt + ', k=' + chave, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(VALE / 1000), Urgency: 'high' },
-      });
-      await res.body?.cancel();
-      if (res.ok) return 'foi';
-      console.warn('aviso recusado', res.status, new URL(sub.endpoint).hostname);
-      if (res.status === 404 || res.status === 410 || res.status === 403) return 'saiu';
-      return res.status === 429 || res.status >= 500 ? 'depois' : 'foi';
-    } catch (e) { console.warn('aviso sem resposta', e?.message); return 'depois'; }
   }
 }
 

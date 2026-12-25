@@ -34,6 +34,7 @@ let failed = 0;
 async function fresh({ shift = true, padrao = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
+  if (process.env.ESPERA) page.setDefaultTimeout(+process.env.ESPERA); // ESPERA=5000 desiste mais cedo, para quando o teste ainda está sendo escrito
   // O padrão da loja entra sozinho no app de verdade; nos testes ele fica de fora, menos no teste dele.
   if (!padrao) await page.route('**/padrao-loja.json*', r => r.fulfill({ status: 404 }));
   const errors = [];
@@ -46,6 +47,14 @@ async function fresh({ shift = true, padrao = false } = {}) {
 const data = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 const nav = (page, v) => page.locator(`nav [data-view="${v}"]`).click();
 const more = async (page, v) => { await nav(page, 'mais'); await page.locator(`.quick[data-view="${v}"]`).click(); };
+// Datas contadas a partir do dia do plantão, no formato da Dupla.
+const naDupla = (page, itens, abriu = '17:40') => page.evaluate(([itens, abriu]) => {
+  const sh = shift(), [y, m, d] = sh.date.split('-').map(Number), [h, mi] = abriu.split(':').map(Number); sh.period = 'noite'; sh.createdAt = new Date(y, m - 1, d, h, mi, 20).toISOString();
+  const br = n => { const t = new Date(y, m - 1, d + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }, c = state.checkCats[0];
+  state.checkCats.forEach(k => { state.checks[k] = [] }); state.checks[c] = itens.map(([name, n], i) => ({ id: 'v' + i, name, date: n === null ? '' : br(n), done: false }));
+  Object.assign(state.settings, { remindPeak: false, remindHourly: false, remindReport: false, remindTasks: false, remindDue: true }); save();
+  return { c, l: agenda(new Date(y, m - 1, d, 18).getTime()).map(x => [x.tipo, timeBR(new Date(x.at)), x.title, x.body, x.go]) };
+}, [itens, abriu]);
 
 // Arrasta a linha pela alça ≡, como o dedo faria: segura, desce aos poucos e solta.
 async function dragRow(page, row, by) {
@@ -98,6 +107,26 @@ await test('Abrir o plantão mostra a data, o Agora e o Resumo', async page => {
   assert.equal(await page.locator('.now-tile').count(), 3, 'sem atalho do Check-list (em teste)');
   assert.ok(await page.locator('text=Resumo da operação').isVisible());
 });
+
+{
+  const t = async page => {
+    await nav(page, 'tarefas');
+    const c = page.locator('.check[data-action="toggle-task"]').first();
+    await page.evaluate(() => { window.vibrou = 0; navigator.vibrate = () => { window.vibrou++; return true; }; });
+    await c.click();
+    assert.equal(await c.isChecked(), false, 'o que não é guardado não fica marcado');
+    assert.match(await page.locator('.modal').textContent(), /Nenhum plantão aberto/);
+    assert.equal(await page.evaluate(() => window.vibrou), 0);
+    assert.ok((await data(page)).tasks.every(x => !x.doneBy.length));
+    await page.locator('.modal [data-action="open-shift"]').click();
+    await page.locator('.modal [data-action="start-shift"]').click();
+    assert.equal(await page.evaluate(() => view), 'tarefas', 'continua em Tarefas');
+    await c.click(); assert.equal(await c.isChecked(), true);
+    assert.equal((await data(page)).tasks.filter(x => x.doneBy.length).length, 1);
+  };
+  t.options = { shift: false };
+  await test('Tarefas sem plantão aberto: avisa em vez de marcar, e abre o plantão ali mesmo', t);
+}
 
 await test('Marcar um item de rota avança a barra e fica salvo', async page => {
   await nav(page, 'rotas');
@@ -695,8 +724,6 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
   assert.equal(await page.locator('.modal [data-action="fb-copy"]').count(), 0, 'sem Copiar texto');
-  const sb = await page.locator('.modal [data-action="fb-send"]').boundingBox(), mb = await page.locator('.modal form').boundingBox();
-  assert.ok(sb.width > mb.width * .9, 'Enviar no WhatsApp sozinho na largura toda');
   await page.locator('#fb-text').fill('Teste do relato');
   await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
   await page.locator('[data-action="fb-send"]').click();
@@ -734,6 +761,79 @@ await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', asy
     assert.equal(after.shifts.length >= 1, true);
     assert.deepEqual(other.errors, []);
   } finally { await other.ctx.close(); }
+});
+
+// Arquivo de backup igual ao que o app cria, a partir do celular `page`.
+const fazBackup = async page => { const t = await page.evaluate(() => JSON.stringify({ format: 'plano-de-chao-backup', createdAt: now(), data: { ...state, photos: [], photoTrash: [] } })); return { name: 'backup.txt', mimeType: 'text/plain', buffer: Buffer.from(t) } };
+const restaura = async (page, file) => { await more(page, 'backup'); await page.locator('#import-file').setInputFiles(file); await page.waitForFunction(() => /restaurado/.test(document.querySelector('#toast')?.textContent || '')); };
+
+await test('Backup em celular sem uso: fica igual ao do arquivo, com configurações, textos e lojas', async page => {
+  await page.evaluate(() => {
+    Object.assign(state.settings, { theme: 'dark', warnDays: 12, labor: { Cozinha: [[10, 1], [null, 2]] }, remindHourlyMin: 20 });
+    state.shareMsgs = { 'Rotas|Cozinha': 'Texto dele' }; lojaDe().atual = 'Loja A'; state.duplaLojas.outras['Loja B'] = { cats: ['Seco'], checks: { Seco: [{ id: 'b1', name: 'ARROZ', date: '01/02/28', done: true }] }, fora: {} };
+    state.routes = state.routes.slice(3); state.routes[0].name = 'Nome trocado por ele'; state.routes[0].checkedBy = [shift().id]; state.tasks[0].times = ['10:00'];
+    state.checks[state.checkCats[0]][0].date = '05/06/28'; save();
+  });
+  const antes = await data(page), file = await fazBackup(page);
+  // O padrão da loja entra sozinho, e um plantão vazio também não é uso.
+  const outro = await fresh({ padrao: true });
+  try {
+    await outro.page.waitForFunction(() => state.settings.padraoLoja);
+    await more(outro.page, 'backup');
+    assert.match(await outro.page.locator('#app').textContent(), /ainda está sem uso/);
+    await restaura(outro.page, file);
+    const depois = await data(outro.page);
+    for (const k of Object.keys(antes)) if (!['settings', 'shifts', 'validades', 'photos'].includes(k)) assert.deepEqual(depois[k], antes[k], k + ' voltou igual');
+    assert.ok(depois.shifts.some(s => s.id === antes.currentShiftId));
+    for (const k of ['theme', 'warnDays', 'labor', 'remindHourlyMin']) assert.deepEqual(depois.settings[k], antes.settings[k], k);
+    assert.equal(await outro.page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.className).then(t => /dark/.test(t)), true, 'a aparência também');
+    assert.ok(await outro.page.evaluate(k => JSON.parse(localStorage.getItem(k + ':antes-restaurar')).routes.length, KEY), 'guarda uma cópia do que havia');
+    // Agora está em uso: restaurar de novo junta, sem trocar o que ele mudou aqui.
+    await outro.page.evaluate(() => { state.settings.theme = 'light'; state.routes[0].name = 'Mudou depois'; save(); });
+    await restaura(outro.page, file);
+    const fim = await data(outro.page);
+    assert.equal(fim.settings.theme, 'light'); assert.equal(fim.routes[0].name, 'Mudou depois');
+    assert.deepEqual(outro.errors, []);
+  } finally { await outro.ctx.close(); }
+});
+
+await test('Backup em celular já usado: junta textos, lojas e marcações, sem repetir tarefa', async page => {
+  const velho = await page.evaluate(() => {
+    const s = shift(); state.shareMsgs = { 'Rotas|Cozinha': 'Do backup', 'Tarefas|SMP': 'Só no backup' };
+    lojaDe().outras['Loja B'] = { cats: [], checks: {}, fora: {} };
+    state.routes[0].checkedBy = [s.id]; state.routes[0].checkedAt = { [s.id]: now() };
+    const t = state.tasks.find(x => x.name === 'Estocagem' && x.categories[0] === 'Diurno'); t.doneBy = [s.id]; t.times = ['09:00']; save(); return s.id;
+  });
+  const file = await fazBackup(page), outro = await fresh();
+  try {
+    const meu = await outro.page.evaluate(() => { const s = shift(); state.shareMsgs = { 'Rotas|Cozinha': 'Deste celular' }; state.settings.theme = 'dark'; state.routes[1].checkedBy = [s.id]; state.logs.push({ id: 'l1', shiftId: s.id, type: 'Breaks', items: [], at: now() }); save(); return s.id; });
+    const n = (await data(outro.page)).tasks.length;
+    await restaura(outro.page, file);
+    const d = await data(outro.page), est = d.tasks.filter(t => t.name === 'Estocagem' && t.categories[0] === 'Diurno');
+    assert.equal(d.tasks.length, n, 'nenhuma tarefa em dobro'); assert.equal(est.length, 1);
+    assert.deepEqual(est[0].doneBy, [velho]); assert.deepEqual(est[0].times, ['09:00'], 'o que estava em branco vem do backup');
+    assert.deepEqual(d.routes[0].checkedBy, [velho], 'as marcações do plantão que voltou vêm junto'); assert.ok(d.routes[0].checkedAt[velho]);
+    assert.deepEqual(d.routes[1].checkedBy, [meu]); assert.equal(d.currentShiftId, meu);
+    assert.deepEqual(d.shareMsgs, { 'Rotas|Cozinha': 'Deste celular', 'Tarefas|SMP': 'Só no backup' });
+    assert.ok(d.duplaLojas.outras['Loja B']); assert.equal(d.settings.theme, 'dark'); assert.equal(d.logs.length, 1);
+    // Rodada salva zera as marcações: o mesmo backup, restaurado de novo, não marca o plantão que já está aqui.
+    await outro.page.evaluate(id => { state.routes[0].checkedBy = []; save(); }, velho);
+    await restaura(outro.page, file);
+    assert.deepEqual((await data(outro.page)).routes[0].checkedBy, []);
+  } finally { await outro.ctx.close(); }
+});
+
+await test('Backup com lembrete ligado: no celular novo, pede a permissão que falta', async page => {
+  await page.evaluate(() => { state.settings.remindPeak = true; save(); });
+  const file = await fazBackup(page), outro = await fresh({ shift: false });
+  try {
+    await outro.page.addInitScript(() => { window.pediu = 0; Object.defineProperty(Notification, 'permission', { get: () => window.pediu ? 'granted' : 'default' }); Notification.requestPermission = async () => { window.pediu++; return 'granted'; }; });
+    await outro.page.reload();
+    await restaura(outro.page, file);
+    await outro.page.locator('[data-action="permite-avisos"]').click();
+    await outro.page.waitForFunction(() => window.pediu === 1 && !document.querySelector('#modal-root').innerHTML);
+    assert.deepEqual(outro.errors, []);
+  } finally { await outro.ctx.close(); }
 });
 
 await test('Fotos recebidas da galeria vão para o lugar escolhido', async page => {
@@ -785,6 +885,28 @@ await test('Pico escolhido pela hora vira a faixa do Resumo', async page => {
   await page.locator('.hour-btn.is-on').click();
   await page.locator('[data-action="save-shift"]').click();
   assert.equal((await data(page)).shifts[0].areas.Cozinha.peak || '', '', 'tocar de novo na hora marcada apaga');
+});
+
+await test('Compartilhar manda só as fotos novas; se todas já foram, oferece enviar de novo', async page => {
+  await nav(page, 'rotas');
+  await page.evaluate(() => { navigator.canShare = () => true; window.foi = []; navigator.share = async d => { window.foi.push(d.files.length); }; });
+  const poe = async n => { const ha = (await data(page)).photos.length; await page.locator('input.photo-capture').setInputFiles(Array.from({ length: n }, (_, i) => ({ name: `f${i}.jpg`, mimeType: 'image/jpeg', buffer: JPEG }))); await page.waitForFunction(([k, q]) => JSON.parse(localStorage.getItem(k)).photos.length === q, [KEY, ha + n]); };
+  const manda = async (alvo, foi) => { await page.locator(alvo).click(); await page.waitForFunction(f => JSON.stringify(window.foi) === JSON.stringify(f) && !document.querySelector('#modal-root').innerHTML, foi); };
+  const bar = '.photo-bar [data-action="share-photos"]';
+  await poe(2); await manda(bar, [2]);
+  await poe(1); await manda(bar, [2, 1]);
+  await page.locator(bar).click();
+  assert.match(await page.locator('.modal').textContent(), /3 fotos daqui já foram enviadas/);
+  await manda('.modal [data-action="reenvia"][data-q="ult"]', [2, 1, 1]);
+  await page.locator(bar).click();
+  await manda('.modal [data-action="reenvia"][data-q="todas"]', [2, 1, 1, 3]);
+  // Em Fotos, o grupo do plantão segue a mesma regra e diz quantas já foram.
+  await poe(2); await more(page, 'fotos');
+  assert.match(await page.locator('.foto-grupo summary').first().textContent(), /5 fotos · 3 enviadas/);
+  await manda('[data-action="fotos-share"]', [2, 1, 1, 3, 2]);
+  await page.locator('[data-action="fotos-share"]').click();
+  await page.locator('.modal [data-action="close"]').first().click();
+  assert.equal(await page.evaluate(() => window.foi.length), 5, 'fechar não envia nada');
 });
 
 await test('Reenviar o mesmo lote soma no histórico em vez de duplicar', async page => {
@@ -990,7 +1112,7 @@ await test('Backup aberto pelo Compartilhar (WhatsApp): pergunta, restaura e lim
   await putShared(p2, 'plano-de-chao-backup-2026-12-18.txt', 'text/plain', bk);
   await p2.goto(url + '?share=1');
   await p2.locator('[data-action="shared-backup-ok"]').waitFor();
-  assert.match(await p2.locator('.modal').textContent(), /Backup recebido[\s\S]*Não apaga nada/);
+  assert.match(await p2.locator('.modal').textContent(), /Backup recebido[\s\S]*fica igual ao do arquivo/, 'celular sem uso: diz o que vai acontecer');
   assert.ok(!(await data(p2)).routes.some(r => r.id === 'zap'), 'não restaura antes do toque');
   await p2.locator('[data-action="shared-backup-ok"]').click();
   await p2.waitForFunction(() => /restaurado/.test(document.querySelector('#toast').textContent));
@@ -1504,9 +1626,11 @@ await test('Voz pelo servidor: corta no silêncio, junta as falas e desliga o mi
 });
 
 await test('Voz pelo servidor: cota no fim ou erro cai no microfone do teclado; sair da tela desliga', async page => {
-  let status = 429;
-  await comServidor(page, () => ({ status, json: { erro: 'x' } }));
+  let status = 429, erro = 'limite deste celular';
+  await comServidor(page, () => ({ status, json: { erro } }));
   await fala(page);
+  await page.waitForFunction(() => /Este celular já usou a voz de hoje/.test(document.querySelector('.voz-campo')?.textContent));
+  erro = 'limite do dia'; await page.locator('[data-action="voz-para"]').click(); await page.locator('[data-action="voz-liga"]').click(); await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.'); await fala(page);
   await page.waitForFunction(() => /cota de voz de hoje acabou/.test(document.querySelector('.voz-campo')?.textContent));
   assert.equal(await page.evaluate(() => __trilha.readyState), 'ended');
   await page.locator('[data-voz-campo]').fill('molho tasty 10 do 4 de 27'); await page.waitForTimeout(600);
@@ -2048,6 +2172,28 @@ await test('Mais › Novidades: linha do tempo, sem passar da versão atual', as
   assert.match(await first.locator('footer b').textContent(), /^v0\.\d+$/);
   const n = v => +v.split('.').pop(); assert.ok(n(await first.locator('footer b').textContent()) <= n(await page.evaluate(() => APP_VERSION)));
   assert.ok(await page.locator('.news-card').count() >= 10);
+  // Curta: as cinco mais novas à vista, e o resto fechado.
+  const vistas = () => page.locator('.news-card').evaluateAll(l => l.filter(x => x.checkVisibility()).length); assert.equal(await vistas(), 5);
+  assert.ok(await page.evaluate(() => document.querySelector('#app').scrollHeight / innerHeight) < 2, 'menos de duas telas');
+  await page.locator('#app summary', { hasText: 'Ver mais' }).click(); assert.equal(await vistas(), await page.locator('.news-card').count());
+});
+await test('Janelas de editar: Excluir fica na esquerda e o principal na direita', async page => {
+  const janelas = await page.evaluate(() => { const c = state.checkCats[0], p = Object.keys(state.presets).find(k => state.presets[k].length); state.checks[c] = [{ id: 'v', name: 'Queijo', date: '' }]; save(); return [['edit-task-category', { category: state.taskCats[0] }], ['rename-item', { kind: 'route', id: state.routes[0].id }], ['rename-item', { kind: 'check', list: c, id: 'v' }], ['rename-item', { kind: 'preset', category: p, product: state.presets[p][0] }], ['task-notes', { id: state.tasks[0].id }]] });
+  for (const [a, d] of janelas) {
+    await page.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.action = a; Object.assign(b.dataset, d); document.querySelector('#app').append(b); b.click(); b.remove() }, [a, d]);
+    const l = page.locator('.modal .modal-actions .button'); await l.first().waitFor();
+    assert.deepEqual(await l.evaluateAll(l => l.map(x => x.className.trim().split(/\s+/).pop())), ['danger', 'primary'], a + ' ' + (d.kind || '')); await page.locator('.modal [data-action="close"]').click();
+  }
+});
+await test('Dupla: item vencido não leva o ✓, mesmo conferido', async page => {
+  await page.evaluate(() => { const br = n => { const t = new Date(); t.setDate(t.getDate() + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }; checkFilter = state.checkCats[0]; state.checks[checkFilter] = [['Queijo', -2], ['Molho', 0], ['Sal', 90]].map(([name, n]) => ({ id: name, name, date: br(n), done: true })); save(); go('dupla') });
+  const t = await page.locator('.due-txt').allTextContents(); assert.match(t[0], /^vencido há \d d$/); assert.match(t[1], /^✓ /); assert.match(t[2], /^✓ em \d+ d$/);
+});
+await test('Plantão: avisos com a mesma largura, baixos, e fáceis de tocar', async page => {
+  await naDupla(page, [['Queijo', 0]], '00:05'); await page.evaluate(() => { const o = new Date(); o.setDate(o.getDate() - 2); shift().date = iso(o); save(); go('mais'); go('plantao') });
+  await page.locator('.av-row', { hasText: 'Fazer backup' }).waitFor(); await page.locator('.av-row', { hasText: 'Este plantão é de' }).waitFor(); await page.locator('.av-more summary').click();
+  const l = await page.locator('.av-row').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(), t = (x.matches('button') ? x : x.querySelector('button')).getBoundingClientRect(); return [r.width, r.height, t.height].map(n => Math.round(n * 10) / 10) }));
+  assert.ok(l.length >= 5); assert.equal(new Set(l.map(x => x[0])).size, 1, 'larguras: ' + l.map(x => x[0])); for (const [, alto, toque] of l) assert.ok(alto <= 41 && toque >= 40, JSON.stringify(l));
 });
 
 await test('Plantão diurno ou noturno, e pessoas calculadas pela tabela da área', async page => {
@@ -2359,7 +2505,113 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.some(x => x[0] === '/avisos') && fechado()?.lista);
   await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[0] === '/apagar' && !fechado());
   await lem.locator('[data-action="test-notify"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[1]?.lista?.some(x => x[1] === 'teste'));
+  // Servidor de uma versão atrás não conhece a validade: os outros lembretes vão do mesmo jeito.
+  const semValidade = await page.evaluate(async () => {
+    testeAt = 0; await sincronizando; const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 18, 0, 30).getTime(); shift().createdAt = new Date(y, m - 1, d, 17).toISOString();
+    state.checks[state.checkCats[0]] = [{ id: 'v', name: 'Queijo', date: [d, m, y % 100].map(x => String(x).padStart(2, '0')).join('/') }]; Object.assign(state.settings, { remindDue: true, remindHourly: true }); window.pediu = []; guardaFechado({});
+    const antes = falaServidor; falaServidor = async (c, x) => { await antes(c, x); if (c === '/avisos' && x.lista.some(i => i[1] === 'validade')) throw new Error('servidor de avisos 400'); return { ok: true } };
+    const ok = await syncFechado(true); falaServidor = antes; state.settings.remindDue = false; return { ok, l: window.pediu.filter(x => x[0] === '/avisos').map(x => [x[1].lista.some(i => i[1] === 'validade'), x[1].lista.length]) };
+  });
+  assert.equal(semValidade.ok, true); assert.equal(semValidade.l.length, 2); assert.ok(semValidade.l[0][0] && !semValidade.l[1][0] && semValidade.l[1][1] === semValidade.l[0][1] - 1);
+  await page.evaluate(() => { state.settings.remindHourly = false; });
   assert.equal(await page.evaluate(async () => { testeAt = 0; await sincronizando; await syncFechado(); state.settings.remindPeak = true; falaServidor = async () => { window.falhas = (window.falhas || 0) + 1; throw new Error('fora') }; await syncFechado(); await syncFechado(); return window.falhas }), 1, 'falhou: não insiste a cada volta');
+});
+
+await test('Lembrete de validade: uma vez por plantão, com o que vence até amanhã', async page => {
+  let r = await naDupla(page, [['MOLHO TASTY', 0], ['Sal', 2], ['Sem data', null], ['Parado', -9]]);
+  assert.deepEqual(r.l, [['validade', '19:00', 'Molho tasty vence hoje', r.c, 'dupla']]);
+  r = await naDupla(page, [['Bacon', 1], ['Queijo', 0], ['Pão', -1], ['Alface', 1]]);
+  assert.deepEqual(r.l, [['validade', '19:00', '4 produtos perto de vencer', 'Pão venceu · Queijo hoje · Bacon amanhã e mais 1', 'dupla']]);
+  assert.equal((await naDupla(page, [['Queijo', -1]])).l[0][2], 'Queijo venceu ontem'); assert.equal((await naDupla(page, [['Queijo', -3]])).l[0][2], 'Queijo venceu há 3 dias'); assert.equal((await naDupla(page, [['Queijo', 1]])).l[0][2], 'Queijo vence amanhã');
+  assert.deepEqual((await naDupla(page, [['Sal', 2]])).l, [], 'nada perto: não toca');
+  assert.equal((await naDupla(page, [['Queijo', 0]], '20:15')).l[0][1], '21:15', 'abriu tarde: uma hora depois de abrir');
+  // Com o app aberto toca uma vez só, sem precisar de outro lembrete ligado.
+  const vezes = await page.evaluate(() => { const at = avisoValidade(shift()).at, l = []; notify = (...x) => l.push(x); for (const s of [-20, 5, 25, 70]) { Date.now = () => at + s * 1000; remindTick() } state.settings.remindDue = false; return { l, at, desligado: agenda(at - 6e5).length } });
+  assert.equal(vezes.desligado, 0); assert.deepEqual(vezes.l, [['Queijo vence hoje', (await data(page)).checkCats[0], 'validade', 'dupla', vezes.at]]);
+});
+await test('Lembrete de validade: chave em Configurações, e quem já usa lembrete recebe ligado', async page => {
+  await page.evaluate(() => { openEdits.add('cfg-nt'); go('config') }); const chave = page.locator('[data-action="toggle-remind-due"]');
+  assert.equal(await chave.getAttribute('aria-checked'), 'false', 'sem nenhum lembrete, fica desligado'); await chave.click();
+  assert.equal((await data(page)).settings.remindDue, true); await page.locator('[data-action="toggle-remind-due"][aria-checked="true"]').waitFor();
+  const abre = async (muda, q = '') => { await page.evaluate(muda); await page.goto(url + q); await page.waitForFunction(() => typeof uso === 'object' && document.querySelector('#app h1, main h1, h1')); return (await data(page)).settings.remindDue };
+  assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = true; save() }), true); assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = false; save() }), false);
+  assert.equal(await abre(() => { state.settings.remindPeak = true; save() }), false, 'desligou: não liga de novo');
+  // Tocar no aviso abre a Dupla checagem. A tela Desenvolvedor só abre para quem já a tem.
+  await abre(() => {}, '?go=dupla'); assert.equal(await page.evaluate(() => view), 'dupla'); await abre(() => {}, '?go=desenvolvedor'); assert.notEqual(await page.evaluate(() => view), 'desenvolvedor');
+  await abre(() => { state.settings.dev = true; save() }, '?go=desenvolvedor'); assert.equal(await page.evaluate(() => view), 'desenvolvedor'); assert.ok(await page.locator('[data-edit="dev-painel"][open]').count(), 'já aberta em Quem usa o app');
+});
+
+// Servidor de mentira: guarda o que o app mandou e responde o que o teste pedir. Uma resposta `null` é como ficar sem internet.
+async function servidorFalso(page, responde = {}) {
+  const mandou = [], cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+  await page.route('**/*.workers.dev/**', async r => {
+    const q = r.request(), c = new URL(q.url()).pathname; if (q.method() === 'OPTIONS') return r.fulfill({ headers: cors });
+    const corpo = q.postDataJSON(); mandou.push([c, corpo, q.headers().authorization || '']);
+    const x = c in responde ? await responde[c](corpo) : {}; return x ? r.fulfill({ json: { ok: true }, ...x, headers: cors }) : r.abort();
+  });
+  return mandou;
+}
+const painelVazio = { hoje: 1, semana: 1, mes: 1, instalados: 1, sistemas: [], versoes: [], dias: [], erros: [], cota: [], telas: [], relatos: [] };
+const comoDono = (page, ...caixas) => page.evaluate(caixas => { localStorage.setItem(DONO_KEY, 'K'); state.settings.dev = true; caixas.forEach(k => openEdits.add(k)); save(); go('desenvolvedor') }, caixas);
+const aviso = (page, texto) => page.locator('.toast.show', { hasText: texto }).waitFor();
+await test('Relatar problema: vai direto pelo app, com versão e tipo de celular, e sem internet o texto não se perde', async page => {
+  let resposta = null; const mandou = await servidorFalso(page, { '/relato': () => resposta });
+  await page.evaluate(() => { logError('Falhou em "Maria"'); go('rotas'); go('mais') }); await page.locator('[data-action="open-feedback"]').click();
+  const b = page.locator('.modal .button-row .button'), form = await page.locator('.modal form').boundingBox(), cx = await b.evaluateAll(l => l.map(x => x.getBoundingClientRect().width));
+  assert.deepEqual(await b.allTextContents(), ['WhatsApp', 'Enviar'], 'o principal fica à direita'); assert.ok(Math.abs(cx[0] - cx[1]) < 2 && cx[0] + cx[1] > form.width * .9);
+  const enviar = page.locator('[data-action="fb-envia"]'); await enviar.click(); await aviso(page, 'Escreva o que aconteceu'); assert.equal(mandou.length, 0);
+  await page.locator('#fb-text').fill('A barra não enche'); await enviar.click(); await aviso(page, 'Não deu para enviar'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche'); assert.ok(await enviar.isEnabled());
+  resposta = { status: 429 }; await enviar.click(); await aviso(page, 'limite de hoje'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
+  resposta = {}; mandou.length = 0; await enviar.evaluate(x => { x.click(); x.click() }); await aviso(page, 'Enviado'); await page.locator('.modal').waitFor({ state: 'detached' }); assert.equal(mandou.length, 1, 'dois toques, um envio');
+  const [[, r]] = mandou; assert.deepEqual(Object.keys(r), ['tipo', 'texto', 'tela', 'versao', 'celular', 'erros']);
+  assert.deepEqual([r.tipo, r.texto, r.tela, r.versao], ['problema', 'A barra não enche', 'mais', await page.evaluate(() => APP_VERSION)]); assert.match(r.celular, /(Chrome|Linux|Android) ?\d*/); assert.ok(r.celular.length <= 80);
+  assert.deepEqual(r.erros.map(e => e.msg), ['Falhou em …'], 'sem o que foi escrito no app');
+  await page.locator('[data-action="open-feedback"]').click(); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
+  assert.deepEqual([mandou[1][1].tipo, mandou[1][1].texto.length, mandou[1][1].erros], ['ideia', 1500, []]);
+});
+await test('Dono: lê os relatos de todos numa lista só, com versão e celular, e apaga', async page => {
+  const relatos = [{ id: 22, em: '2026-12-25T12:00:00.000Z', tipo: 'ideia', texto: '<b>oi\nlinha dois', tela: 'rotas', versao: 'v0.115', celular: 'moto g34 5G · Android 15', erros: [] }, { id: 11, em: '2026-12-24T12:00:00.000Z', tipo: 'problema', texto: 'Sumiu', tela: '', versao: 'v0.115', celular: '', erros: [{ msg: 'Falhou @1:2', tela: 'dupla', versao: 'v0.115' }] }];
+  let velho = true; const mandou = await servidorFalso(page, { '/painel': () => ({ json: velho ? { ...painelVazio, telas: undefined, relatos: undefined } : { ...painelVazio, relatos } }), '/relato/apagar': c => { relatos.splice(relatos.findIndex(x => x.id === c.id), 1); return {} } });
+  await page.evaluate(() => { state.settings.dev = true; save(); go('desenvolvedor') }); assert.equal(await page.locator('[data-edit="dev-relatos"]').count(), 0, 'sem a senha do dono, não aparece');
+  await comoDono(page, 'dev-painel', 'dev-relatos'); await page.locator('[data-edit="dev-painel"]').getByText('1 celular').first().waitFor(); const cx = page.locator('[data-edit="dev-relatos"]'); await cx.getByText('Nenhum relato').waitFor();
+  velho = false; await page.locator('[data-action="painel-ler"]').click(); await cx.getByText('linha dois').waitFor(); assert.match(await cx.locator('summary').textContent(), /Relatos · 2/);
+  const t = await cx.innerText(); assert.ok(t.includes('<b>oi\nlinha dois')); assert.match(t, /Ideia · Rotas · v0\.115 · moto g34 5G · Android 15/); assert.match(t, /Falhou @1:2/);
+  await page.evaluate(() => { navigator.share = async x => { window.__texto = x.text } }); await cx.locator('[data-action="relatos-enviar"]').click(); assert.match(await page.evaluate(() => window.__texto), /RELATOS1[\s\S]*linha dois[\s\S]*moto g34[\s\S]*Sumiu[\s\S]*Falhou @1:2/);
+  await cx.locator('[data-action="relato-apagar"]').first().click(); await page.locator('.modal [data-action="ask-yes"]').click(); await page.waitForFunction(() => /Relatos · 1/.test(document.querySelector('[data-edit="dev-relatos"] summary').textContent));
+  assert.deepEqual(mandou.find(x => x[0] === '/relato/apagar').slice(1), [{ id: 22 }, 'Bearer K']); assert.ok(!(await cx.innerText()).includes('linha dois'));
+});
+// Serviço de avisos do navegador de mentira, com a permissão dada.
+const fingePush = page => page.evaluate(() => {
+  window.assinou = 0; let sub = null; const novo = o => { const n = ++window.assinou; return { options: { applicationServerKey: o.applicationServerKey.buffer }, toJSON: () => ({ endpoint: 'e' + n, keys: {} }), unsubscribe: async () => { sub = null } } };
+  const reg = { pushManager: { getSubscription: async () => sub, subscribe: async o => sub = novo(o) }, getNotifications: async () => [], showNotification: async () => {} };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg), getRegistration: async () => reg } }); Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+  window.temSub = () => !!sub;
+});
+await test('Dono: aviso de erro e relato novos liga, renova uma vez por dia e não se mistura com os lembretes', async page => {
+  let nega = false; const mandou = await servidorFalso(page, { '/painel': () => ({ json: painelVazio }), '/chave': () => ({ json: { chave: 'BO5a6dWcplaHC0Cx7Zl6Po6qfSGc2QlkarcQEEUtkkokajhzrPbFBOos9HoQhrQ4GDTJH-uAuDp6F0YPwFVjbQA' } }), '/vigia': () => nega === 'rede' ? null : nega ? { status: 401 } : {} });
+  await fingePush(page); await comoDono(page, 'dev-painel'); const chave = page.locator('[data-action="vigia"]'), ligada = v => page.locator('[data-action="vigia"][aria-checked="' + v + '"]').waitFor(), vigias = () => mandou.filter(x => x[0] === '/vigia');
+  await ligada(false); await chave.click(); await ligada(true); assert.deepEqual(vigias(), [['/vigia', { assinatura: { endpoint: 'e1', keys: {} }, liga: true }, 'Bearer K']]);
+  await page.evaluate(() => renovaVigia()); assert.equal(vigias().length, 1, 'no mesmo dia não manda de novo'); await page.evaluate(() => { localStorage.setItem(VIGIA_KEY, '2026-01-01'); return renovaVigia() }); assert.equal(vigias().length, 2);
+  // Ligar e desligar lembrete não tira o aviso do dono.
+  await page.evaluate(async () => { state.settings.remindHourly = true; shift().period = 'noite'; const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 19, 0, 30).getTime(); await syncFechado(true); state.settings.remindHourly = false; await syncFechado(true) });
+  assert.equal(mandou.at(-1)[0], '/apagar'); assert.equal(await page.evaluate(() => window.temSub()), true); assert.equal(await page.evaluate(() => window.assinou), 1);
+  await chave.click(); await ligada(false); assert.deepEqual(vigias().at(-1), ['/vigia', { assinatura: { endpoint: 'e1', keys: {} }, liga: false }, '']); assert.equal(await page.evaluate(() => window.temSub()), false, 'sem lembrete e sem aviso do dono, o endereço some');
+  // Sem resposta do servidor, o endereço antigo é jogado fora e o lembrete cria outro.
+  await chave.click(); await ligada(true); await page.evaluate(async () => { state.settings.remindHourly = true; await syncFechado(true) }); nega = 'rede'; await chave.click(); await ligada(false); assert.equal(await page.evaluate(() => window.temSub()), false);
+  await page.evaluate(() => syncFechado(true)); assert.equal(mandou.filter(x => x[0] === '/avisos').at(-1)[1].assinatura.endpoint, 'e3'); assert.equal(await page.evaluate(() => window.temSub()), true);
+  // Sair do dono desliga; senha trocada também.
+  nega = false; await chave.click(); await ligada(true); await page.locator('[data-action="dono-sair"]').click(); await page.locator('[name=senha]').waitFor(); assert.equal(vigias().at(-1)[1].liga, false); assert.equal(await page.evaluate(() => vigiando()), '');
+  await comoDono(page, 'dev-painel'); nega = true; await page.evaluate(() => { painelDados = null; return lePainel() }); await chave.click(); await page.locator('[name=senha]').waitFor(); assert.equal(await page.evaluate(() => vigiando()), '');
+});
+await test('Telas: vai só quantas vezes cada uma abriu desde o último envio, e nada se a contagem estiver desligada', async page => {
+  const mandou = await servidorFalso(page, { '/painel': () => ({ json: { ...painelVazio, telas: [{ nome: 'rotas', n: 40 }, { nome: 'dupla', n: 9 }] } }) }), usos = () => mandou.filter(x => x[0] === '/uso').map(x => x[1]);
+  const envia = muda => page.evaluate(async t => { Object.assign(uso.telas, Object.fromEntries(Object.entries(t).map(([k, n]) => [k, { n, s: 9 }]))); guardaNumeros({ ...numeros(), dia: '' }); numTentou = 0; await enviaNumeros() }, muda);
+  await page.waitForFunction(() => performance.now() > 5600); await page.evaluate(() => { numTeste = false; uso.telas = {}; guardaNumeros({ id: 'a'.repeat(20), ate: now() }) });
+  await envia({ rotas: 12, dupla: 3 }); assert.equal('telas' in usos()[0], false, 'o que foi contado antes não vai');
+  await envia({ rotas: 15, dupla: 3, desenvolvedor: 8, duplavoz: 2, fotos: 1 }); assert.deepEqual(usos()[1].telas, { rotas: 3, fotos: 1 });
+  await envia({ rotas: 2 }); assert.deepEqual(usos()[2].telas, { rotas: 2 }, 'zerou a contagem: recomeça'); await envia({}); assert.equal('telas' in usos()[3], false);
+  await page.evaluate(() => { state.settings.uso = false }); await envia({ rotas: 30 }); assert.equal('telas' in usos()[4], false, 'contagem desligada'); await page.evaluate(() => { state.settings.uso = true }); await envia({ rotas: 31 }); assert.equal('telas' in usos()[5], false, 'o que foi contado com ela desligada não vai depois');
+  await comoDono(page, 'dev-painel'); const cx = page.locator('[data-edit="dev-painel"]'); await cx.getByText('Telas abertas').waitFor(); const t = await cx.innerText(); assert.match(t, /Rotas\n40\n[\s\S]*Dupla checagem\n9/); assert.match(t, /Ninguém abriu: .*Histórico.*Fotos/); assert.ok(!/Ninguém abriu:.*(Rotas|Desenvolvedor)/.test(t));
 });
 
 await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pessoa, e desligar apaga', async page => {

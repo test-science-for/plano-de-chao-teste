@@ -11,7 +11,7 @@ export function nuvem() {
     const m = new Map(); let db = new DatabaseSync(':memory:');
     const storage = {
       alarme: null, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)) },
-      deleteAll: async () => { m.clear(); db = new DatabaseSync(':memory:') }, setAlarm: async t => { storage.alarme = t }, deleteAlarm: async () => { storage.alarme = null },
+      deleteAll: async () => { m.clear(); db = new DatabaseSync(':memory:') }, setAlarm: async t => { storage.alarme = t }, getAlarm: async () => storage.alarme, deleteAlarm: async () => { storage.alarme = null },
       sql: { exec: (q, ...v) => { const l = db.prepare(q).all(...v).map(x => ({ ...x })); return { toArray: () => l, [Symbol.iterator]: () => l[Symbol.iterator]() } } },
     };
     return { storage };

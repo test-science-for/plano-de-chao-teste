@@ -82,10 +82,10 @@ async function vozAnda() {
   const pede = () => fetch(SERVIDOR_AVISOS + '/voz', { method: 'POST', body: wav, signal: AbortSignal.timeout(15000) });
   let r = null;
   try { r = await pede(); } catch { if (voz === v) try { r = await pede(); } catch {} }
-  const d = r?.ok ? await r.json().catch(() => null) : null;
+  const x = await r?.json().catch(() => null), d = r?.ok ? x : null;
   g.indo = false;
   if (voz !== v) return;
-  if (!d) { vozCai((r ? r.status === 429 ? 'A cota de voz de hoje acabou. Volta às 21h.' : 'O servidor não respondeu.' : 'Sem internet.') + ' A última fala não entrou.'); return; }
+  if (!d) { vozCai((r ? r.status === 429 ? x?.erro === 'limite deste celular' ? 'Este celular já usou a voz de hoje. Volta amanhã.' : 'A cota de voz de hoje acabou. Volta às 21h.' : 'O servidor não respondeu.' : 'Sem internet.') + ' A última fala não entrou.'); return; }
   if (d.texto) { v.texto = (v.antes + ' ' + d.texto).trim(); vozAnota(true); if (voz !== v) return; v.antes = v.resto || ''; v.feitos = []; }
   vozAnda();
 }

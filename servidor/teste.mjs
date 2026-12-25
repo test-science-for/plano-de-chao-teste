@@ -20,7 +20,7 @@ const P256 = { name: 'ECDH', namedCurve: 'P-256' }, enc = new TextEncoder();
 const APP = 'https://test-science-for.github.io/plano-de-chao-teste/', ORIGEM = 'https://test-science-for.github.io';
 function gaveta() {
   const m = new Map(); let fila = Promise.resolve();
-  const storage = { alarme: null, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAll: async () => m.clear(), setAlarm: async t => { storage.alarme = t; }, deleteAlarm: async () => { storage.alarme = null; } };
+  const storage = { alarme: null, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAll: async () => m.clear(), setAlarm: async t => { storage.alarme = t; }, getAlarm: async () => storage.alarme, deleteAlarm: async () => { storage.alarme = null; } };
   const db = new DatabaseSync(':memory:');
   storage.sql = { exec: (q, ...v) => { const l = db.prepare(q).all(...v).map(x => ({ ...x })); return { toArray: () => l }; } };
   return { storage, blockConcurrencyWhile: f => fila = fila.then(f, f) };
@@ -167,4 +167,75 @@ assert.equal(ouvidos.length, 1, 'Pedido recusado não gasta cota');
 ouve = () => ({ text: 'Legendas pela comunidade Amara.org' }); assert.deepEqual(await (await fala(wav())).json(), { texto: '' });
 ouve = () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }; assert.equal((await fala(wav())).status, 429);
 ouve = () => { throw new Error('fora do ar'); }; assert.equal((await fala(wav())).status, 502);
+
+// 10. Voz por celular: cada lugar tem o seu limite do dia, e o endereço dele não fica escrito em nenhum canto.
+{
+  agora += 2 * D; ouve = () => ({ text: 'oi' }); const painel = env.PAINEL.getByName('painel');
+  const deOnde = (ip, corpo = wav()) => servidor.fetch(new Request('https://s.dev/voz', { method: 'POST', headers: { Origin: ORIGEM, 'CF-Connecting-IP': ip }, body: corpo }), env);
+  const muitas = async (ip, n) => { let ok = 0; for (let i = 0; i < n; i++) if ((await deOnde(ip)).status === 200) ok++; return ok; };
+  assert.equal(await muitas('200.10.20.30', 405), 400, 'Um celular para em 400');
+  const cheio = await deOnde('200.10.20.30'); assert.deepEqual([cheio.status, await cheio.json()], [429, { erro: 'limite deste celular' }]);
+  assert.equal((await deOnde('200.10.20.31')).status, 200, 'Outro celular continua');
+  // Na internet do celular (IPv6), trocar o fim do endereço não zera a conta: vale o bloco dele.
+  assert.equal(await muitas('2804:14c:1:2::1', 300), 300); assert.equal(await muitas('2804:14c:1:2:ffff:9:8:7', 300), 100); assert.equal((await deOnde('2804:14c:1:3::1')).status, 200);
+  const guardado = JSON.stringify([painel.sql('SELECT * FROM cota'), painel.sql('SELECT * FROM sal')]); assert.ok(!/200\.10|2804/.test(guardado), 'O endereço não é guardado');
+  // Quem já passou do próprio limite não gasta o de todos.
+  const total = () => painel.sql("SELECT n FROM cota WHERE nome='voz' ORDER BY dia DESC LIMIT 1")[0].n, antes = total(); await deOnde('200.10.20.30'); assert.equal(total(), antes);
+  assert.ok((await painel.resumo()).cota.every(x => !x.nome.includes(':')), 'O dono vê só o total');
+  let geral = 0; for (let i = 0; geral < 2000; i++) if (!await muitas('10.0.0.' + i, 100)) break; else geral += 100;
+  const fim = await deOnde('9.9.9.9'); assert.deepEqual([fim.status, await fim.json()], [429, { erro: 'limite do dia' }], 'O limite de todos continua valendo'); assert.equal(total(), 1500);
+  agora += 3 * D; await deOnde('200.10.20.30'); assert.equal(painel.sql('SELECT COUNT(*) n FROM cota')[0].n, 2, 'No dia seguinte recomeça, e os códigos velhos somem'); assert.equal(painel.sql('SELECT COUNT(*) n FROM sal')[0].n, 1);
+}
+
+// 11. Validade: o texto geral leva para a Dupla checagem.
+responde = () => 201; recebidos = [];
+r = await pede('/avisos', { assinatura, lista: [[agora + MIN, 'validade']] }); assert.equal(r.status, 200); await toca();
+{ const n = (await abre(recebidos[0].body)).notification; assert.equal(n.data.go, 'dupla'); assert.ok(n.navigate.endsWith('?go=dupla')); assert.match(n.title, /vencer/); }
+
+const { chave: dono2 } = await (await pede('/dono', { senha: env.SENHA_DONO })).json(), painel = env.PAINEL.getByName('painel'), leDono = async () => (await ve(dono2)).json();
+// 12. Telas: soma quantas vezes cada uma abriu. Nome que não é tela do app fica de fora, e nada diz qual celular abriu o quê.
+await uso('tela1', { telas: { rotas: 5, dupla: 2, 'nome de alguem': 9, desenvolvedor: 3, toString: 4 } }); await uso('tela2', { telas: { rotas: 1, dupla: -4, config: 'x', fotos: 1e9 } }); await uso('tela3');
+assert.deepEqual((await leDono()).telas, [{ nome: 'fotos', n: 500 }, { nome: 'rotas', n: 6 }, { nome: 'dupla', n: 2 }]);
+assert.ok(!JSON.stringify(painel.sql('SELECT * FROM telas')).includes('celular-de-teste')); for (const telas of ['x', [1], 5]) assert.equal((await uso('tela1', { telas })).status, 400);
+agora += 40 * D; await uso('tela1', { telas: { mais: 1 } }); assert.deepEqual((await leDono()).telas, [{ nome: 'mais', n: 1 }], 'Mostra os últimos 30 dias');
+
+// 13. Relato: qualquer pessoa manda, com limite; só o dono lê e apaga.
+const relata = (x = {}, ip = '7.7.7.1') => servidor.fetch(new Request('https://s.dev/relato', { method: 'POST', headers: { Origin: ORIGEM, 'CF-Connecting-IP': ip }, body: JSON.stringify({ tipo: 'problema', texto: ' A barra não enche ', tela: 'rotas', versao: 'v0.115', celular: 'Android 15 · moto g34 5G', erros: [{ msg: 'Falhou @1:2', tela: 'rotas', versao: 'v0.115' }], ...x }) }), env);
+for (const ruim of [{ tipo: 'x' }, { texto: '' }, { texto: '   ' }, { texto: 5 }, { texto: 'x'.repeat(2001) }, { versao: '<b>' }, { erros: 'x' }, { erros: Array(6).fill({ msg: 'a' }) }]) assert.equal((await relata(ruim)).status, 400, JSON.stringify(ruim).slice(0, 60));
+assert.equal((await relata({ texto: 'x'.repeat(9000) })).status, 400); assert.deepEqual((await leDono()).relatos, []);
+assert.equal((await relata()).status, 200); agora += MIN; assert.equal((await relata({ tipo: 'ideia', texto: 'Linha 1\nLinha 2', tela: '<b>', celular: 'x'.repeat(200), erros: [] })).status, 200);
+{
+  const [i, pr] = (await leDono()).relatos; assert.deepEqual([i.tipo, i.texto, i.tela, i.celular.length], ['ideia', 'Linha 1\nLinha 2', '', 80], 'O mais novo primeiro');
+  assert.deepEqual({ ...pr, id: 0 }, { id: 0, em: new Date(agora - MIN).toISOString(), tipo: 'problema', texto: 'A barra não enche', tela: 'rotas', versao: 'v0.115', celular: 'Android 15 · moto g34 5G', erros: [{ msg: 'Falhou @1:2', tela: 'rotas', versao: 'v0.115' }] });
+  assert.ok(!JSON.stringify(painel.sql('SELECT * FROM relatos')).includes('7.7.7')); assert.equal((await ve()).status, 401);
+  const apaga = (id, k) => servidor.fetch(new Request('https://s.dev/relato/apagar', { method: 'POST', headers: { Origin: ORIGEM, Authorization: 'Bearer ' + k }, body: JSON.stringify({ id }) }), env);
+  assert.equal((await apaga(pr.id, 'A'.repeat(43))).status, 401); assert.equal((await apaga('x', dono2)).status, 400); assert.equal((await apaga(pr.id, dono2)).status, 200); assert.deepEqual((await leDono()).relatos.map(x => x.id), [i.id]);
+}
+{ let foi = 0; for (let i = 0; i < 20; i++) if ((await relata()).status === 200) foi++; assert.equal(foi, 8, 'Dez por dia de cada lugar'); assert.equal((await relata({}, '7.7.7.2')).status, 200); }
+agora += 181 * D; await uso('tela1'); assert.deepEqual((await leDono()).relatos, [], 'Some depois de 180 dias');
+
+// 14. Vigia do dono: erro e relato que ainda não tinham aparecido viram um aviso só, um minuto depois.
+{
+  const vigia = (liga, k = dono2, a = assinatura) => servidor.fetch(new Request('https://s.dev/vigia', { method: 'POST', headers: { Origin: ORIGEM, ...k && { Authorization: 'Bearer ' + k } }, body: JSON.stringify({ assinatura: a, liga }) }), env);
+  const disco = painel.ctx.storage, erra = (msg, tela = 'rotas') => uso('v1', { erros: [{ msg, tela, versao: 'v0.115' }] }), toca = async () => { agora = Math.max(agora, disco.alarme); disco.alarme = null; await painel.alarm(); };
+  const manha = () => { agora = Math.floor(agora / D) * D + 15 * 60 * MIN; }; // 12h de Brasília
+  manha(); recebidos = []; responde = () => 201;
+  await erra('Antes de ligar'); assert.equal(disco.alarme, null, 'Sem ninguém vigiando, não guarda fila'); assert.equal(painel.sql('SELECT COUNT(*) n FROM fila')[0].n, 0);
+  assert.equal((await vigia(true, 'A'.repeat(43))).status, 401); assert.equal((await vigia(true, '')).status, 401); assert.equal((await vigia(true, dono2, { endpoint: 'https://exemplo.com/x' })).status, 400); assert.equal((await vigia(true)).status, 200); await vigia(true);
+  await erra('Antes de ligar'); assert.equal(disco.alarme, null, 'Erro que já existia não avisa');
+  await erra('Falhou aqui @10:20'); assert.equal(disco.alarme, agora + MIN); await erra('Outro', 'dupla'); await erra('Falhou aqui @99:1'); await toca();
+  assert.equal(recebidos.length, 1, 'Um aviso só, mesmo ligando duas vezes'); let n = (await abre(recebidos[0].body)).notification;
+  assert.equal(n.title, '2 erros novos no app', 'O mesmo erro em outra linha do código não é novo'); assert.match(n.body, /Falhou aqui/); assert.deepEqual([n.data.go, n.tag], ['desenvolvedor', 'dono']); assert.equal(painel.sql('SELECT COUNT(*) n FROM fila')[0].n, 0);
+  recebidos = []; await relata({ texto: 'O botão sumiu' }, '7.7.7.3'); await toca(); n = (await abre(recebidos[0].body)).notification; assert.equal(n.title, 'Relato novo'); assert.match(n.body, /O botão sumiu/);
+  // De noite espera a manhã. Sem internet no serviço, tenta de novo.
+  agora = Math.floor(agora / D) * D + 26.5 * 60 * MIN; await erra('De noite'); assert.equal(new Date(disco.alarme).toISOString().slice(11, 16), '11:00', '8h de Brasília'); assert.ok(disco.alarme - agora < 9 * 60 * MIN);
+  recebidos = []; responde = () => 503; await toca(); assert.ok(disco.alarme > agora); responde = () => 201; await toca(); assert.equal(recebidos.length, 2); assert.equal(disco.alarme, null);
+  // No máximo dez por dia: o resto espera o dia seguinte, tudo junto.
+  agora += D; manha(); recebidos = []; for (let i = 0; i < 12; i++) { await erra('Novo ' + String.fromCharCode(65 + i)); if (recebidos.length < 10) await toca(); }
+  assert.equal(recebidos.length, 10); await toca(); assert.equal(recebidos.length, 10); assert.ok(disco.alarme > agora + 12 * 60 * MIN); await toca(); assert.equal(recebidos.length, 11); assert.match((await abre(recebidos[10].body)).notification.title, /^2 erros/);
+  // Desligar não pede senha; trocar a senha e desinstalar o app também desligam.
+  const quantos = () => painel.sql('SELECT COUNT(*) n FROM vigia')[0].n; assert.equal((await vigia(false, '')).status, 200); assert.equal(quantos(), 0);
+  await vigia(true); manha(); agora += D; await erra('Mais um'); responde = () => 410; await toca(); assert.equal(quantos(), 0); responde = () => 201;
+  await vigia(true); await erra('Senha antiga'); env.SENHA_DONO = 'terceira senha comprida'; recebidos = []; await toca(); assert.equal(recebidos.length, 0); assert.equal(quantos(), 0);
+}
 console.log('Servidor de avisos: tudo certo');
