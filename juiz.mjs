@@ -1,5 +1,5 @@
 // Juiz do app: abre todas as telas no tamanho do celular e mede as regras do dono, sem opinião.
-// Rodar com: npm run juiz            (todas as telas, 320, 360 e 412 px, claro e escuro, Carimbo e Cápsula)
+// Rodar com: npm run juiz            (todas as telas, 320, 360 e 412 px, claro e escuro, com os três cantos)
 //            npm run juiz -- dupla   (só uma tela)
 // Sai com código 1 se alguma regra foi quebrada. "aviso" não reprova: pede para olhar.
 import { createServer } from 'node:http';
@@ -23,15 +23,15 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 const so = process.argv.slice(2);
 const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'desenvolvedor', 'duplavoz'].filter(t => !so.length || so.includes(t));
 const APARENCIAS = [
-  { w: 360, theme: 'light', skin: 'papel', density: 'compacta' }, { w: 360, theme: 'dark', skin: 'papel', density: 'compacta' },
-  { w: 320, theme: 'light', skin: 'papel', density: 'normal' }, { w: 412, theme: 'light', skin: 'capsula', density: 'compacta' }, { w: 412, theme: 'dark', skin: 'capsula', density: 'normal' }
+  { w: 360, theme: 'light', radius: 'medio', density: 'compacta' }, { w: 360, theme: 'dark', radius: 'medio', density: 'compacta' },
+  { w: 320, theme: 'light', radius: 'medio', density: 'normal' }, { w: 412, theme: 'light', radius: 'redondo', density: 'compacta' }, { w: 412, theme: 'dark', radius: 'reto', density: 'normal' }
 ];
 // O que quebra o uso reprova; o que depende de olho só avisa.
 const achados = new Map();
 const anota = (nivel, regra, tela, onde, ap) => {
   if (tela.endsWith(' (aberta)') && achados.has(regra + '|' + tela.slice(0, -9) + '|' + onde)) return; // já anotado com a tela fechada
   const k = regra + '|' + tela + '|' + onde, x = achados.get(k) || { nivel, regra, tela, onde, em: new Set() };
-  x.em.add(`${ap.w}px ${ap.theme === 'dark' ? 'escuro' : 'claro'} ${ap.skin === 'papel' ? 'Carimbo' : 'Cápsula'}`); achados.set(k, x);
+  x.em.add(`${ap.w}px ${ap.theme === 'dark' ? 'escuro' : 'claro'} cantos ${{ medio: 'Médios', redondo: 'Redondos', reto: 'Retos' }[ap.radius]}`); achados.set(k, x);
 };
 
 function medir() {
@@ -92,7 +92,7 @@ await Promise.all(APARENCIAS.map(async ap => {
     s.routes.slice(0, 40).forEach((r, i) => { if (i % 3 === 0) r.checkedBy = [s.currentShiftId] });
     s.shifts.push({ ...s.shifts[0], id: 'antigo', date: '2026-01-05', createdAt: '2026-01-05T08:00:00.000Z' }); s.settings.lastBackup = null;
     localStorage.setItem(k, JSON.stringify(s));
-  }, [KEY, { theme: ap.theme, skin: ap.skin, density: ap.density }, [dia(200), dia(9), dia(-3)]]);
+  }, [KEY, { theme: ap.theme, radius: ap.radius, density: ap.density }, [dia(200), dia(9), dia(-3)]]);
   await page.reload(); await page.waitForTimeout(300); await page.evaluate(axe);
   const julga = async nome => {
     for (const [n, r, o] of await page.evaluate(medir)) anota(n, r, nome, o, ap);

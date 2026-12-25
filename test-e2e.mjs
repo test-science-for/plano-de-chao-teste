@@ -349,18 +349,18 @@ await test('Arquivo particular: validade ao lado do item, check-list curto no lu
   assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
 });
 
-await test('Validades: faixas de tempo numa caixa só, sem linha entre os produtos e com os tempos alinhados', async page => {
+await test('Validades: uma caixa para cada faixa de tempo, sem linha entre os produtos e com os tempos alinhados', async page => {
   await page.evaluate(() => applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }, { nome: 'Alface', horas: 2, confirmar: 'x' }, { nome: 'Queijo', horas: 12 }, { nome: 'Ovo', horas: 1 / 3 }, { nome: 'Pão', horas: 1 }, { nome: 'Peito de frango com legumes', horas: 4, confirmar: 'x' }] } }, 'Teste'));
   await more(page, 'validades');
-  const faixas = () => page.locator('.v-box').evaluate(b => { const l = []; for (const x of b.children) x.matches('.vh') ? l.push([x.textContent]) : l.at(-1).push(x.textContent); return l; });
+  const faixas = () => page.locator('#app section').evaluateAll(l => l.map(s => [s.querySelector('.kicker').textContent, ...[...s.querySelectorAll('.item-box .v-row')].map(x => x.textContent)]));
   assert.deepEqual(await faixas(), [['Até 1h', 'Ovo20 min', 'Pão1h'], ['2h', 'Alface2h?', 'Tomate2h'], ['4h a 6h', 'Peito de frango com legumes4h?'], ['8h a 23h', 'Queijo12h']]);
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 780 });
     const m = await page.evaluate(() => {
-      const cx = document.querySelector('.v-box').getBoundingClientRect(), r = e => e.getBoundingClientRect(), l = [...document.querySelectorAll('.v-row')];
-      return { esquerda: [...new Set([...document.querySelectorAll('.vh')].concat(l).map(e => { const g = document.createRange(); g.selectNodeContents(e); return Math.round(g.getBoundingClientRect().left) }))].length, direita: [...new Set(l.map(e => Math.round(r(e.querySelector('.vt')).right)))].length, dentro: Math.max(...[...document.querySelectorAll('.vq')].map(e => r(e).right)) < cx.right - 4, altura: Math.min(...l.map(e => e.offsetHeight)), linhas: l.some(e => parseFloat(getComputedStyle(e).borderTopWidth) || parseFloat(getComputedStyle(e).borderBottomWidth)), sai: document.documentElement.scrollWidth > innerWidth };
+      const r = e => e.getBoundingClientRect(), cx = r(document.querySelector('.v-box')), l = [...document.querySelectorAll('.v-row')];
+      return { caixas: document.querySelectorAll('.v-box').length, titulo: [...document.querySelectorAll('#app section')].every(s => r(s.querySelector('.kicker')).bottom <= r(s.querySelector('.v-box')).top), esquerda: [...new Set(l.map(e => Math.round(r(e.firstChild).left)))].length, direita: [...new Set(l.map(e => Math.round(r(e.querySelector('.vt')).right)))].length, dentro: Math.max(...[...document.querySelectorAll('.vq')].map(e => r(e).right)) < cx.right - 4, altura: Math.min(...l.map(e => e.offsetHeight)), linhas: l.some(e => parseFloat(getComputedStyle(e).borderTopWidth) || parseFloat(getComputedStyle(e).borderBottomWidth)), sai: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.deepEqual(m, { esquerda: 1, direita: 1, dentro: true, altura: 40, linhas: false, sai: false }, 'em ' + width + ' px');
+    assert.deepEqual(m, { caixas: 4, titulo: true, esquerda: 1, direita: 1, dentro: true, altura: 40, linhas: false, sai: false }, 'em ' + width + ' px');
   }
 });
 
@@ -1833,6 +1833,18 @@ await test('Relatórios: a parte da última hora já vem aberta, e fechar contin
   assert.equal(await page.locator('details.rb-last[open]').count(), 0);
 });
 
+// O navegador avisa que a caixa abriu um instante depois do toque. Antes, redesenhar nesse meio fechava a caixa.
+await test('Caixa continua aberta se a tela for redesenhada no instante do toque', async page => {
+  await more(page, 'relatorios');
+  const toca = (sel, f) => page.evaluate(([sel, f]) => { document.querySelector(sel + ' summary').click(); if (f) { const i = document.querySelector(sel + ' [data-report-key="MFY"]'); i.value = '45'; i.dispatchEvent(new Event('input', { bubbles: true })); } else render(); return document.querySelector(sel).open; }, [sel, f]);
+  assert.equal(await toca('details.rb-day', true), true, 'abriu e digitou'); assert.equal(await toca('details.rb-shift'), true);
+  await page.waitForTimeout(100); await page.evaluate(() => render());
+  assert.deepEqual(await page.locator('details.report-block[open]').evaluateAll(l => l.map(d => d.dataset.edit)), ['rep-last', 'rep-day', 'rep-shift']);
+  assert.equal(await toca('details.rb-day'), false, 'fechar também vale');
+  await page.waitForTimeout(100); await page.evaluate(() => { openEdits.add('rep-day'); render(); });
+  assert.equal(await page.locator('details.rb-day[open]').count(), 1, 'e o app continua podendo abrir uma caixa');
+});
+
 await test('Relatórios: digitou, entra no relatório; a caixinha e apagar tudo tiram', async page => {
   await more(page, 'relatorios');
   const bloco = page.locator('details.rb-day'), caixa = bloco.locator('[data-report-section]'), previa = () => page.locator('#report-preview').textContent();
@@ -2814,13 +2826,16 @@ if (!process.env.SO && parte === 1 || process.env.SO && 'Atualizar por trás'.in
   });
   await passo('página antiga ainda no ar não entra na versão nova', async () => {
     futuro = { de: v, para: nova, velha: true };
-    const [q, b] = await abre(); assert.equal(b, v); await q.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update().catch(() => {})); await q.waitForTimeout(1500);
-    assert.equal(await q.evaluate(n => caches.has('plano-de-chao-v' + n), nova), false); await q.close();
+    // Acompanha uma instalação até o fim: com a página antiga no ar ela tem de ser recusada, sem deixar nada guardado. O navegador pode tentar outra logo depois, por isso a espera.
+    let q, b; [q, b] = await abre(); assert.equal(b, v);
+    const fim = await q.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return new Promise(ok => { const olha = () => r.installing?.addEventListener('statechange', e => ok(e.target.state)); olha(); r.addEventListener('updatefound', olha); r.update().catch(() => {}); setTimeout(() => ok('não tentou'), 15000) }) });
+    assert.equal(fim, 'redundant', 'a instalação tem de ser recusada'); await q.waitForFunction(async n => !await caches.has('plano-de-chao-v' + n), nova); await q.close();
+    [q, b] = await abre(); assert.equal(b, v, 'abre na versão guardada'); await q.close();
   });
   await passo('Atualizar agora espera baixar e abre na nova, com os dados', async () => {
     futuro = { de: v, para: nova };
     const [q] = await abre(); await q.evaluate(() => { go('config'); return findUpdate().then(paintUpdate) });
-    await Promise.all([q.waitForEvent('load'), q.locator('[data-action="apply-update"]').evaluate(b => b.click())]);
+    await Promise.all([q.waitForEvent('load', { timeout: 20000 }), q.locator('[data-action="apply-update"]').evaluate(b => b.click())]);
     await q.waitForFunction(n => typeof APP_BUILD !== 'undefined' && APP_BUILD === n, nova); assert.ok(await q.evaluate(() => state.tasks.some(t => t.id === 'minha'))); await q.close();
   });
   await passo('sozinho: avisa quando está pronta e vale na abertura seguinte', async () => {

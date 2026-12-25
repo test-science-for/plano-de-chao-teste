@@ -3,7 +3,10 @@ function applyTheme(){const t=state.settings.theme||'light',r=document.documentE
 // Caixas abertas. A parte da última hora do relatório já nasce aberta: é a que se usa toda hora.
 const openEdits=new Set(['rep-last']);
 document.addEventListener('change',e=>{const k=e.target?.dataset?.shareMsg;if(k==null)return;state.shareMsgs={...(state.shareMsgs||{}),[k]:e.target.value.trim()};save();toast('Mensagem salva')});
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
+// O navegador só avisa que a caixa abriu ou fechou um instante depois do toque. Se a tela for redesenhada nesse meio, vale o toque.
+const tocadas=new Map();
+document.addEventListener('click',e=>{const d=e.target.closest?.('summary')?.parentElement;if(d?.dataset.edit)tocadas.set(d.dataset.edit,!d.open)});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){tocadas.delete(d.dataset.edit);if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
 let avisoEm=0;
 // Aviso que já estava na tela sai quando a pessoa abre uma janela ou troca de tela. O que nasceu junto com a troca fica.
 function somAviso(){if(Date.now()-avisoEm>400)document.querySelector('#toast')?.classList.remove('show','has-undo')}
@@ -38,7 +41,7 @@ function markAt(o,f,k,on){if(!o[f]||typeof o[f]!=='object')o[f]={};if(on)o[f][k]
 var drawnView=null;
 function morphKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>{const o=A[i];if(!o)a.appendChild(n);else if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||(o.nodeType===1&&o.type!==n.type))a.replaceChild(n,o);else if(o.nodeType===1)morphEl(o,n);else if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue});for(let i=A.length-1;i>=B.length;i--)A[i].remove()}
 function morphEl(o,n){for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&!(name==='src'&&o.tagName==='IMG'))o.removeAttribute(name);for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);morphKids(o,n);if(o.tagName==='INPUT'&&o.type!=='file'){if(o.type==='checkbox'||o.type==='radio')o.checked=n.hasAttribute('checked');else if(o.value!==(n.getAttribute('value')??''))o.value=n.getAttribute('value')??''}else if(o.tagName==='TEXTAREA'){if(o.value!==n.textContent)o.value=n.textContent}else if(o.tagName==='SELECT'){const v=(n.querySelector('option[selected]')||n.querySelector('option'))?.value;if(v!=null&&o.value!==v)o.value=v}}
-function render(){if(view==='checklist')view='rotas';
+function render(){tocadas.forEach((abre,k)=>openEdits[abre?'add':'delete'](k));tocadas.clear();if(view==='checklist')view='rotas';
 const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor,duplavoz};
 if(!Object.hasOwn(map,view))view='plantao'; // tela que saiu do app numa versão nova
 if(view!=='fotos')photoSel=null;

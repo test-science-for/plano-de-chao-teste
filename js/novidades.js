@@ -3,8 +3,8 @@
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
 ['25/12/2026',
-['Validades','Lista mais limpa, com os tempos alinhados'],
-['Todas as telas','Seta de voltar no canto de cima','Excluir na esquerda, Salvar na direita'],
+['Validades','Uma caixa para cada faixa de tempo'],
+['Todas as telas','Seta de voltar no canto de cima','A caixa que você abriu não fecha sozinha','Excluir na esquerda, Salvar na direita'],
 ['Relatar problema','Vai direto pelo app, em janela simples'],
 ['Dados e backup','Celular novo: volta tudo, até os ajustes','Celular em uso: junta sem repetir'],
 ['Plantão','Avisos mais baixos, todos da mesma largura'],
