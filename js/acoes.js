@@ -47,7 +47,7 @@ if(a==='tour-end'){document.querySelector('#modal-root').innerHTML='';history.ba
 if(a==='open-tour'){tour(0);return}
 if(a==='open-feedback'){feedback();return}
 if(a==='fb-envia'){await enviaRelato(el);return}
-if(a==='fb-send'){const f=el.closest('form');if(!read(f).texto?.trim()){toast('Escreva o que aconteceu ou a sua ideia');return}const u='https://wa.me/'+FEEDBACK_WA+'?text='+encodeURIComponent(feedbackText(f));const w=window.open(u,'_blank','noopener');if(!w)location.href=u;return}
+if(a==='pick-relato'){pickRelato(el);return}
 if(a==='download-all-photos'){downloadPhotos(state.photos);return}
 if(a==='pick-radius'||a==='pick-density'||a==='pick-skin'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
 if(a==='toggle-stamp'){state.settings.stamp=state.settings.stamp===false;save();render();return}

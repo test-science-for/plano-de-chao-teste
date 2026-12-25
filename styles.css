@@ -78,7 +78,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .field label{font-size:.8125rem;font-weight:800}
 .field small{color:var(--muted);font-size:.8125rem}
 .input,.select,.textarea{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--text)}
-.textarea{resize:vertical}
+.textarea{resize:none;field-sizing:content}
 .button-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .button{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
 .button.danger{border-color:#e8b5b0;color:var(--red)}
@@ -147,7 +147,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .compact-row.is-done{background:color-mix(in srgb,#d9f5df 78%,var(--surface));border-radius:10px;padding-inline:8px}
 .check:checked{accent-color:var(--green)}
 .qty-control button{border:1px solid var(--line);background:var(--surface-2)}
-#fb-form .seg-btn input{accent-color:var(--green)}
 .preset-row{overflow:auto}
 .qty-control button{color:var(--green);font-weight:900;height:52px;font-size:1.6rem;border-radius:14px;touch-action:manipulation}
 :root[data-theme=light]{--bg:#f4f7f4;--surface-2:#eaf4ee;--text:#142018;--muted:#647268;--line:#d6e2d8}
@@ -394,9 +393,10 @@ main{padding:12px 14px 24px}
 .tour-dots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}
 .tour-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .tour-dots i.on{width:22px;border-radius:99px;background:var(--green)}
-#fb-form .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#fb-form .seg-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid var(--line);border-radius:11px;font-weight:800}
-#fb-form .seg-btn:has(input:checked){border-color:var(--green);background:var(--surface-2);color:var(--green)}
+#fb-form .seg{margin:0}
+#fb-form .seg-btn{min-height:44px}
+#fb-text{min-height:132px}
+#fb-form p{text-align:center;text-wrap:balance}
 [data-motion=on] #app.view-enter>*{animation:viewIn 240ms var(--ease-out) both}
 [data-motion=on] #app.view-enter>:nth-child(2){animation-delay:30ms}
 [data-motion=on] #app.view-enter>:nth-child(3){animation-delay:60ms}

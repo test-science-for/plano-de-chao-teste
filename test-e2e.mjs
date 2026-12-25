@@ -694,10 +694,11 @@ await test('Pico que passa da meia-noite não aparece como encerrado', async pag
 });
 
 await test('Erro do app entra no Relatar problema', async page => {
+  const mandou = await servidorFalso(page); await nav(page, 'mais');
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'teste-erro' })));
-  const txt = await page.evaluate(() => { const f = document.createElement('form'); f.innerHTML = '<input name="tipo" value="problema"><input name="texto" value="x">'; return feedbackText(f); });
-  assert.match(txt, /Erros recentes/);
-  assert.match(txt, /teste-erro/);
+  await page.locator('[data-action="open-feedback"]').click(); await page.locator('#fb-text').fill('x'); await page.locator('[data-action="fb-envia"]').click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  assert.match(mandou[0][1].erros[0].msg, /teste-erro/);
 });
 
 await test('Dados e backup mostra se os dados estão protegidos; Permissões ficam em Configurações', async page => {
@@ -723,13 +724,15 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   assert.equal(await page.locator('a[href="sobre.html"]').count(), 0, 'Sobre não repete em Configurações');
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
-  assert.equal(await page.locator('.modal [data-action="fb-copy"]').count(), 0, 'sem Copiar texto');
-  await page.locator('#fb-text').fill('Teste do relato');
-  await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
-  await page.locator('[data-action="fb-send"]').click();
-  const u = new URL(await page.evaluate(() => window.__open));
-  assert.equal(u.origin + u.pathname, 'https://wa.me/5587991180892', 'vai para o WhatsApp, sem pedir conta');
-  assert.match(u.searchParams.get('text'), /Teste do relato/);
+  // Pedido do dono (25/12): sem WhatsApp e limpa. Só a escolha, a caixa de texto, um botão e uma linha.
+  const cada = sel => page.locator('.modal ' + sel).evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })), larg = await page.locator('.modal form').evaluate(x => x.clientWidth);
+  assert.deepEqual(await page.locator('.modal button').allTextContents(), ['', 'Problema', 'Ideia', 'Enviar']); assert.doesNotMatch(await page.locator('.modal').innerText(), /whats/i);
+  const [[p, ph], [i, ih]] = await cada('.seg-btn'); assert.ok(Math.abs(p - i) <= 1 && ph === ih && ph <= 48, 'as duas opções iguais e baixas'); assert.equal(await page.locator('.modal input').count(), 0, 'sem bolinha de escolher');
+  const [[t, th]] = await cada('#fb-text'); assert.ok(t >= larg - 1 && th >= 120, 'cabe o que a pessoa vai contar'); assert.equal(await page.locator('#fb-text').evaluate(x => getComputedStyle(x).resize), 'none', 'sem a alça no canto');
+  const [[e]] = await cada('[data-action="fb-envia"]'); assert.ok(e >= larg - 1, 'botão sozinho na largura toda');
+  // A pergunta muda com a escolha, e o que já foi escrito fica.
+  assert.match(await page.locator('#fb-text').getAttribute('placeholder'), /aconteceu/); await page.locator('#fb-text').fill('Teste do relato'); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click();
+  assert.match(await page.locator('#fb-text').getAttribute('placeholder'), /quer/); assert.equal(await page.locator('#fb-text').inputValue(), 'Teste do relato'); assert.deepEqual(await page.locator('.modal .seg-btn').evaluateAll(l => l.map(x => [x.classList.contains('is-active'), x.getAttribute('aria-checked')])), [[false, 'false'], [true, 'true']]);
 });
 
 await test('Backup: botões dizem o destino e o selo avisa cópia só no celular', async page => {
@@ -2560,16 +2563,16 @@ const aviso = (page, texto) => page.locator('.toast.show', { hasText: texto }).w
 await test('Relatar problema: vai direto pelo app, com versão e tipo de celular, e sem internet o texto não se perde', async page => {
   let resposta = null; const mandou = await servidorFalso(page, { '/relato': () => resposta });
   await page.evaluate(() => { logError('Falhou em "Maria"'); go('rotas'); go('mais') }); await page.locator('[data-action="open-feedback"]').click();
-  const b = page.locator('.modal .button-row .button'), form = await page.locator('.modal form').boundingBox(), cx = await b.evaluateAll(l => l.map(x => x.getBoundingClientRect().width));
-  assert.deepEqual(await b.allTextContents(), ['WhatsApp', 'Enviar'], 'o principal fica à direita'); assert.ok(Math.abs(cx[0] - cx[1]) < 2 && cx[0] + cx[1] > form.width * .9);
   const enviar = page.locator('[data-action="fb-envia"]'); await enviar.click(); await aviso(page, 'Escreva o que aconteceu'); assert.equal(mandou.length, 0);
   await page.locator('#fb-text').fill('A barra não enche'); await enviar.click(); await aviso(page, 'Não deu para enviar'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche'); assert.ok(await enviar.isEnabled());
   resposta = { status: 429 }; await enviar.click(); await aviso(page, 'limite de hoje'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
+  // Sem o WhatsApp de reserva, fechar a janela não pode jogar fora o que a pessoa escreveu.
+  await page.locator('.modal [data-action="close"]').click(); await page.locator('[data-action="open-feedback"]').click(); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
   resposta = {}; mandou.length = 0; await enviar.evaluate(x => { x.click(); x.click() }); await aviso(page, 'Enviado'); await page.locator('.modal').waitFor({ state: 'detached' }); assert.equal(mandou.length, 1, 'dois toques, um envio');
   const [[, r]] = mandou; assert.deepEqual(Object.keys(r), ['tipo', 'texto', 'tela', 'versao', 'celular', 'erros']);
   assert.deepEqual([r.tipo, r.texto, r.tela, r.versao], ['problema', 'A barra não enche', 'mais', await page.evaluate(() => APP_VERSION)]); assert.match(r.celular, /(Chrome|Linux|Android) ?\d*/); assert.ok(r.celular.length <= 80);
   assert.deepEqual(r.erros.map(e => e.msg), ['Falhou em …'], 'sem o que foi escrito no app');
-  await page.locator('[data-action="open-feedback"]').click(); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
+  await page.locator('[data-action="open-feedback"]').click(); assert.equal(await page.locator('#fb-text').inputValue(), '', 'enviado, a janela volta vazia'); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
   assert.deepEqual([mandou[1][1].tipo, mandou[1][1].texto.length, mandou[1][1].erros], ['ideia', 1500, []]);
 });
 await test('Dono: lê os relatos de todos numa lista só, com versão e celular, e apaga', async page => {
