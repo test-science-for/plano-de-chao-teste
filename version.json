@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.31.0-beta",
-  "build": "pwa-v134-android",
+  "version": "1.32.0-beta",
+  "build": "pwa-v135-android",
   "language": "pt-BR",
-  "notes": ["Tarefa pode repetir toda semana ou todo mês, e só aparece quando é para fazer."]
+  "notes": ["Tarefa que repete mostra o dia em que foi feita pela última vez."]
 }

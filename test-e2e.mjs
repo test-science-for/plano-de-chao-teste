@@ -1103,14 +1103,21 @@ await test('Tarefa que repete: aparece no dia dela, espera ser feita e só volta
   assert.equal(await linha.count(), 1, 'terça aparece');
   await plantao('2026-12-24');
   assert.match(await page.locator('.compact-row .late').textContent(), /era terça, 22\/12/, 'não foi feita: continua à vista');
+  assert.match(await page.locator('.compact-row small').textContent(), /última vez: terça, 15\/12/, 'plantão que já saiu do Histórico: vale a hora guardada');
   await linha.click();
   assert.equal(await linha.count(), 1, 'feita neste plantão fica à vista');
+  await page.waitForFunction(() => { const x = document.querySelector('.compact-row small').textContent; return /✓/.test(x) && !/última vez/.test(x); }); // a linha se redesenha logo depois do toque: marcada agora, mostra só a hora
   await plantao('2026-12-24', 'noite-24');
   assert.equal(await linha.count(), 0, 'feita: sai do outro plantão do mesmo dia');
   await plantao('2026-12-28');
   assert.equal(await linha.count(), 0);
   await plantao('2026-12-29');
   assert.equal(await linha.count(), 1, 'na outra terça, volta');
+  assert.match(await page.locator('.compact-row small').textContent(), /toda terça · última vez: quinta, 24\/12/, 'mostra o dia em que foi feita de verdade');
+  await page.locator(`[data-action="task-notes"][data-id="${id}"]`).click();
+  assert.match(await page.locator('.modal').textContent(), /Última vez: quinta, 24\/12/);
+  await page.locator('.modal [data-action="close"]').first().click();
+  assert.equal(await page.evaluate(() => ultimaVez({ repete: '', doneBy: ['velho'], doneAt: { velho: '2026-12-15T12:00:00' } }) + ultimaVez({ repete: 's:2', doneBy: ['sem-hora'] })), '', 'só na que repete, e só com data');
   assert.ok((await data(page)).tasks.find(t => t.id === id).doneBy.includes('velho'), 'as marcações antigas ficam');
   // Mês: dia 31 vira o último dia dos meses curtos; valor estragado vale como todo plantão.
   assert.deepEqual(await page.evaluate(() => [diaRepete(lerRepete('m:31'), '2027-02-10', 1), diaRepete(lerRepete('m:31'), '2027-03-30', -1), lerRepete('s:9'), lerRepete('m:0'), lerRepete('x'), lerRepete({}), repeteTxt(lerRepete('s:6')), repeteTxt(lerRepete('s:5,1,3'))]), ['2027-02-28', '2027-02-28', null, null, null, null, 'todo sábado', 'seg, qua e sex']);
