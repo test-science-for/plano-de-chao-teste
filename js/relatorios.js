@@ -18,7 +18,7 @@ else if(m==='end'){guardaBloco('month',{end:''});guardaBloco('month',{end:v===mo
 else if(m)state.reportMonth.start=v==='1'?'':v;
 else if(p)(sh?(state.reportPeopleByShift??={})[sh.id]??={gp:'',ga:''}:state.reportPeople)[p]=v}
 // Salva meio segundo depois do último número, ou na hora em que a pessoa sai do app.
-function salvaRel(){if(!reportSaveT||apagando)return;clearTimeout(reportSaveT);reportSaveT=0;save()}
+function saveRel(){if(!reportSaveT||apagando)return;clearTimeout(reportSaveT);reportSaveT=0;save()}
 // Diz se copiou mesmo: o celular pode negar, e aí a pessoa colaria no WhatsApp o que tinha copiado antes.
 const copiaTexto=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{return false}};
 function reportText(){const lines=['*Acompanhamento Loja (DCR)*'];for(const [key,title] of [['last','*Tempos acumulados última hora*'],['day','*Tempos acumulados do dia*'],['shift','*Tempos acumulados do plantão*'],['month','*Tempos acumulados do mês '+monthRange().start+' a '+monthRange().end+'*']]){if(!noRel(key))continue;lines.push('',title);const m=bloco(key);for(const k of temposDe(key))lines.push(k+': '+(k==='Pronto'?(m[k]?String(m[k])+'%'+(Number(m[k])>=90?'✅':'❌'):'Sem acesso❌'):metricValue(k,m[k])))}const names=crewNow();lines.push('','*Informações*','Venda do Atual: '+(names.sale||'—'),'G.P.: '+(names.gp||'—'),'G.A.: '+(names.ga||'—'));return lines.join('\n')}

@@ -153,7 +153,7 @@ npm run test:iphone
 - No servidor, o limite do dia da cópia passa a ser por tamanho, por lugar e no total. Se o total acabar, o dono recebe um aviso.
 - No iPhone, o segundo pedido de Face ID espera o app voltar para a frente, porque o Safari recusa pedido de página sem foco.
 - No iPhone com iOS antes do 18, que não tem a chave que a cópia usa, o app manda atualizar antes de pedir o rosto.
-- **Relatórios**: Copiar só diz que copiou quando copiou. Se o celular negar, manda usar o Compartilhar, e o relatório não conta como enviado. E quem sai do app logo depois de digitar um número não perde o número (`salvaRel`).
+- **Relatórios**: Copiar só diz que copiou quando copiou. Se o celular negar, manda usar o Compartilhar, e o relatório não conta como enviado. E quem sai do app logo depois de digitar um número não perde o número (`saveRel`).
 
 ## v1.23 (PR 123)
 
