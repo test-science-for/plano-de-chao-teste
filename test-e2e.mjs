@@ -933,6 +933,27 @@ await test('Backup: botões dizem o destino e o selo avisa cópia só no celular
   assert.match(await page.locator('.badges .badge').first().textContent(), /Cópia só no celular/);
 });
 
+await test('Backup: a cópia no servidor é um dos tipos e conta como backup em dia', async page => {
+  const selo = async () => (await page.locator('.badges .badge').first().innerText()).replace(/\n/g, ' · '), limao = () => page.locator('#app .button.primary').allInnerTexts(), menu = async () => /has-dot/.test(await page.locator('.nav-item[data-view="mais"]').getAttribute('class'));
+  const poe = (dias, peso = 63000, erro = '') => page.evaluate(([dias, peso, erro]) => { cpPoe({ mestre: 'a'.repeat(43), cred: 'x', celular: 'b'.repeat(22), em: Date.now() - dias * 864e5, marca: 'z', peso }); cpErro = erro; cpTentou = Date.now(); render() }, [dias, peso, erro]);
+  const plantao = async () => { await nav(page, 'plantao'); const n = await page.locator('#app', { hasText: 'Fazer backup' }).count(); await more(page, 'backup'); return n };
+  await page.evaluate(() => { if (!state.shifts.length) { state.shifts.push({ id: 'bk', date: diaLoja(), period: 'dia', areas: {}, createdAt: now() }); state.currentShiftId = 'bk' } state.settings.lastBackup = null; save(); }); await more(page, 'backup');
+  const caixas = await page.locator('#app .card .kicker').allTextContents(); assert.deepEqual(caixas.slice(0, 2), ['Cópia no servidor', 'Cópia em arquivo']);
+  // Desligada: um botão principal só, o que resolve de vez.
+  assert.match(await selo(), /Sem backup/); assert.deepEqual(await limao(), ['Ligar com a digital']); assert.equal(await menu(), true); assert.equal(await plantao(), 1);
+  await poe(0, 0); assert.match(await selo(), /Sem backup/, 'Ligada, mas a primeira ainda não foi');
+  await poe(0.02); assert.equal(await selo(), 'Backup em dia · No servidor · hoje'); assert.deepEqual(await limao(), ['Mandar para Drive ou WhatsApp']); assert.equal(await menu(), false); assert.equal(await plantao(), 0, 'Não cobra backup de quem já tem');
+  assert.equal(await page.getByText('Faça toda semana').count(), 0);
+  // Nada mudou há dias: continua em dia. Se está dando erro ou sem internet, avisa.
+  await poe(9); assert.equal(await selo(), 'Backup em dia · No servidor · há 9 dias'); assert.equal(await plantao(), 0);
+  await poe(3, 63000, 'internet'); assert.match(await selo(), /Backup em dia/, 'Erro de hoje não assusta'); await poe(9, 63000, 'servidor'); assert.match(await selo(), /Backup atrasado/); assert.equal(await menu(), true); assert.equal(await plantao(), 1);
+  // Arquivo mais novo, só no celular: a do servidor continua valendo.
+  await poe(1); await page.evaluate(() => { state.settings.lastBackup = now(); state.settings.lastBackupWhere = 'celular'; save(); render() }); assert.match(await selo(), /Backup em dia/);
+  await page.evaluate(() => { cpPoe(null); cpErro = ''; render() }); assert.match(await selo(), /Cópia só no celular/);
+  // Saiu do Desenvolvedor.
+  await page.evaluate(() => { state.settings.dev = true; save(); go('desenvolvedor') }); assert.equal(await page.locator('[data-action^="cp-"]').count(), 0);
+});
+
 await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', async page => {
   await nav(page, 'rotas');
   await page.locator('.check[data-action="toggle-route"]').first().click();

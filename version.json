@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.23.0-beta",
-  "build": "pwa-v128-android",
+  "version": "1.24.0-beta",
+  "build": "pwa-v129-android",
   "language": "pt-BR",
-  "notes": ["Sem espaço no celular, o app avisa em vez de dizer que guardou."]
+  "notes": ["Backup novo em Dados e backup: o app guarda uma cópia sozinho no servidor, e só você consegue abrir."]
 }

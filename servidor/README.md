@@ -45,13 +45,15 @@ As telas são somadas por dia, sem dizer de qual celular vieram. Só entram os n
 
 Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos e para um celular só. A chave que abre os dados nasce em um celular e vai para o outro também embaralhada: o servidor guarda linhas que não consegue ler, só a última versão de cada uma. Ele vê quantas linhas são, o tamanho e a hora, nunca o conteúdo. Desligar apaga tudo na hora, e um par parado some em 90 dias.
 
-## Cópia dos dados (`copia.js`, em teste)
+## Cópia dos dados (`copia.js`)
 
-Só de quem ligou, na tela Desenvolvedor. O celular tranca a cópia antes de mandar (AES-GCM), com uma chave que nasce da digital da pessoa. A chave nunca chega aqui, nem o nome do celular: o servidor vê só o tamanho e a hora. Para guardar, listar, trazer e apagar é preciso o nome e a senha da cópia, que nascem da mesma digital; aqui fica só o resumo da senha.
+Só de quem ligou, em Dados e backup. O celular tranca a cópia antes de mandar (AES-GCM), com uma chave que nasce da digital da pessoa. A chave nunca chega aqui, nem o nome do celular: o servidor vê só o tamanho e a hora. Para guardar, listar, trazer e apagar é preciso o nome e a senha da cópia, que nascem da mesma digital; aqui fica só o resumo da senha.
 
-Fica uma cópia por dia da loja (vira às 5h), dos 3 últimos dias com mudança de cada celular, de até 5 celulares da mesma pessoa. Desligar apaga na hora as daquele celular ou, se a pessoa quiser, as de todos. Cópia parada some em 180 dias. Até 1,5 MB cada uma, 200 envios por dia de cada lugar e 2000 no total.
+Fica uma cópia por dia da loja (vira às 5h), dos 3 últimos dias com mudança de cada celular, de até 5 celulares da mesma pessoa. Desligar apaga na hora as daquele celular ou, se a pessoa quiser, as de todos. Cópia parada some em 180 dias. Até 1,5 MB cada uma. O plano grátis dá 5 GB para o servidor inteiro, e os avisos usam o mesmo espaço: por isso o limite do dia é em tamanho, 40 MB de cada lugar e 400 MB no total, e cópia pequena conta como 100 KB. Se o total do dia acabar, o dono recebe um aviso (`acabou`, no `painel.js`).
 
-Enquanto está em teste, cópia nova só nasce com a senha do dono, e só quando o celular diz que acabou de ligar (`nova`): a que foi apagada não volta sozinha. Cópia que não existe responde 410, para o app não confundir com servidor antigo, que responde 404. Quem perde a chave da digital perde a cópia: não há como abrir por aqui. Por isso o backup em arquivo continua existindo.
+Medido em 25/12/2026: 11 KB num celular sem uso, uns 100 KB com 30 plantões cheios, 300 KB com 90 e 670 KB com 180. Com três dias guardados, cabem mais de 2 mil celulares com meses de uso.
+
+Cópia nova só nasce quando o celular diz que acabou de ligar (`nova`): a que foi apagada não volta sozinha. Cópia que não existe responde 410, para o app não confundir com servidor antigo, que responde 404. Quem perde a chave da digital perde a cópia: não há como abrir por aqui. Por isso o backup em arquivo continua existindo.
 
 ## Datas do quadro (`quadro.js`, em teste)
 
@@ -63,7 +65,7 @@ Enquanto está em teste, cópia nova só nasce com a senha do dono, e só quando
 
 ## Rota nova
 
-Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. `gastaLugar` faz o mesmo com um limite menor para cada lugar: o endereço de internet vira um código, embaralhado com um número sorteado que muda todo dia, e o código some em 2 dias. Quem está no mesmo Wi-Fi conta como um lugar só. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
+Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota usa `gasta(env, nome, limite)` e, se for só do dono, `ehDono(req, env)`, os dois em `porta.js`. `gastaLugar` faz o mesmo com um limite menor para cada lugar, e pode somar o tamanho do pedido em vez de 1, quando o que pesa é o espaço: o endereço de internet vira um código, embaralhado com um número sorteado que muda todo dia, e o código some em 2 dias. Quem está no mesmo Wi-Fi conta como um lugar só. Rota que recebe arquivo põe o tamanho máximo em `GRANDES`.
 
 ## Limites
 

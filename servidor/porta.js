@@ -31,5 +31,5 @@ function lugarDe(req) {
   const [a, b] = ip.split('::'), x = a ? a.split(':') : [], y = b ? b.split(':') : [];
   return [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y].slice(0, 4).join(':');
 }
-// O mesmo gasto, com um limite menor para cada lugar. Devolve vazio se pode, ou o que acabou: 'lugar' ou 'dia'.
-export const gastaLugar = (env, req, nome, porLugar, limite) => env.PAINEL.getByName('painel').gastaLugar(nome, lugarDe(req), porLugar, limite);
+// O mesmo gasto, com um limite menor para cada lugar. Devolve vazio se pode, ou o que acabou: 'lugar' ou 'dia'. O que pesa mais soma mais (`quanto`).
+export const gastaLugar = (env, req, nome, porLugar, limite, quanto) => env.PAINEL.getByName('painel').gastaLugar(nome, lugarDe(req), porLugar, limite, quanto);
