@@ -403,8 +403,8 @@ await test('Seta de voltar: nas telas que abrem pelo Menu, e volta para onde a p
   await page.locator('#t-ir').click(); await em('historico'); await seta.click(); await em('plantao');
   await page.setViewportSize({ width: 360, height: 420 });
   await nav(page, 'mais');
-  await page.evaluate(() => scrollTo(0, 150));
-  await page.locator('.quick[data-view="historico"]').click(); await em('historico');
+  // O toque sai daqui mesmo: o clique do Playwright rola a página para alcançar o botão, e às vezes parava em 147.
+  await page.evaluate(() => { scrollTo(0, 150); document.querySelector('.quick[data-view="historico"]').click() }); await em('historico');
   assert.equal(await page.evaluate(() => scrollY), 0, 'tela nova abre no começo');
   await seta.click(); await em('mais');
   await page.waitForFunction(() => Math.abs(scrollY - 150) < 3);
