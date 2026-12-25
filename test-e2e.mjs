@@ -1128,6 +1128,17 @@ await test('Backup com lembrete ligado: no celular novo, pede a permissão que f
   } finally { await outro.ctx.close(); }
 });
 
+await test('Convite de instalar espera a janela fechar', async page => {
+  const janela = () => page.evaluate(() => document.querySelector('#modal-root h2')?.textContent || '');
+  await page.evaluate(() => { editaPlantao(shift()); const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => {}; window.dispatchEvent(e) });
+  const gc = page.locator('#modal-root input[name="gc-Cozinha"]'); await gc.fill('123'); await page.waitForTimeout(2600);
+  assert.equal(await janela(), 'Editar plantão'); assert.equal(await gc.inputValue(), '123');
+  await page.locator('#modal-root [data-action="save-shift"]').click();
+  await page.locator('#modal-root h2', { hasText: 'Instalar app' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.evaluate(() => shift().areas.Cozinha.gc), '123');
+  await page.locator('[data-action="dismiss-install"]').click(); await page.waitForTimeout(2000); assert.equal(await janela(), '');
+});
+
 await test('Fotos recebidas da galeria vão para o lugar escolhido', async page => {
   await page.evaluate(async b64 => { const c = await caches.open('plano-share'); const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)); await c.put('./shared/1-0', new Response(new Blob([bin], { type: 'image/jpeg' }), { headers: { 'content-type': 'image/jpeg', 'x-name': 'galeria.jpg' } })); }, JPEG.toString('base64'));
   await page.goto(url + '?share=1');
@@ -3353,6 +3364,24 @@ if (!process.env.SO && parte === 1 || process.env.SO && 'Atualizar por trás'.in
   const guardada = (p, n) => p.waitForFunction(async n => { const r = await navigator.serviceWorker.getRegistration(); return !r.installing && !r.waiting && (await caches.keys()).filter(k => k.startsWith('plano-de-chao-v')).join() === 'plano-de-chao-v' + n }, n);
   let p, v; [p, v] = await abre(); const nova = v + 1;
   await p.evaluate(() => navigator.serviceWorker.ready); await p.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; state.tasks.push({ id: 'minha', name: 'Minha tarefa', categories: ['Tarefas'], notes: '', archived: false, doneBy: [] }); save() }); await p.close();
+  // Antes o leitor de relatório ficava de fora da versão: depois de atualizar, sem internet ele não abria.
+  const leitor = q => q.evaluate(() => loadOcr().then(() => !!window.OCR, () => false));
+  await passo('aviso tocado com a tela Sobre aberta leva à tela dele', async () => {
+    const q = await ctx.newPage(); await q.goto(url + 'sobre.html');
+    // A janela do teste não pode receber o foco pelo service worker: só a mensagem interessa aqui.
+    await ctx.serviceWorkers()[0].evaluate(async () => { const e = new Event('notificationclick'); let foi; e.notification = { close() {}, data: { go: 'rotas' } }; e.waitUntil = x => { foi = x }; self.dispatchEvent(e); await foi.catch(() => {}) });
+    await q.waitForFunction(() => typeof view !== 'undefined' && view === 'rotas'); await q.close();
+  });
+  await passo('foto recebida que não coube avisa', async () => {
+    const [q] = await abre();
+    const manda = () => q.evaluate(() => { const f = document.createElement('form'), i = document.createElement('input'), d = new DataTransfer(); f.method = 'POST'; f.action = './share-target'; f.enctype = 'multipart/form-data'; i.type = 'file'; i.name = 'photos'; i.multiple = true; for (const n of ['a.jpg', 'b.jpg']) d.items.add(new File([new Uint8Array(500)], n, { type: 'image/jpeg' })); i.files = d.files; f.append(i); document.body.append(f); setTimeout(() => f.submit()) });
+    const sw = ctx.serviceWorkers()[0];
+    await sw.evaluate(() => { self.poe = Cache.prototype.put; Cache.prototype.put = () => Promise.reject(new DOMException('cheio', 'QuotaExceededError')) });
+    await manda(); await q.locator('#toast', { hasText: '2 arquivos não chegaram: celular sem espaço' }).waitFor();
+    await sw.evaluate(() => { let n = 0; Cache.prototype.put = function (...x) { return n++ ? Promise.reject(new DOMException('cheio', 'QuotaExceededError')) : self.poe.apply(this, x) } });
+    await manda(); await q.locator('#toast', { hasText: 'O arquivo não chegou: celular sem espaço' }).waitFor(); await q.locator('.modal', { hasText: '1 foto chegou' }).waitFor();
+    await sw.evaluate(() => { Cache.prototype.put = self.poe }); await q.evaluate(() => caches.delete('plano-share')); await q.close();
+  });
   await passo('sinal cai no meio, abre na versão guardada', async () => {
     futuro = { de: v, para: nova, trava: 'js/rotas.js' };
     let q, b; [q, b] = await abre(); assert.equal(b, v); await q.waitForTimeout(800); await q.close();
@@ -3375,7 +3404,7 @@ if (!process.env.SO && parte === 1 || process.env.SO && 'Atualizar por trás'.in
   await passo('sozinho: avisa quando está pronta e vale na abertura seguinte', async () => {
     futuro = { de: v, para: nova + 1 };
     let q, b; [q, b] = await abre(); assert.equal(b, nova); await guardada(q, nova + 1); await q.locator('#toast', { hasText: 'Versão nova pronta' }).waitFor(); await q.close();
-    preso = true; [q, b] = await abre(); assert.equal(b, nova + 1); await q.close();
+    preso = true; [q, b] = await abre(); assert.equal(b, nova + 1); assert.ok(await leitor(q), 'o leitor abre sem internet na versão nova'); await q.close();
   });
   futuro = null; preso = false; server.closeAllConnections(); await ctx.close();
 }

@@ -152,6 +152,16 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.38 (PR 138)
+
+Consertos da vistoria de 25/12:
+
+- **Leitor de relatório sem internet depois de atualizar:** o `ocr.js` agora faz parte da versão (lista `SHELL` do `sw.js`). Os arquivos grandes de `ocr/` continuam no cache `plano-ocr`, que não muda a cada versão.
+- **Convite de instalar:** espera a janela aberta fechar e a pessoa parar de digitar, em vez de entrar no lugar dela.
+- **Compartilhar com o celular cheio:** o app diz quantos arquivos não chegaram.
+- **Lembrete tocado com a tela Sobre aberta:** leva à tela do lembrete.
+- **Novidades:** saiu a linha do logo na abertura do iPhone, porque no iPhone 11 ele não apareceu. As imagens continuam no app.
+
 ## v1.37 (PR 137)
 
 - Revisão do design: no escuro, o exemplo dentro dos campos vazios passa a ter o contraste mínimo de leitura (era 3,6; o mínimo é 4,5).
