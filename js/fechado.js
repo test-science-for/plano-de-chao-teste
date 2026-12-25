@@ -26,7 +26,7 @@ if(st.remindDue){const v=avisoValidade(sh);if(v)poe(v.at,'validade',v.title,v.bo
 return out.sort((a,b)=>a.at-b.at).slice(0,100)}
 // Antes das 5h ainda é a noite do plantão, então cai no dia seguinte.
 function horaDoDia(sh,h,m){const [y,mo,d]=sh.date.split('-').map(Number);return new Date(y,mo-1,d+(h<VIRA?1:0),h,m).getTime()}
-async function falaServidor(caminho,corpo,headers={}){const r=await fetch(SERVIDOR_AVISOS+caminho,{headers,signal:AbortSignal.timeout?.(2e4),...(corpo?{method:'POST',body:JSON.stringify(corpo),keepalive:true}:{})});if(!r.ok)throw new Error('servidor de avisos '+r.status);return r.json()}
+async function falaServidor(caminho,corpo,headers={}){const body=corpo&&JSON.stringify(corpo),r=await fetch(SERVIDOR_AVISOS+caminho,{headers,signal:AbortSignal.timeout?.(2e4),...(body?{method:'POST',body,keepalive:body.length<6e4}:{})});if(!r.ok)throw new Error('servidor de avisos '+r.status);return r.json()}
 async function assinaturaDe(reg){let s=await reg.pushManager.getSubscription();if(s&&chaveConferida)return s;const {chave}=await falaServidor('/chave'),b=Uint8Array.from(atob(chave.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),tem=s?.options?.applicationServerKey;if(s&&tem&&String(new Uint8Array(tem))!==String(b)){await s.unsubscribe();s=null}s??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b});chaveConferida=true;return s}
 // Padrão do app: lembrete ligado chega com o app fechado. Sem lembrete ligado, o servidor não recebe nada e esquece este celular.
 const recebeFechado=()=>!!SERVIDOR_AVISOS&&podeFechado()&&(!iOS||isApp()),querFechado=()=>temLembrete()||testeAt>Date.now()-6e4;

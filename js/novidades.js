@@ -14,7 +14,7 @@ const NOVIDADES=[
 ['Lembretes','Produto perto de vencer'],
 ['App','Número da versão mais curto'],
 ['iPhone','Girar e voltar não corta mais a barra'],
-['Desenvolvedor','Relatos de quem usa o app','Aviso quando chega erro ou relato','Telas mais abertas e as que ninguém abriu','Limite de falas por celular na Dupla com voz','Pessoas por área','Novidades no Menu, separadas por dia']],
+['Desenvolvedor','Relatos de quem usa o app','Aviso quando chega erro ou relato','Telas mais abertas e as que ninguém abriu','Limite de falas por celular na Dupla com voz','Pessoas por área','Novidades no Menu, separadas por dia','Cópia no servidor, aberta com a digital']],
 ['24/12/2026',
 ['App','Abre na hora e baixa a versão nova por trás','Digitar em cima do número troca','Contorno e sombra só no que se toca'],
 ['Plantão','Quanto falta para cada pico','Avisa quando o plantão aberto é de outro dia','O dia da loja vira às 5h','Rotas mostra a hora em que foi feita','Tarefas conta só a lista do turno'],

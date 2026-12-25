@@ -49,6 +49,7 @@ o.shareMsgs={...mapaDe(b.shareMsgs,v=>typeof v==='string'?v:undefined),...a.shar
 {const L=a.duplaLojas||{atual:'Minha loja',outras:{}};o.duplaLojas={...L,outras:{...mapaDe(b.duplaLojas?.outras,v=>v&&typeof v==='object'?v:undefined),...L.outras}};delete o.duplaLojas.outras[L.atual]}
 return o}
 let sharedFiles=[],sharedBackup=null;
+const textoBackup=espaco=>JSON.stringify({format:'plano-de-chao-backup',createdAt:now(),data:{...state,photos:[],photoTrash:[]}},null,espaco);
 function readBackup(raw){try{const x=JSON.parse(raw);return x&&x.format==='plano-de-chao-backup'&&x.data&&typeof x.data==='object'?x:null}catch{return null}}
 // Arquivo particular (validades, check-lists resumidos, preventivas): material da rede que fica só no celular, nunca no app publicado.
 function readPrivate(raw){try{const x=JSON.parse(raw);return x&&x.format==='plano-de-chao-particular'?x:null}catch{return null}}
