@@ -145,6 +145,12 @@ npm run test:iphone
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.26 (PR 126)
+
+- **Seta do topo e Voltar do celular**: depois de fechar uma janela, levam para a tela de onde a pessoa veio, sem o toque que não fazia nada. Na fila do Voltar entra sempre por `empurra()` (`js/tela.js`).
+- **Ler o quadro pela foto**: fechar a janela no meio cancela a leitura.
+- Em teste, só na tela Desenvolvedor: **Horário de pico com IA**, no lugar de Relatório com IA. É o mesmo formulário e a mesma câmera do plantão, com o botão Ler com IA: a inteligência artificial do servidor lê o papel e preenche pico, GCs, produtos e pessoas da área (`js/relatorio-ia.js`). A câmera não lê sozinha: a foto só sai do celular no toque, e vai só o papel recortado. Foto muito tremida ou muito escura nem é enviada. Hora sem ler, ou que não fecha a conta, perto do tamanho do pico: em vez de preencher, mostra as horas para conferir. No Plantão, o scanner continua o mesmo, com o leitor do celular.
+
 ## v1.25 (PR 125)
 
 - **Dados e backup** mais simples, a pedido do dono: a situação numa linha e o resto em três caixas fechadas (Cópia em arquivo, Trazer de volta, Apagar dados). Com a cópia no servidor ligada, a linha abre e mostra Desligar e Guardar agora. Saíram os selos, a contagem de itens e o espaço ocupado.

@@ -3,7 +3,7 @@ async function action(e){const el=e.target.closest('[data-action]');
 if(!el)return;
 if(!(el.tagName==='INPUT'&&el.type==='checkbox'))e.preventDefault();
 const a=el.dataset.action;
-if(usoAction(a,el)||vozAcao(a,el)||qdAcao(a)||riAcao(a,el)||ligAction(a,el)||cpAction(a,el))return;
+if(usoAction(a,el)||vozAcao(a,el)||qdAcao(a)||ligAction(a,el)||cpAction(a,el))return;
 if(a==='fotos-delete-all'){const list=photosFor(photoContext);if(!list.length)return;if(await perguntar('Apagar '+list.length+(list.length>1?' fotos':' foto')+(photoContext==='Geral'?' de todas as telas':' de '+photoContext)+'?','Ficam 7 dias na lixeira, no fim desta tela.','Apagar')){trashPhotos(list);render();undoToast(list.length+(list.length>1?' fotos apagadas':' foto apagada'))}return}
 if(a==='delete-photo'){const p=state.photos.find(x=>x.id===el.dataset.id);if(!p)return;await fecharFoto();document.querySelector('#modal-root').innerHTML='';trashPhotos([p]);render();undoToast('Foto na lixeira');return}
 if(a==='foto-share'){const p=state.photos.find(x=>x.id===el.dataset.id);if(p)await sharePhotoSet([p],comNotas('',[p]));return}
@@ -19,6 +19,8 @@ if(a==='ocr-fix-no'){el.closest('.ocr-fix')?.remove();return}
 if(a==='ocr-fix-ok'){const ar=el.dataset.area,K=ocrKeep[ar],p=el.closest('.ocr-panel'),v=p?.querySelector('.ocr-fix-in')?.value.replace(/\D/g,'');if(!K||!p)return;if(!v){toast('Escreva o número do papel');return}const r=K.r,k=r.key,h=+el.dataset.h;for(const l of [r.all,r.rows])(l||[]).forEach(y=>{if(y.h===h){y[k]=+v;y.ok=2}});r.best=(r.rows||[]).reduce((m,y)=>!m||y[k]>m[k]?y:m,null)||r.best;p.outerHTML=ocrResult(ar,K.per,r);return}
 if(a==='acam-cancel'){acamClose();return}
 if(a==='acam-shot'){acamShot();return}
+if(a==='ri-abre'){riAbre();return}
+if(a==='scan-ia'){if(acam)acam.quer=Date.now();return}
 if(a==='scan-ver'||a==='scan-usar'){scanFim(a==='scan-usar');return}
 if(a==='acam-luz'){acamLuz(!acam?.luz);return}
 if(a==='v-info'){const p=vProds().find(x=>x.nome===el.dataset.n);if(p)modal(esc(p.nome),'<form class="form">'+(p.onde||p.outras?'<p class="muted">'+[p.onde,p.outras].filter(Boolean).map(esc).join(' · ')+'</p>':'')+vField(vLab(p.horas),'Ex.: 2h, 30 min, 3 dias')+vAsk(p.confirmar)+'<input type="hidden" name="nome" value="'+esc(p.nome)+'"><div class="button-row modal-actions">'+btn('Salvar','save-vprod','','primary')+'</div></form>');return}
@@ -73,7 +75,7 @@ if(a==='voltar'){if(history.state?.de)history.back();else go({quadro:'dupla',dup
 if(a==='go'){if(el.dataset.view==='rotas'&&el.dataset.filter)routeFilter=el.dataset.filter;if(el.dataset.view==='tarefas'&&el.dataset.filter)taskFilter=el.dataset.filter;if(el.dataset.view==='dupla'&&el.dataset.filter)checkFilter=el.dataset.filter;go(el.dataset.view);return}
 if(a==='ask-yes'||a==='ask-no'){const r=askRes;askRes=null;document.querySelector('#modal-root').innerHTML='';r?.(a==='ask-yes');return}
 if(a==='close'){askRes?.(false);askRes=null;stopCam();document.querySelector('#modal-root').innerHTML='';render();return}
-if(a==='start-shift'||a==='start-shift-force'||a==='save-shift'){const f=el.closest('form'),d=read(f),areas={};shiftAreas.forEach(x=>areas[x]={peak:peakOf(d['peak-'+x]),gc:dig4(d['gc-'+x]),people:dig4(d['people-'+x]),products:dig4(d['products-'+x])});if(!d.date){toast('Escolha a data');return}const dup=a!=='save-shift'&&a!=='start-shift-force'&&state.shifts.find(x=>x.date===d.date);if(dup){f.querySelector('.dup-note')?.remove();f.insertAdjacentHTML('beforeend','<div class="notice dup-note"><b>Já existe um plantão em '+dateBR(d.date)+'</b><p>Quer abrir o que já existe ou criar outro na mesma data?</p><div class="button-row">'+btn('Abrir o existente','open-shift-id','data-id="'+dup.id+'"','primary small')+btn('Criar outro','start-shift-force','','small')+'</div></div>');f.querySelector('.dup-note').scrollIntoView({block:'center'});return}if(a==='save-shift'){const s=state.shifts.find(x=>x.id===d.id);if(s){s.date=d.date;s.period=d.period||s.period;s.areas=areas;save();document.querySelector('#modal-root').innerHTML='';render()}}else{const s={id:uid(),date:d.date,period:d.period||curPeriod(),areas,createdAt:now(),projection:{}};state.shifts.push(s);state.currentShiftId=s.id;taskFilter='';save();document.querySelector('#modal-root').innerHTML='';render()}return}
+if(a==='start-shift'||a==='start-shift-force'||a==='save-shift'){const f=el.closest('form'),d=read(f),areas={};shiftAreas.forEach(x=>areas[x]={peak:peakOf(d['peak-'+x]),gc:dig4(d['gc-'+x]),people:dig4(d['people-'+x]),products:dig4(d['products-'+x])});if(!d.date){toast('Escolha a data');return}const dup=a!=='save-shift'&&a!=='start-shift-force'&&state.shifts.find(x=>x.date===d.date);if(dup){f.querySelector('.dup-note')?.remove();f.insertAdjacentHTML('beforeend','<div class="notice dup-note"><b>Já existe um plantão em '+dateBR(d.date)+'</b><p>Quer abrir o que já existe ou criar outro na mesma data?</p><div class="button-row">'+btn('Abrir o existente','open-shift-id','data-id="'+dup.id+'"','primary small')+btn('Criar outro','start-shift-force','','small')+'</div></div>');f.querySelector('.dup-note').scrollIntoView({block:'center'});return}/* aberto pelo Desenvolvedor: vai para o Plantão, onde os picos aparecem */const fecha=()=>{document.querySelector('#modal-root').innerHTML='';if(comIA(f))go('plantao');else render()};if(a==='save-shift'){const s=state.shifts.find(x=>x.id===d.id);if(s){s.date=d.date;s.period=d.period||s.period;s.areas=areas;save();fecha()}}else{const s={id:uid(),date:d.date,period:d.period||curPeriod(),areas,createdAt:now(),projection:{}};state.shifts.push(s);state.currentShiftId=s.id;taskFilter='';save();fecha()}return}
 if(a==='period-set'){const f=el.closest('form');f.querySelector('[name="period"]').value=el.dataset.v;f.querySelectorAll('[data-action="period-set"]').forEach(b=>{const on=b===el;b.classList.toggle('is-active',on);b.setAttribute('aria-checked',on)});buzz(30);return}
 if(a==='ocr-close'){el.closest('.ocr-panel').remove();return}
 if(a==='ocr-force'||a==='ocr-as'){const f=el.closest('form');el.closest('.ocr-panel').remove();if(ocrLast?.file)runOcr(f,el.dataset.area,ocrLast.file,true);return}
@@ -85,7 +87,7 @@ if(a==='peak-pick'){const f=el.closest('form');f.querySelector('.hour-pop')?.rem
 if(a==='peak-close'){el.closest('.hour-pop').remove();return}
 if(a==='peak-set'){const f=el.closest('form'),ar=el.dataset.area,h=el.dataset.h,b=f.querySelector('[data-action="peak-pick"][data-area="'+ar+'"]');f.querySelector('[name="peak-'+ar+'"]').value=h;b.textContent=h?peakOf(h):'Escolher';b.classList.toggle('is-empty',!h);el.closest('.hour-pop').remove();buzz(30);b.focus();return}
 if(a==='open-shift'){modal('Novo plantão',shiftForm());return}
-if(a==='edit-shift'){const s=state.shifts.find(x=>x.id===el.dataset.id);modal('Editar plantão',shiftForm(s.id,s));const f=document.querySelector('[data-shift-form]');f.insertAdjacentHTML('afterbegin','<input type="hidden" name="id" value="'+s.id+'">');return}
+if(a==='edit-shift'){editaPlantao(state.shifts.find(x=>x.id===el.dataset.id));return}
 if(a==='preset-filter'){presetCategory=el.dataset.filter;render();return}
 if(a==='order-toggle'){ordering=!ordering;orderTab='itens';orderOpening=ordering;render();orderOpening=false;return}
 if(a==='order-tab'){orderTab=el.dataset.v;render();return}
@@ -160,7 +162,7 @@ document.addEventListener('click',action);
 if(iOS){document.addEventListener('touchstart',()=>{},{passive:true});document.documentElement.classList.add('ios')}
 // Ajuste com chave: a linha inteira liga e desliga, não só a chave.
 document.addEventListener('click',e=>{const s=e.target.closest?.('.setting');if(s&&!e.target.closest('button,a,input,select'))s.querySelector('.switch')?.click()});
-document.addEventListener('pointerdown',e=>{if(e.target.closest?.('label')?.querySelector('[data-ocr]'))loadOcr().then(()=>window.OCR?.warm()).catch(()=>{})});
+document.addEventListener('pointerdown',e=>{const i=e.target.closest?.('label')?.querySelector('[data-ocr]');if(i)loadOcr().then(()=>comIA(i.form)||window.OCR?.warm()).catch(()=>{})});
 document.addEventListener('change',e=>{if(e.target.dataset.board!==undefined){const inp=e.target,file=inp.files?.[0],c=inp.closest('details')?.querySelector('[name=checkCategory]')?.value||checkFilter;if(file)boardRead(c,file);inp.value='';return}
 if(e.target.dataset.ocr!==undefined){const inp=e.target,file=inp.files?.[0],f=inp.closest('form');if(file)runOcr(f,inp.dataset.ocr,file);inp.value='';return}
 if(e.target.dataset.labor!==undefined){const t=e.target;if(t.value===''){render();return}const v=+t.value;laborSet(t.dataset.labor,x=>{x[+t.dataset.i][+t.dataset.f]=v});render();return}

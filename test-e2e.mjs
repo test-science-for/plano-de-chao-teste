@@ -2951,35 +2951,77 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
 });
 
-await test('Relatório com IA (teste): só sai no toque, e linha que não fecha a conta do papel fica com ?', async page => {
-  let pedidos = 0, corpo, linhas = [[0, 19, 1086.2, 57.17, 1086.2], [17, 9, 594.3, 66.03, 7890.91], [18, 32, 2163.23, 67.6, 10054.14], [19, 50, 3268.61, 65.37, 13322.75], [20, 58, 3077.49, 58.07, 16400.24], [21, 1, 18.5, 18.5, 18.5]];
-  await page.route('**/relatorio?*', async r => { pedidos++; corpo = r.request(); await r.fulfill({ json: { linhas }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
-  await page.evaluate(() => {
-    localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); window.loadOcr = async () => {};
-    window.OCR = { quality: () => ({ text: window.ruim ? .1 : .3, light: window.ruim }), shiftHours: () => [18, 19, 20, 21, 22, 23, 0, 1, 2, 3], read: async () => ({ key: 'gc', info: { rot: 90 }, rows: [{ h: 18, gc: 32, ok: 2 }, { h: 19, gc: 50, ok: 2 }, { h: 20, gc: 53, ok: 2 }, { h: 22, gc: 39, ok: 0 }] }) };
-    go('desenvolvedor');
-  });
-  await page.locator('[data-action="ri-abre"]').click(); await page.locator('[data-action="ri-per"]', { hasText: 'Noturno' }).click();
-  // Papel claro com riscos no meio de um fundo escuro: vai só o papel, já virado como o leitor do celular achou.
-  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#ddd'; g.fillRect(500, 200, 700, 800); g.fillStyle = '#333'; for (let y = 240; y < 960; y += 24) for (let x = 540; x < 1160; x += 16) g.fillRect(x, y, 7, 12); return c.toDataURL().split(',')[1]; });
-  await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await page.waitForFunction(() => ri.cel);
-  const [w, h] = await page.evaluate(() => [ri.papel.width, ri.papel.height]); assert.ok(w > h && w < 1000 && h > 600, 'Papel recortado e virado: ' + w + 'x' + h);
-  assert.equal(pedidos, 0, 'Nada sai do celular antes do toque');
-  await page.locator('[data-action="ri-ler"]').click(); await page.locator('.ri-tab').waitFor();
-  assert.equal(pedidos, 1); assert.match(corpo.url(), /tipo=vendas&periodo=noite$/); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
-  assert.deepEqual(await page.locator('.ri-tab span').allTextContents(), ['18h', '32', '32', '19h', '50', '50', '20h', '53', '58?', '21h', '—', '1?', '22h', '39?', '—', '00h', '—', '19']);
-  assert.equal(await page.locator('.ri-tab .is-dif').count(), 2, 'O que não bate fica marcado nos dois');
-  // Foto tremida ou escura: não oferece o envio, porque nela a IA inventa número.
-  for (const [luz, aviso] of [[180, 'Foto tremida'], [27, 'Foto escura']]) {
-    await page.evaluate(l => { window.ruim = l; }, luz); await page.locator('[data-action="ri-outra"]').click();
-    await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-    await page.locator('.ri', { hasText: aviso }).waitFor(); assert.equal(await page.locator('[data-action="ri-ler"]').count(), 0); assert.equal(pedidos, 1);
-  }
-  // Cozinha: produtos ÷ pedidos = média. Sem senha do dono, nem abre.
+// Resposta do servidor para o papel desenhado: hora, TCs, vendas, TM e acumulado, com a conta fechando.
+const linhasIA = tcs => { let ac = 0; return tcs.map(([h, tc]) => { const v = tc * 50; if (h === 17) ac = 7000; ac = +(ac + v).toFixed(2); return [h, tc, v, 50, ac]; }); };
+const noiteIA = [[0, 19], [1, 14], [17, 9], [18, 32], [19, 50], [20, 58], [21, 35], [22, 39], [23, 26]];
+const abrePicoIA = async (page, resposta) => {
+  const veio = [];
+  await page.route('**/relatorio?*', async r => { veio.push(r.request()); const x = resposta(veio.length); await r.fulfill({ ...(typeof x === 'number' ? { status: x, json: {} } : { json: { linhas: x } }), headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await page.evaluate(() => { localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); shift().period = 'noite'; save(); go('desenvolvedor'); });
+  await page.locator('[data-action="ri-abre"]').click();
+  assert.equal(await page.locator('.modal h2').textContent(), 'Horário de pico com IA');
+  return veio;
+};
+const camIA = (page, area) => page.locator('.modal .area-cam:has([data-ocr="' + area + '"])').click();
+
+await test('Horário de pico com IA (teste): a câmera só manda o papel no toque, e Usar e Salvar põem o pico no plantão', async page => {
+  await camPapel(page);
+  const veio = await abrePicoIA(page, () => linhasIA(noiteIA));
+  await camIA(page, 'Drive');
+  await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.waitForTimeout(1800);
+  assert.equal(await page.locator('.scan.is-parado').count(), 0, 'não lê sozinha'); assert.equal(veio.length, 0, 'nada sai do celular antes do toque');
+  await page.locator('.scan [data-action="scan-ia"]').click();
+  const fim = page.locator('.scan-fim'); await fim.waitFor();
+  assert.match(await fim.textContent(), /Pico 20 - 21.*58 GCs.*4 pessoas/);
+  assert.equal(veio.length, 1); assert.match(veio[0].url(), /tipo=vendas&periodo=noite$/); assert.equal(veio[0].headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...veio[0].postDataBuffer().subarray(0, 2)], [255, 216]);
+  await fim.locator('[data-action="scan-usar"]').click();
+  assert.deepEqual(await page.evaluate(() => ['peak', 'gc', 'people'].map(k => document.querySelector('.modal [name="' + k + '-Drive"]').value)), ['20', '58', '4']);
+  await page.locator('.modal [data-action="save-shift"]').click();
+  assert.deepEqual(await page.evaluate(() => [view, shift().areas.Drive.peak, shift().areas.Drive.gc, shift().areas.Drive.people]), ['plantao', '20 - 21', '58', '4']);
+  assert.match(await page.locator('.shift-summary').textContent(), /Drive20 - 2158/);
+});
+
+await test('Horário de pico com IA (teste): na dúvida mostra as horas no formulário, e erro deixa tentar de novo', async page => {
+  await camPapel(page);
+  // 1ª: servidor não responde. 2ª: a conta das 20h não fecha. 3ª: 20h não veio, do lado das maiores.
+  const veio = await abrePicoIA(page, n => n === 1 ? 502 : linhasIA(noiteIA).filter(l => n < 3 || l[0] !== 20).map(l => n < 3 && l[0] === 20 ? [20, 68, ...l.slice(2)] : l));
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 });
+  await page.locator('[data-action="scan-ia"]').click();
+  await page.locator('.acam-msg', { hasText: 'O leitor não respondeu' }).waitFor(); assert.equal(await page.locator('.scan.is-parado').count(), 0, 'a câmera volta');
+  await page.locator('[data-action="scan-ia"]').click();
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]'); await pn.waitFor(); assert.equal(await page.locator('.acam').count(), 0);
+  assert.match(await pn.textContent(), /20h68\?/); await pn.locator('[data-action="ocr-fix"][data-h="20"]').click(); await pn.locator('.ocr-fix-in').fill('58'); await page.keyboard.press('Enter');
+  assert.match(await pn.textContent(), /pico 20 - 21.*58 GCs/);
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.locator('[data-action="scan-ia"]').click();
+  await pn.getByText('Não deu para ler 20h').waitFor(); assert.equal(veio.length, 3);
+  // Papel tremido ou no escuro nem é enviado: nele a IA inventa número.
+  await page.evaluate(() => { window.__q = OCR.quality; OCR.quality = c => ({ ...window.__q(c), text: c.width === 720 ? .3 : .1, light: 180 }) });
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.locator('[data-action="scan-ia"]').click();
+  await page.locator('.acam-msg', { hasText: 'Tremida' }).waitFor(); await page.evaluate(() => { OCR.quality = c => ({ ...window.__q(c), text: .1, light: 27 }) });
+  await page.locator('[data-action="scan-ia"]').click(); await page.locator('.acam-msg', { hasText: 'Escuro demais' }).waitFor(); assert.equal(veio.length, 3);
+  // Fechar a câmera no meio: a resposta que chega depois não abre nada.
+  await page.locator('[data-action="acam-cancel"]').click(); assert.equal(await page.locator('.acam').count(), 0);
+  // Cozinha: produtos ÷ pedidos = média. No Plantão, o formulário de sempre continua com o leitor do celular.
   assert.deepEqual(await page.evaluate(() => riConfere([[18, 80, 163, 2.04], [19, 121, 212, 2.25], [20, null, 298, 2.06], [21, 0, 0, 0]], true).map(x => x.ok)), [true, false, false, true]);
+  await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); go('plantao') }); await page.locator('[data-action="edit-shift"]').first().click();
+  assert.equal(await page.evaluate(() => comIA(document.querySelector('[data-shift-form]'))), false);
+});
+
+await test('Horário de pico com IA (teste): foto escolhida fora da câmera do app espera o toque, e sem a senha do dono não abre', async page => {
+  const veio = await abrePicoIA(page, () => [[18, 80, 163, 2.04], [19, 121, 272, 2.25], [20, 145, 298, 2.06], [21, 120, 251, 2.09]]);
+  // Papel claro com riscos no meio de um fundo escuro: vai só o papel.
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#ddd'; g.fillRect(500, 200, 700, 800); g.fillStyle = '#333'; for (let y = 240; y < 960; y += 24) for (let x = 540; x < 1160; x += 16) g.fillRect(x, y, 7, 12); return c.toDataURL().split(',')[1]; });
+  await page.locator('.modal [data-ocr="Cozinha"]').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const pn = page.locator('.modal .ocr-panel[data-area="Cozinha"]'); await pn.getByText('Foto pronta').waitFor(); assert.equal(veio.length, 0);
+  await pn.locator('[data-action="ocr-force"]').click(); await pn.getByText('pico 20 - 21').waitFor(); assert.match(veio[0].url(), /tipo=cozinha/);
+  const papel = await page.evaluate(async b => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))])); return [i.width, i.height] }, veio[0].postDataBuffer().toString('base64')); assert.ok(papel[0] < 1000 && papel[1] < 1100, 'só o papel: ' + papel);
+  await pn.locator('[data-action="ocr-use"]').click();
+  assert.deepEqual(await page.evaluate(() => ['peak', 'gc', 'products', 'people'].map(k => document.querySelector('.modal [name="' + k + '-Cozinha"]').value)), ['20', '145', '298', '10']);
+  await page.evaluate(() => { OCR.quality = () => ({ text: .1, light: 180 }) });
+  await page.locator('.modal [data-ocr="Cozinha"]').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await pn.locator('[data-action="ocr-force"]').click(); await pn.getByText('Foto tremida').waitFor(); assert.equal(await pn.locator('[data-action="ocr-force"]').count(), 0, 'com IA não tem Ler assim mesmo'); assert.equal(veio.length, 1);
   await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); localStorage.removeItem('plano-de-chao:dono'); }); await page.waitForTimeout(200);
-  await page.locator('[data-action="ri-abre"]').click(); await page.locator('#toast', { hasText: 'senha do dono' }).waitFor(); assert.equal(await page.locator('.ri').count(), 0);
+  await page.locator('[data-action="ri-abre"]').click(); await page.locator('#toast', { hasText: 'senha do dono' }).waitFor(); assert.equal(await page.locator('.modal').count(), 0);
 });
 
 await test('Datas do quadro (teste): só leva o que as duas leituras disseram igual, e campo vazio não apaga', async page => {

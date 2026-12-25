@@ -30,13 +30,3 @@
 .scan-fim>b{font-size:1.35rem}
 .scan-fim .button-row{margin-top:12px}
 .scan [hidden]{display:none}
-/* Relatório com IA: a foto do papel e os dois leitores lado a lado. */
-.ri .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
-.ri .button-row{margin-top:12px}
-.ri p{margin:10px 0 12px}
-.ri-foto canvas{display:block;max-width:100%;max-height:46vh;margin:0 auto;border-radius:12px}
-.ri-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px;text-align:center}
-.ri-tab span{padding:6px 0;border-radius:8px;background:var(--surface-2);font-weight:700}
-.ri-tab .is-peak{background:var(--accent,var(--green));color:#111}
-.ri-tab .is-dif{box-shadow:inset 0 0 0 2px var(--red)}
-.ri-tab small{padding-top:4px;color:var(--muted)}

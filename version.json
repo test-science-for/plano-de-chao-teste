@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.25.0-beta",
-  "build": "pwa-v130-android",
+  "version": "1.26.0-beta",
+  "build": "pwa-v131-android",
   "language": "pt-BR",
-  "notes": ["Dados e backup ficou mais simples: a situação numa linha e o resto em caixas fechadas. Dá para apagar uma cópia só do servidor."]
+  "notes": ["A seta do topo e o Voltar do celular levam para a tela certa, mesmo depois de abrir e fechar uma janela."]
 }
