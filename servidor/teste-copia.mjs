@@ -49,6 +49,16 @@ agora += 100 * DIA; await guarda({ celular: IPHONE }); agora += 90 * DIA; await 
 assert.deepEqual([...new Set((await lista()).map(x => x.celular))], [IPHONE], 'Cópia com mais de 180 dias sai');
 assert.equal(dentro(A).alarme, agora + 180 * DIA, 'Usou, o prazo recomeça');
 
+// Apagar uma só: some aquela e ficam as outras. Sem nenhuma, o lugar continua aberto, para o celular que está ligado seguir guardando nele.
+await guarda({ corpo: 'velha' }); agora += DIA; await guarda({ corpo: 'nova' }); l = await lista(); assert.equal(l.length, 4);
+const velha = l.find(x => x.celular === MOTO && x.em < agora), tira = (id, m) => fala('apagar', { copia: A, senha: S, id, ...m });
+for (const ruim of ['x', '1', 1.5, null]) assert.equal((await tira(ruim)).status, 400, 'Qual cópia? ' + ruim);
+assert.equal((await tira(velha.id, E)).status, 410, 'Só com a senha da cópia'); assert.equal((await lista()).length, 4);
+assert.deepEqual(await tira(velha.id), { status: 200, vazia: false }); l = l.filter(x => x !== velha); assert.deepEqual(await lista(), l, 'Sai só a escolhida');
+assert.deepEqual(await tira(velha.id), { status: 200, vazia: false }); assert.deepEqual(await lista(), l, 'O toque repetido não leva outra junto');
+for (const x of l) assert.deepEqual(await tira(x.id), { status: 200, vazia: x === l.at(-1) }, 'O app fica sabendo qual era a última');
+assert.deepEqual(await lista(), []); assert.equal((await guarda({ corpo: 'depois' })).status, 200, 'O celular ligado continua guardando'); await guarda({ celular: IPHONE });
+
 // Desligar apaga só as deste celular. Sem nenhuma, a cópia deixa de existir.
 await guarda({ corpo: 'voltou' }); assert.equal((await fala('apagar', { copia: A, senha: S, celular: IPHONE })).vazia, false);
 assert.deepEqual((await lista()).map(x => x.celular), [MOTO]);

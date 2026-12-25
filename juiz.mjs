@@ -83,7 +83,7 @@ const browser = await chromium.launch(), dia = n => { const d = new Date(Date.no
 await Promise.all(APARENCIAS.map(async ap => {
   const ctx = await browser.newContext({ viewport: { width: ap.w, height: 780 }, serviceWorkers: 'block', bypassCSP: true, reducedMotion: 'reduce' }), page = await ctx.newPage(), erros = [];
   page.on('pageerror', e => erros.push(e.message)); page.on('dialog', d => { anota('erro', 'Janela do navegador em vez do aviso do app', '-', d.message().slice(0, 40), ap); d.dismiss() });
-  await page.addInitScript(() => { if (navigator.storage) navigator.storage.persisted = async () => false; }); // o texto mais comprido do selo, igual em toda máquina
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort()); // medir não fala com o servidor de verdade
   await page.goto(url); await page.locator('.modal [data-action="close"]').click(); await page.locator('[data-action="start-shift"]').click();
   // Dados de um turno no meio: datas longe, perto e vencidas, itens marcados, lançamento e plantão antigo
   await page.evaluate(([k, a, dts]) => {
@@ -106,11 +106,16 @@ await Promise.all(APARENCIAS.map(async ap => {
     await page.evaluate(() => document.querySelectorAll('#app details').forEach(d => { d.open = true })); await page.waitForTimeout(40); await julga(t + ' (aberta)');
   }
   // Janelas que sobem de baixo
-  for (const [n, v, sel] of [['janela Editar plantão', 'plantao', '#app [data-action="edit-shift"]'], ['janela Histórico', 'historico', '[data-action="hist-open"]'], ['janela Salvar rodada', 'rotas', '[data-action="clear-rounds"]'], ['janela Relatar', 'mais', '[data-action="open-feedback"]'], ['janela Apagar dados', 'backup', '[data-action="wipe-ask"]']]) {
+  const copia = { em: Date.now(), nome: 'Moto g34 5G', plantoes: 187, tarefas: 33 };
+  for (const [n, v, abre, dado] of [['janela Editar plantão', 'plantao', '#app [data-action="edit-shift"]'], ['janela Histórico', 'historico', '[data-action="hist-open"]'], ['janela Salvar rodada', 'rotas', '[data-action="clear-rounds"]'], ['janela Relatar', 'mais', '[data-action="open-feedback"]'], ['janela Apagar dados', 'backup', '[data-action="wipe-ask"]'],
+    ['janela Excluídos', 'backup', () => { trashIt({ id: 'z1', name: 'Conferir a geladeira e a câmara de congelados', categories: ['Cozinha'] }, 'task'); trashIt({ id: 'z2', date: '2026-01-04' }, 'shift'); excluidos() }],
+    ['janela Cópias no servidor', 'backup', c => { cpAberta = { l: [1, 2, 3].map(id => ({ ...c, id })) }; cpLista() }, copia],
+    ['backup com a cópia ligada', 'backup', c => { cpPoe({ mestre: 'x', cred: 'x', celular: 'x', em: c.em, peso: 63000 }); render(); document.querySelectorAll('#app details').forEach(d => { d.open = true }) }, copia]]) {
     if (so.length && !so.includes(v)) continue;
     await page.evaluate(v => { document.querySelector('#modal-root').innerHTML = ''; go(v) }, v);
-    const b = page.locator(sel).first(); if (!await b.count()) { anota('aviso', 'Não achei o botão para abrir', n, sel, ap); continue }
-    await b.evaluate(e => e.click()); await page.waitForTimeout(80); await julga(n);
+    if (typeof abre === 'function') await page.evaluate(abre, dado);
+    else { const b = page.locator(abre).first(); if (!await b.count()) { anota('aviso', 'Não achei o botão para abrir', n, abre, ap); continue } await b.evaluate(e => e.click()) }
+    await page.waitForTimeout(80); await julga(n);
   }
   erros.forEach(e => anota('erro', 'Erro de JavaScript', '-', e, ap)); await ctx.close();
 }));

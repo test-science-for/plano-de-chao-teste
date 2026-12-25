@@ -10,10 +10,10 @@ const ligVisto = new Map(), LIG_LINHA = 'ligar:l:';
 // ---- Dados do app em folhas, e de volta ----
 const ligIgual = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b), ligClone = v => v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
 const ligNomeOk = k => typeof k === 'string' && k !== '' && !k.includes(SEP) && !k.includes(ORD) && !BAD_KEYS.has(k);
-const ligEhLista = s => s.length === 1 ? LIG_LISTAS.includes(s[0]) : s.length === 2 && LIG_DENTRO.includes(s[0]) || s.length === 3 && (s[2] === 'checkedBy' || s[2] === 'doneBy');
+const ligEhLista = s => s.length === 1 ? LIG_LISTAS.includes(s[0]) || /^photo(s|Trash)$/.test(s[0]) : s.length === 2 && LIG_DENTRO.includes(s[0]) || s.length === 3 && (s[2] === 'checkedBy' || s[2] === 'doneBy');
 const ligOrdem = s => s.length < 3 && !LIG_HISTORIA.includes(s[0]);
 // `pula(linha, item)` deixa de fora o miolo do que não mudou: com meses de plantão, conferir tudo a cada toque pesaria.
-function ligPlano(st, pula) {
+function ligPlano(st, pula, topo = LIG_TOPO) {
   const m = new Map(), anda = (s, v) => {
     if (v === undefined) return;
     const p = s.join(SEP);
@@ -34,12 +34,12 @@ function ligPlano(st, pula) {
       for (const k of Object.keys(v)) if (ligNomeOk(k)) anda([...s, k], v[k]);
     } else m.set(p, v);
   };
-  for (const k of LIG_TOPO) anda([k], st[k]);
+  for (const k of topo) anda([k], st[k]);
   return m;
 }
 // Refaz os dados a partir das folhas. `st` dá a ordem que já estava na tela; o que é novo entra no fim.
 // `so` diz quais linhas mudaram; os outros itens ficam como estão.
-function ligMonta(m, st, so) {
+function ligMonta(m, st, so, topo = LIG_TOPO) {
   const raiz = { f: new Map() };
   for (const [p, v] of m) {
     const s = p.split(SEP), fim = s.at(-1); let n = raiz;
@@ -64,7 +64,7 @@ function ligMonta(m, st, so) {
     if (novos && LIG_HISTORIA.includes(s[0]) && s.length === 1) { const h = x => String(x.trashedAt || x.at || x.createdAt || ''); l.sort((a, b) => h(a) < h(b) ? -1 : h(a) > h(b) ? 1 : 0) }
     return l;
   };
-  for (const k of LIG_TOPO) { const n = raiz.f.get(k); if (n && vivo(n)) st[k] = faz(n, st[k], [k]); else if (st[k] !== undefined) delete st[k] }
+  for (const k of topo) { const n = raiz.f.get(k); if (n && vivo(n)) st[k] = faz(n, st[k], [k]); else if (st[k] !== undefined) delete st[k] }
   if (Array.isArray(st.checkCats) && st.checks) for (const c of st.checkCats) st.checks[c] ??= [];
   return st;
 }
@@ -85,8 +85,7 @@ const LIG_CONTA = new Set(['shifts', 'routes', 'rounds', 'tasks', 'logs']);
 function ligAnota(hora = 0, certeza = false) {
   if (!elo || apagando) return false;
   if (!ligTem && !certeza) return true;
-  const txt = JSON.stringify(state);
-  try { if (localStorage.getItem(KEY) !== txt) localStorage.setItem(KEY, txt) } catch { ligErro = 'espaco'; return false }
+  try { grava() } catch { ligErro = 'espaco'; return false }
   const visto = new Map(), igual = new Set(), plano = ligPlano(state, (l, x) => { const t = JSON.stringify(x); if (ligVisto.get(l) === t) { igual.add(l); return true } visto.set(l, t); return false }), poe = [], tira = []; let some = 0, total = 0;
   for (const [p, v] of plano) { const l = ligLinha(p), f = p.slice(l.length), c = elo.linhas[l]?.[f]; if (!ligViva(c) || !ligIgual(c[1], v)) poe.push([l, f, v]) }
   for (const [l, d] of Object.entries(elo.linhas)) {
@@ -235,8 +234,6 @@ function ligMudou() { ligTem = true; if (!elo || apagando) return; ligVolta = LI
 document.addEventListener('click', () => { ligMexeu = Date.now() }, true);
 document.addEventListener('visibilitychange', () => { if (!elo) return; if (document.visibilityState === 'visible') { ligMexeu = Date.now(); ligSync() } else { clearTimeout(ligT); ligSync(true) } });
 window.addEventListener('online', () => ligSync());
-// O app aberto em duas abas: a outra guardou algo, então esta lê de novo em vez de desfazer.
-window.addEventListener('storage', e => { if (elo && e.key === KEY && e.newValue) { try { state = { ...state, ...JSON.parse(e.newValue) }; undoSnap = null; ligPinta = true; ligDesenha() } catch { /* a outra aba guardou pela metade */ } } });
 
 async function ligAbre() { ligCopia = await idbGet('ligar:antes'); const e = await idbGet('ligar:elo'); if (e && !elo) { const l = await idbTx('readonly', s => s.getAll(ligFaixa())); if (!Array.isArray(l)) return; elo = { ...e, linhas: Object.fromEntries(l.map(x => [x.id.slice(LIG_LINHA.length), x.blob])) }; ligVisto.clear(); ligMexeu = Date.now(); await ligSync() } }
 async function ligEsquece() { elo = null; ligChaves = null; ligErro = ''; ligPausa = 0; ligVisto.clear(); ligNovas = new Set(); clearTimeout(ligT); await idbTx('readwrite', s => { s.delete(ligFaixa()); return s.delete('ligar:elo') }) }

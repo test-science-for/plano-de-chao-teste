@@ -43,9 +43,9 @@ export const ROTAS_COPIA = {
     return c ? diz(c) : naoTem(diz);
   },
   'POST /copia/apagar': async (req, env, diz) => {
-    const p = await abre(req);
-    if (!p || p.d.tudo !== true && !texto(p.d.celular, CELULAR)) return torto(diz);
-    const r = await copia(env, p.nome).apagar(p.senha, p.d.tudo === true ? null : p.d.celular);
+    const p = await abre(req), uma = Number.isSafeInteger(p?.d.id);
+    if (!p || !uma && p.d.tudo !== true && !texto(p.d.celular, CELULAR)) return torto(diz);
+    const c = copia(env, p.nome), r = await (uma ? c.apagarUma(p.senha, p.d.id) : c.apagar(p.senha, p.d.tudo === true ? null : p.d.celular));
     return r ? diz(r) : naoTem(diz);
   },
 };
@@ -53,6 +53,8 @@ export const ROTAS_COPIA = {
 // Uma por digital registrada. Pode ter as cópias de mais de um celular da mesma pessoa.
 export class Copia extends DurableObject {
   sql(q, ...v) { return this.ctx.storage.sql.exec(q, ...v).toArray(); }
+
+  quantas() { return this.sql('SELECT COUNT(*) AS n FROM copias')[0].n; }
 
   async minha(senha) { return (await this.ctx.storage.get('s'))?.senha === senha; }
 
@@ -79,9 +81,16 @@ export class Copia extends DurableObject {
   async apagar(senha, celular) {
     if (!await this.minha(senha)) return null;
     this.sql(celular ? 'DELETE FROM copias WHERE celular = ?' : 'DELETE FROM copias', ...(celular ? [celular] : []));
-    const vazia = !this.sql('SELECT COUNT(*) AS n FROM copias')[0].n;
+    const vazia = !this.quantas();
     if (vazia) await this.alarm();
     return { vazia };
+  }
+
+  // Tira só a que a pessoa escolheu na lista. Mesmo sem nenhuma, o lugar fica: o celular que está ligado continua guardando nele.
+  async apagarUma(senha, id) {
+    if (!await this.minha(senha)) return null;
+    this.sql('DELETE FROM copias WHERE id = ?', id);
+    return { vazia: !this.quantas() };
   }
 
   async alarm() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); }

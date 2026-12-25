@@ -145,6 +145,14 @@ npm run test:iphone
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.25 (PR 125)
+
+- **Dados e backup** mais simples, a pedido do dono: a situação numa linha e o resto em três caixas fechadas (Cópia em arquivo, Trazer de volta, Apagar dados). Com a cópia no servidor ligada, a linha abre e mostra Desligar e Guardar agora. Saíram os selos, a contagem de itens e o espaço ocupado.
+- **Apagar uma cópia só** do servidor, na lista de cópias, sem pedir a digital de novo. O app pergunta antes. No servidor, `/copia/apagar` passa a aceitar o número da cópia (`id`).
+- **Excluídos** abrem numa janela, com Restaurar em cada um.
+- **Duas janelas do app no mesmo celular** (o app instalado e uma aba do Chrome): uma não apaga mais o que a outra fez. Antes de gravar, `save()` junta o que mudou do outro lado (`js/estado.js`).
+- **Voltar do celular**: depois de abrir e fechar mais de uma janela, volta para a tela certa, não mais para o Plantão (`marcaJanela`, em `js/tela.js`).
+
 ## v1.24 (PR 124)
 
 - **Cópia no servidor** sai do teste e vira um tipo de backup em Dados e backup, para todos, sem a senha do dono. Aprovada pelo dono em 25/12.

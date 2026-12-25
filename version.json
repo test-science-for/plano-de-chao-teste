@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.24.0-beta",
-  "build": "pwa-v129-android",
+  "version": "1.25.0-beta",
+  "build": "pwa-v130-android",
   "language": "pt-BR",
-  "notes": ["Backup novo em Dados e backup: o app guarda uma cópia sozinho no servidor, e só você consegue abrir."]
+  "notes": ["Dados e backup ficou mais simples: a situação numa linha e o resto em caixas fechadas. Dá para apagar uma cópia só do servidor."]
 }
