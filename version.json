@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.110.0-beta",
-  "build": "pwa-v119-android",
+  "version": "0.111.0-beta",
+  "build": "pwa-v120-android",
   "language": "pt-BR",
-  "notes": ["Tocar num número já deixa digitar por cima, e mais consertos em Relatórios, Lançar, Validades, Dupla e Plantão."]
+  "notes": ["No iPhone, a barra de baixo fica presa no fundo da tela."]
 }
