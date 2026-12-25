@@ -21,7 +21,7 @@ for(let h=ini;h<fim;h+=60*MIN_MS){
 if(st.remindReport){const at=h+(+(st.remindReportMin||0))*MIN_MS;if(at-new Date(state.reportSentAt||0).getTime()>=50*MIN_MS)poe(at,'relatorio','Relatório da hora · '+hm(at),'Hora de enviar o relatório para o grupo','relatorios')}
 if(st.remindHourly){const at=h+(+(st.remindHourlyMin??1))*MIN_MS;if(at-hourDoneAt(sh)>=50*MIN_MS)poe(at,'rota','Rota da hora · '+hm(at),'Hora de passar a rota','rotas')}}
 if(st.remindPeak){const por={};shiftAreas.forEach(a=>{const p=sh.areas?.[a]?.peak||'';if(/^\d{2} - \d{2}$/.test(p))(por[p]??=[]).push(a)});for(const [p,as] of Object.entries(por))poe(horaDoDia(sh,+p.slice(0,2),0)-15*MIN_MS,'pico','Pico em 15 minutos',as.join(', ')+' · '+p,'plantao')}
-if(st.remindTasks){const por={};taskRows(state.tasks.filter(t=>!t.archived),sh).forEach(x=>{if(x.time&&!rowDone(x))(por[x.time]??=[]).push(x.t.name)});for(const [t,l] of Object.entries(por))poe(horaDoDia(sh,...t.split(':').map(Number)),'tarefa','Tarefa agora · '+t,[...new Set(l)].join(', '),'tarefas')}
+if(st.remindTasks){const por={};taskRows(tarefasDe(sh),sh).forEach(x=>{if(x.time&&!rowDone(x))(por[x.time]??=[]).push(x.t.name)});for(const [t,l] of Object.entries(por))poe(horaDoDia(sh,...t.split(':').map(Number)),'tarefa','Tarefa agora · '+t,[...new Set(l)].join(', '),'tarefas')}
 if(st.remindDue){const v=avisoValidade(sh);if(v)poe(v.at,'validade',v.title,v.body,'dupla')}
 return out.sort((a,b)=>a.at-b.at).slice(0,100)}
 // Antes das 5h ainda é a noite do plantão, então cai no dia seguinte.

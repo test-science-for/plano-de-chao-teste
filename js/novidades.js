@@ -2,6 +2,8 @@
 // Cada dia: a data e, para cada tela, o nome dela e uma linha curta por coisa. O dia mais novo fica no topo.
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
+['26/12/2026',
+['Tarefas','Repetir toda semana ou todo mês']],
 ['25/12/2026',
 ['Validades','Uma caixa para cada faixa de tempo'],
 ['Todas as telas','Seta de voltar no canto de cima','Seta e Voltar levam para a tela certa','A caixa que você abriu não fecha sozinha','Excluir na esquerda, Salvar na direita'],

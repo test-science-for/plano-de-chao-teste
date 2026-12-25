@@ -13,7 +13,7 @@ function fechaSozinha(t,sh){const n=fold(t.name);if(!sh||t.times?.length||!(t.ca
 function remindTick(){const st=state.settings,sh=shift();
 if(!sh||!temLembrete())return;
 const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=today(),rm=+(st.remindReportMin||0);
-if(st.remindTasks&&sh.date===diaLoja()){const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');taskRows(state.tasks.filter(t=>!t.archived),sh).forEach(x=>{if(x.time!==hm||rowDone(x))return;const k=day+'t'+x.t.id+x.time;if(!remindSent.has(k)){remindSent.add(k);notify('Tarefa agora · '+x.time,x.t.name,'tarefa','tarefas')}})}
+if(st.remindTasks&&sh.date===diaLoja()){const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');taskRows(tarefasDe(sh),sh).forEach(x=>{if(x.time!==hm||rowDone(x))return;const k=day+'t'+x.t.id+x.time;if(!remindSent.has(k)){remindSent.add(k);notify('Tarefa agora · '+x.time,x.t.name,'tarefa','tarefas')}})}
 if(st.remindDue){const v=avisoValidade(sh),k='v'+sh.id;if(v&&Math.floor(Date.now()/6e4)*6e4===v.at&&!remindSent.has(k)){remindSent.add(k);notify(v.title,v.body,'validade','dupla',v.at)}}
 const recent=v=>v&&Date.now()-new Date(v).getTime()<50*6e4;
 if(st.remindReport&&m===rm&&!recent(state.reportSentAt)){const k=day+'r'+h;if(!remindSent.has(k)){remindSent.add(k);notify('Relatório da hora · '+String(h).padStart(2,'0')+':'+String(rm).padStart(2,'0'),'Hora de enviar o relatório para o grupo','relatorio','relatorios')}}
@@ -32,7 +32,7 @@ function shiftNotices(sh){const cat=periodList(sh),start=emMs(sh.createdAt),out=
 if(!cat)return out;
 const hc=hourCat(),{falta:left,at:genAt}=rotasGerais(sh);
 const logAt=Math.max(0,...state.logs.filter(l=>l.shiftId===sh.id&&/desperd/i.test(l.type)).map(l=>emMs(l.at)));
-state.tasks.filter(t=>!t.archived&&(t.categories||[]).includes(cat)).forEach(t=>{const n=fold(t.name),k=t.doneBy?.includes(sh.id)?emMs(t.doneAt?.[sh.id])||1:0,add=(s,v,f)=>out.push({k:t.id,t:t.name,s,v,f});
+tarefasDe(sh).filter(t=>(t.categories||[]).includes(cat)).forEach(t=>{const n=fold(t.name),k=t.doneBy?.includes(sh.id)?emMs(t.doneAt?.[sh.id])||1:0,add=(s,v,f)=>out.push({k:t.id,t:t.name,s,v,f});
 const every=(hrs,last,v,f)=>{last=Math.max(k,last);const m=Math.floor((Date.now()-Math.max(last,start))/6e4);if(m>=hrs*60)add(last>1?'Última às '+timeBR(new Date(last))+', há '+lateTxt(m):'Ainda não feito neste plantão',v,f)};
 if(/validade/.test(n)&&/hora/.test(n)){const b=out.length;every(1,Math.max(rotaFeitaAt(sh,hc),genAt),'rotas',hc);const sl=hc?roundItems(hc).map(r=>[r,vOf(hc,r.name)]).filter(([r,v])=>v&&vHours(v.validade)<=2).map(([r,v])=>r.name.replace(/^Quadro Validade:\s*/i,'')+' '+v.validade):[];if(out.length>b&&sl.length)out[b].s+=' · '+sl.slice(0,3).join(', ')+(sl.length>3?' e mais '+(sl.length-3):'')}
 else if(/relatorio/.test(n))every(1,emMs(state.reportSentAt),'relatorios','');

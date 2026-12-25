@@ -1080,6 +1080,44 @@ await test('Envios de fotos ficam no histórico e dá para reenviar', async page
   await page.waitForFunction(() => window.__sent >= 2);
 });
 
+await test('Tarefa que repete: aparece no dia dela, espera ser feita e só volta no próximo dia', async page => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00')); // segunda
+  const id = await page.evaluate(() => { const t = state.tasks[0]; state.taskCats.push('Semanais'); state.tasks.push({ id: 'coifas', name: 'Coifas', categories: ['Semanais'], notes: '', archived: false, doneBy: ['velho'], doneAt: { velho: '2026-12-15T12:00:00' }, times: [] }); state.tasks = state.tasks.filter(x => x !== t); shift().date = '2026-12-21'; taskFilter = 'Semanais'; save(); view = 'tarefas'; render(); return 'coifas'; });
+  const linha = page.locator(`.check[data-action="toggle-task"][data-id="${id}"]`);
+  const plantao = (date, sh = date) => page.evaluate(([date, sh]) => { let s = state.shifts.find(x => x.id === sh); if (!s) state.shifts.push(s = { ...shift(), id: sh, date }); state.currentShiftId = s.id; save(); render(); }, [date, sh]);
+  assert.equal(await linha.count(), 1, 'sem escolher, vale para todo plantão');
+  for (const k of ['Editar tarefas', 'Editar tarefas-itens']) await page.locator(`details[data-edit="${k}"] > summary`).click();
+  await page.locator(`[data-action="task-notes"][data-id="${id}"]`).click();
+  await page.locator('.rep-pick >> text=Toda semana').click();
+  assert.equal(await page.locator('.rep-dias .is-active').getAttribute('aria-label'), 'segunda', 'começa no dia de hoje');
+  await page.locator('.rep-dias [aria-label="segunda"]').click();
+  assert.equal(await page.locator('.rep-dias .is-active').count(), 1, 'fica sempre um dia');
+  await page.locator('.rep-dias [aria-label="terça"]').click();
+  await page.locator('.rep-dias [aria-label="segunda"]').click();
+  await page.locator('[data-action="save-notes"]').click();
+  assert.equal(await page.locator('#toast').textContent(), 'Próxima vez: terça, 22/12');
+  assert.equal(await linha.count(), 0, 'segunda não é dia dela');
+  assert.match(await page.locator('#app .empty').textContent(), /Nada para hoje.*Coifas, terça, 22\/12/);
+  assert.match(await page.locator(`[data-action="task-notes"][data-id="${id}"]`).textContent(), /toda terça/);
+  await plantao('2026-12-22');
+  assert.equal(await linha.count(), 1, 'terça aparece');
+  await plantao('2026-12-24');
+  assert.match(await page.locator('.compact-row .late').textContent(), /era terça, 22\/12/, 'não foi feita: continua à vista');
+  await linha.click();
+  assert.equal(await linha.count(), 1, 'feita neste plantão fica à vista');
+  await plantao('2026-12-24', 'noite-24');
+  assert.equal(await linha.count(), 0, 'feita: sai do outro plantão do mesmo dia');
+  await plantao('2026-12-28');
+  assert.equal(await linha.count(), 0);
+  await plantao('2026-12-29');
+  assert.equal(await linha.count(), 1, 'na outra terça, volta');
+  assert.ok((await data(page)).tasks.find(t => t.id === id).doneBy.includes('velho'), 'as marcações antigas ficam');
+  // Mês: dia 31 vira o último dia dos meses curtos; valor estragado vale como todo plantão.
+  assert.deepEqual(await page.evaluate(() => [diaRepete(lerRepete('m:31'), '2027-02-10', 1), diaRepete(lerRepete('m:31'), '2027-03-30', -1), lerRepete('s:9'), lerRepete('m:0'), lerRepete('x'), lerRepete({}), repeteTxt(lerRepete('s:6')), repeteTxt(lerRepete('s:5,1,3'))]), ['2027-02-28', '2027-02-28', null, null, null, null, 'todo sábado', 'seg, qua e sex']);
+  // Plantão, avisos e lembretes usam a mesma lista.
+  assert.deepEqual(await page.evaluate(() => { const s = shift(), t = state.tasks.find(x => x.id === 'coifas'), l = periodList(s) || (state.taskCats.push(periodName(s.period)), periodName(s.period)); state.tasks = [t]; t.categories = [l]; const ve = () => [shiftNotices(s).length, /Tarefas<\/small><b>✓/.test(quadrosAgora(s))]; const a = ve(); t.repete = 's:3'; t.repeteDesde = '2026-12-29'; return [a, ve()]; }), [[1, false], [0, true]]);
+});
+
 await test('Tarefa: escolher horário no seletor, sem digitar', async page => {
   const t = await openTask(page), id = await t.getAttribute('data-id');
   await t.click();
