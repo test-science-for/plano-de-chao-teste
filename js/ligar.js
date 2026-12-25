@@ -259,7 +259,7 @@ async function ligComeca(mestre, nome, primeiro) {
   await ligGuarda();
 }
 
-// ---- Código de 6 números ----
+// ---- Código de 6 números, em QR code ou digitado ----
 const P256 = { name: 'ECDH', namedCurve: 'P-256' }, ligEspera = ms => new Promise(r => setTimeout(r, ms)), ligMeu = () => iOS ? 'iPhone' : 'Android';
 const ligResumo = async t => lig64(await crypto.subtle.digest('SHA-256', ligEnc.encode(t)));
 // Os dois celulares calculam este número com as duas chaves. Se for igual, ninguém entrou no meio.
@@ -285,15 +285,15 @@ async function ligAte(c, tem) {
 // Fechou a janela no meio: avisa o outro celular e começa do zero.
 function ligLargou() { const c = ligConversa; if (c && !c.sim && !document.querySelector('#lig-passo')) { ligConversa = null; ligPasso(c, { nao: true }).catch(() => {}) } return !ligConversa }
 async function ligMostra() {
-  modal('Código para o outro celular', '<div id="lig-passo"><p class="muted">Pedindo o código…</p></div>');
+  modal('Ligar outro celular', '<div id="lig-passo"><p class="muted">Pedindo o código…</p></div>');
   const c = ligConversa = { falhas: 0 };
   try {
     const { par, pub } = await ligPar(); Object.assign(c, await ligFala('codigo', { h: await ligResumo(pub) }));
-    ligTela('<p class="lig-codigo" aria-label="Código ' + c.codigo.split('').join(' ') + '">' + c.codigo.slice(0, 3) + ' ' + c.codigo.slice(3) + '</p><p>No outro celular, abra o Plano de Chão, toque 7 vezes no número da versão, no fim do Menu, e entre em Desenvolvedor › Ligar outro celular › Digitar código.</p><p class="mini muted">Vale por 5 minutos e para um celular só. Mostre só para quem vai ver seu plantão.</p>');
+    ligTela(qrDesenho(c.codigo) + '<p>No outro celular, abra o Plano de Chão, toque 7 vezes no número da versão, no fim do Menu, e entre em Desenvolvedor › Ligar outro celular › Ler QR code.</p><p class="muted">Se a câmera não ler, digite lá:</p><p class="lig-codigo" aria-label="Código ' + c.codigo.split('').join(' ') + '">' + c.codigo.slice(0, 3) + ' ' + c.codigo.slice(3) + '</p><p class="mini muted">Vale por 5 minutos e para um celular só. Mostre só para quem vai ver seu plantão.</p>');
     const r = await ligAte(c, x => x.pub); if (!r) return;
     await ligPasso(c, { pub });
     c.chave = await ligSegredo(par, r.pub); c.nome = r.nome === 'iPhone' ? 'iPhone' : 'Android';
-    ligTela('<p>Um <b>' + c.nome + '</b> digitou o código. Ele deve estar mostrando este número:</p><p class="lig-codigo">' + await ligConfere(pub, r.pub) + '</p><p class="mini muted">Os dados dos dois se juntam. O app guarda antes uma cópia de cada um.</p>' + ligBotoes(btn('Não é igual', 'lig-nao'), btn('É igual, ligar', 'lig-sim', '', 'primary')));
+    ligTela('<p>Um <b>' + c.nome + '</b> leu o código. Ele deve estar mostrando este número:</p><p class="lig-codigo">' + await ligConfere(pub, r.pub) + '</p><p class="mini muted">Os dados dos dois se juntam. O app guarda antes uma cópia de cada um.</p>' + ligBotoes(btn('Não é igual', 'lig-nao'), btn('É igual, ligar', 'lig-sim', '', 'primary')));
     // Se a janela fechar antes da resposta, o outro celular fica sabendo.
     while (ligConversa === c && !c.sim) { ligLargou(); await ligEspera(500) }
   } catch (e) { if (ligConversa === c) { ligConversa = null; ligFim(ligMotivo(e)) } }
@@ -309,14 +309,26 @@ async function ligSim() {
     ligConversa = null; await ligPronto();
   } catch (e) { ligConversa = null; if (elo && !await ligSolta()) await ligEsquece(); ligFim(ligMotivo(e)) }
 }
-function ligDigita() { modal('Digitar código', '<div id="lig-passo"><form class="form" data-lig-form><label class="field"><span>Código que aparece no outro celular</span><input class="input lig-campo" name="codigo" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000"></label>' + btn('Continuar', 'lig-entra', '', 'primary wide') + '</form></div>'); document.querySelector('.lig-campo')?.focus() }
+// Lê o QR code dentro do app: pela câmera do iPhone abriria o Safari, que não vê os dados do app instalado.
+async function ligLe() {
+  if (!navigator.mediaDevices?.getUserMedia) return ligDigita();
+  modal('Ler QR code', '<div id="lig-passo"><div class="lig-cam"><video class="acam-v" autoplay playsinline muted></video></div><p id="lig-dica" role="status">Aponte para o QR code do outro celular.</p>' + btn('Digitar o código', 'lig-digita', '', 'wide') + '</div>');
+  const v = document.querySelector('.lig-cam video');
+  try { await qrCamera(v, t => { const k = qrCodigo(t); if (!k) { const d = document.querySelector('#lig-dica'); if (d) d.textContent = 'Este QR code não é do Plano de Chão.'; return false } buzz(50); ligCom(k, true); return true }) }
+  catch (e) { if (!v.isConnected) return; stopCam(); ligDigita(); toast(e.message === 'leitor' ? 'Sem internet para abrir o leitor. Digite o código.' : 'Câmera indisponível. Digite o código.') }
+}
+function ligDigita() { stopCam(); modal('Digitar código', '<div id="lig-passo"><form class="form" data-lig-form><label class="field"><span>Código que aparece no outro celular</span><input class="input lig-campo" name="codigo" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000"></label>' + btn('Continuar', 'lig-entra', '', 'primary wide') + '</form></div>'); document.querySelector('.lig-campo')?.focus() }
 async function ligEntra(form) {
   const codigo = String(read(form).codigo || '').replace(/\D/g, ''); if (codigo.length !== 6) { toast('O código tem 6 números'); return }
+  return ligCom(codigo);
+}
+async function ligCom(codigo, lido = false) {
   if (ligConversa) return;
   const c = ligConversa = { codigo, falhas: 0 };
+  if (lido) ligTela('<p class="muted">Falando com o outro celular…</p>');
   try {
     const { par, pub } = await ligPar(); let r;
-    try { r = await ligFala('entrar', { codigo, pub, nome: ligMeu() }) } catch (e) { if (e.status !== 404) throw e; ligConversa = null; toast('Código errado ou vencido. Confira no outro celular.'); return }
+    try { r = await ligFala('entrar', { codigo, pub, nome: ligMeu() }) } catch (e) { if (e.status !== 404) throw e; ligConversa = null; if (lido) ligTela('<p role="alert">Este QR code venceu ou já foi usado. No outro celular, feche e toque em Mostrar QR code de novo.</p>' + ligBotoes(btn('Fechar', 'close'), btn('Ler de novo', 'lig-le', '', 'primary'))); else toast('Código errado ou vencido. Confira no outro celular.'); return }
     c.bilhete = r.bilhete; document.activeElement?.blur?.(); ligTela('<p class="muted">Falando com o outro celular…</p>');
     const h = r.h, o = await ligAte(c, x => x.pub); if (!o) return;
     if (await ligResumo(o.pub) !== h) { ligConversa = null; ligPasso(c, { nao: true }).catch(() => {}); ligFim('A conferência não bateu. Comece de novo.'); return }
@@ -345,7 +357,7 @@ function ligFalhaSalvar(antes, pausa, desfazer) {
 // ---- Caixa na tela Desenvolvedor ----
 function ligBox() {
   const copia = ligCopia ? '<p class="mini muted">Cópia guardada em ' + dateTimeBR(ligCopia.em) + ', sem as fotos.</p>' + btn('Voltar para essa cópia', 'lig-volta', '', 'wide') : '';
-  if (!elo) return '<p class="mini muted">O que você marcar em um celular aparece no outro, com internet. As fotos e a aparência ficam em cada um. Quem não tem o seu código não recebe nada seu.</p>' + (ligErro === 'espaco' ? '<p class="mini">Este celular ficou sem espaço, e as trocas pararam. Libere espaço e abra o app de novo.</p>' : '') + '<div class="btn-stack">' + btn('Mostrar código', 'lig-mostra') + btn('Digitar código', 'lig-digita') + '</div>' + copia;
+  if (!elo) return '<p class="mini muted">O que você marcar em um celular aparece no outro, com internet. As fotos e a aparência ficam em cada um. Quem não tem o seu código não recebe nada seu.</p>' + (ligErro === 'espaco' ? '<p class="mini">Este celular ficou sem espaço, e as trocas pararam. Libere espaço e abra o app de novo.</p>' : '') + '<div class="btn-stack">' + btn('Mostrar QR code', 'lig-mostra') + btn('Ler QR code', 'lig-le') + '</div>' + copia;
   const n = Object.keys(elo.sujas).length, falta = n ? n + (n === 1 ? ' mudança esperando' : ' mudanças esperando') : '';
   const como = ligPausa ? 'Trocas paradas' : ligErro === 'internet' ? 'Sem internet' : ligErro === 'espaco' ? 'Celular sem espaço' : ligErro ? 'Servidor sem resposta' : elo.em ? 'Em dia' : 'Primeira troca';
   return '<div class="uso-row"><span><b>Ligado com o ' + esc(elo.nome) + '</b><small>' + (elo.em ? 'Última troca ' + dateTimeBR(elo.em) : 'Ainda sem troca') + (falta ? ' · ' + falta : '') + '</small></span><b>' + como + '</b></div>' + (ligPausa ? btn('Resolver', 'lig-resolve', '', 'primary wide') : '') + '<div class="button-row">' + btn('Desligar', 'lig-solta') + btn('Trocar agora', 'lig-agora') + '</div>' + copia;
@@ -355,6 +367,7 @@ function ligAction(a, el) {
   if (!a.startsWith('lig-')) return false;
   const fecha = () => { document.querySelector('#modal-root').innerHTML = '' };
   if (a === 'lig-mostra') { if (ligLargou()) ligMostra() }
+  if (a === 'lig-le') { if (ligLargou()) ligLe() }
   if (a === 'lig-digita') { if (ligLargou()) ligDigita() }
   if (a === 'lig-entra') ligEntra(el.closest('form'));
   if (a === 'lig-sim') ligSim();

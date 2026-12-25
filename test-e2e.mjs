@@ -97,6 +97,14 @@ const openTask = async page => {
 };
 const askYes = page => page.locator('.modal [data-action="ask-yes"]').click();
 
+await test('Passar o app para alguém mostra o QR code com o endereço certo, sem levar dados', async page => {
+  await nav(page, 'mais'); await page.locator('[data-action="passa-app"]').click(); await page.waitForFunction(() => document.querySelector('.modal .lig-qr')?.naturalWidth);
+  // Lê o que está na tela com o mesmo leitor do app.
+  const png = (await page.locator('.modal .lig-qr').screenshot()).toString('base64');
+  const lido = await page.evaluate(async b => { await loadQr(); const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.width; c.height = i.height; x.drawImage(i, 0, 0); return jsQR(x.getImageData(0, 0, i.width, i.height).data, i.width, i.height)?.data }, png);
+  assert.equal(lido, 'https://test-science-for.github.io/plano-de-chao-teste/');
+});
+
 await test('Tarefas: a mensagem do Compartilhar é a da última tarefa marcada', async page => {
   await nav(page, 'tarefas');
   const first = page.locator('[data-action="toggle-task"]').first();
@@ -2499,7 +2507,7 @@ await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page =
 await test('Novidades: no Menu, entre Sobre o app e Desenvolvedor, só com o modo liberado', async page => {
   const menu = () => page.locator('.mais-group[aria-label="App"] .quick b').allTextContents();
   await nav(page, 'mais');
-  assert.deepEqual(await menu(), ['Dados e backup', 'Configurações', 'Relatar problema ou ideia', 'Sobre o app'], 'quem usa o app não vê');
+  assert.deepEqual(await menu(), ['Dados e backup', 'Configurações', 'Relatar problema ou ideia', 'Passar o app para alguém', 'Sobre o app'], 'quem usa o app não vê');
   for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
   await page.locator('.quick[data-view="desenvolvedor"]').waitFor();
   assert.deepEqual((await menu()).slice(-3), ['Sobre o app', 'Novidades', 'Desenvolvedor']);
