@@ -1,6 +1,8 @@
 // Dados do app: o que fica salvo no celular, a lixeira e o Desfazer.
 function fresh(){return {shifts:[],currentShiftId:null,routes:[],rounds:[],tasks:[{id:uid(),name:'Ambientar pães',categories:['Cozinha'],notes:'',archived:false,doneBy:[]}],logs:[],reports:[],photos:[],photoTrash:[],checks:{'Estoque seco':[],'Câmara de resfriados':[],'Câmara de congelados':[]},trash:[],settings:{theme:'light',showWeek:true},reportMetrics:{last:{},day:{},shift:{},month:{}},reportSections:{last:false,day:false,shift:false,month:false},reportMonth:{start:'',end:''},reportPeople:{sale:'',gp:'',ga:''},reportPeopleByShift:{},reportPresets:{gp:[],ga:[]},routeCats:[...routeCats],taskCats:[...taskCats],checkCats:[...checkCats],presets:{'Desperdício Incompleto':[],'Desperdício Completo':[],'Breaks':['Big Mac','Água','Refri','Quarteirão'],'Promoção':[]}}}
-function load(){try{const old=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('plano-de-chao:data:v4')||'null');const x={...fresh(),...(old||{})};x.routeCats=x.routeCats?.length?x.routeCats:routeCats;x.taskCats=x.taskCats?.length?x.taskCats:taskCats;x.checkCats=x.checkCats?.length?x.checkCats:checkCats;x.routeCats=[...x.routeCats];x.taskCats=[...x.taskCats];for(const [items,cats] of [[x.routes,x.routeCats],[x.tasks,x.taskCats]])(items||[]).forEach(i=>{if(!i||typeof i!=='object')return;if(!Array.isArray(i.categories)||!i.categories.length)i.categories=['Sem categoria'];i.categories.forEach(c=>{if(typeof c==='string'&&!cats.includes(c))cats.push(c)})});x.checks=x.checks||{};for(const c of x.checkCats)x.checks[c]??=[];if(!x.duplaLojas||typeof x.duplaLojas!=='object'||typeof x.duplaLojas.atual!=='string')x.duplaLojas={atual:'Minha loja',outras:{}};if(!x.duplaLojas.outras||typeof x.duplaLojas.outras!=='object')x.duplaLojas.outras={};x.presets=x.presets||{};return x}catch{try{const raw=localStorage.getItem(KEY);if(raw)localStorage.setItem(KEY+':recuperar-'+Date.now(),raw)}catch{}return fresh()}}
+// O app instalado e uma aba do Chrome que ficou aberta usam os mesmos dados. `lido` é o texto que esta janela leu ou guardou por último; `daqui`, os dados dela naquela hora: o que difere deles foi mudado aqui.
+let lido=null,daqui='';
+function load(){try{lido=localStorage.getItem(KEY);const old=JSON.parse(lido||localStorage.getItem('plano-de-chao:data:v4')||'null');const x={...fresh(),...(old||{})};x.routeCats=x.routeCats?.length?x.routeCats:routeCats;x.taskCats=x.taskCats?.length?x.taskCats:taskCats;x.checkCats=x.checkCats?.length?x.checkCats:checkCats;x.routeCats=[...x.routeCats];x.taskCats=[...x.taskCats];for(const [items,cats] of [[x.routes,x.routeCats],[x.tasks,x.taskCats]])(items||[]).forEach(i=>{if(!i||typeof i!=='object')return;if(!Array.isArray(i.categories)||!i.categories.length)i.categories=['Sem categoria'];i.categories.forEach(c=>{if(typeof c==='string'&&!cats.includes(c))cats.push(c)})});x.checks=x.checks||{};for(const c of x.checkCats)x.checks[c]??=[];if(!x.duplaLojas||typeof x.duplaLojas!=='object'||typeof x.duplaLojas.atual!=='string')x.duplaLojas={atual:'Minha loja',outras:{}};if(!x.duplaLojas.outras||typeof x.duplaLojas.outras!=='object')x.duplaLojas.outras={};x.presets=x.presets||{};return x}catch{try{const raw=localStorage.getItem(KEY);if(raw)localStorage.setItem(KEY+':recuperar-'+Date.now(),raw)}catch{}return fresh()}}
 // installPrompt e edit-category são referências dos fluxos PWA e de categorias.
 const isFreshInstall=(()=>{try{return !localStorage.getItem(KEY)&&!localStorage.getItem('plano-de-chao:data:v4')}catch{return false}})();
 let state=load(),view=sessionStorage.getItem('plano-current-view')||'plantao',routeFilter='Todas',taskFilter='Todas',checkFilter='Estoque seco',presetCategory='Desperdício Incompleto',photoContext='Geral',photoSel=null,draft=[{product:'',qty:1}],installEvent=null,reportSaveT=0;
@@ -22,13 +24,26 @@ if(!state.settings.defaultsV18){const rv='Rota de Validade';if(state.routeCats.i
 if(!state.settings.unarchiveV11){state.tasks.forEach(t=>{if(t.archived)t.archived=false});state.settings.unarchiveV11=true;migrated=true}
 // Até a v0.109 os tempos do relatório eram os mesmos em todos os plantões: ficam com o que está aberto agora. O que estava fora do relatório continua fora.
 if(!state.settings.temposV110){const sh=shift(),t={};for(const k of ['last','day','shift','month']){const m=state.reportMetrics[k]||{},on=!!state.reportSections[k];if(on||Object.values(m).some(Boolean))t[k]={...m,on}}if(state.reportMonth.end)t.month={...t.month,end:state.reportMonth.end};(sh||(state.avulso??={})).tempos??=t;if(sh&&state.reportPeople.sale)((state.reportPeopleByShift??={})[sh.id]??={gp:'',ga:''}).sale??=state.reportPeople.sale;state.settings.temposV110=true;migrated=true}
-if(migrated){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
+if(migrated){try{const t=JSON.stringify(state);localStorage.setItem(KEY,t);lido=t}catch{}}
+daqui=JSON.stringify(state);
 function shift(){return state.shifts.find(x=>x.id===state.currentShiftId)}
+// A outra janela guardou depois que esta leu: vale o que ela guardou, com o que mudou aqui por cima, pedaço por pedaço. O Desfazer sai, porque levaria embora o que veio dela.
+function juntaJanela(t){let dela;try{dela={...state,...JSON.parse(t)}}catch{return}
+const agora=JSON.stringify(state),base=daqui;undoSnap=null;lido=t;daqui=JSON.stringify(dela);if(agora===base){state=dela;return}
+const topo=Object.keys(dela),plano=x=>ligPlano(x,null,topo),era=plano(JSON.parse(base)),meu=plano(state),fica=plano(dela),vazio=v=>v===''||v==null||v===false||Array.isArray(v)&&!v.length;
+for(const [k,v] of meu)if(era.has(k)?!ligIgual(era.get(k),v):!(vazio(v)&&fica.has(k)))fica.set(k,v);
+for(const k of era.keys())if(!meu.has(k))fica.delete(k);
+state=ligMonta(fica,dela,null,topo)}
+// Quando a outra janela guarda, quando esta volta a aparecer e de tempos em tempos.
+function leOutra(){const t=localStorage.getItem(KEY);if(!t||t===lido||apagando)return;juntaJanela(t);applyTheme();ligMudou();cpMexeu=ligPinta=true;ligDesenha()}
+window.addEventListener('storage',e=>{if(e.key===KEY&&document.visibilityState==='visible')leOutra()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')leOutra()});
+function grava(){const t=localStorage.getItem(KEY);if(t&&t!==lido)juntaJanela(t);const x=JSON.stringify(state);if(x!==lido)localStorage.setItem(KEY,x);lido=daqui=x}
 /**
  * Grava o estado atual antes de avisar os serviços de sincronização.
  * @returns {boolean} Se o estado foi gravado com sucesso.
  */
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return false}applyTheme();ligMudou();cpMexeu=true;return true}
+function save(){try{grava()}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return false}applyTheme();ligMudou();cpMexeu=true;return true}
 let undoSnap=null,undoTimer=null,undoAfter=null,undoVolta=null;
 const undoKey=()=>JSON.stringify({...state,photos:0,settings:0});
 const WEEK=7*864e5;

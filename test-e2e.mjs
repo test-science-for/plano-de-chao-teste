@@ -3009,6 +3009,64 @@ await test('Datas do quadro (teste): só leva o que as duas leituras disseram ig
   assert.equal(await page.locator('.modal').count(), 0);
 });
 
+// O app instalado e uma aba do Chrome que ficou aberta usam os mesmos dados do celular.
+const outraJanela = async page => {
+  const p = await page.context().newPage(); p.setDefaultTimeout(8000);
+  await p.route('**/padrao-loja.json*', r => r.fulfill({ status: 404 }));
+  await p.goto(url); await p.locator('#app > *').first().waitFor(); return p;
+};
+await test('Duas janelas: um toque na aba que ficou aberta não apaga o que foi feito no app', async aba => {
+  await nav(aba, 'tarefas');
+  const app = await outraJanela(aba), marca = '[data-action="toggle-task"]';
+  await nav(app, 'tarefas'); await app.locator(marca).first().check();
+  await app.evaluate(() => { state.tasks.push({ id: 'do-app', name: 'Feita no app', categories: [taskFilter], notes: '', archived: false, doneBy: [] }); save(); render() });
+  // A aba mostra sozinha o que mudou, e o toque nela soma.
+  await aba.locator('#app', { hasText: 'Feita no app' }).waitFor({ timeout: 4000 });
+  assert.ok(await aba.locator(marca).first().isChecked(), 'a marcação do app aparece na aba');
+  await aba.locator(marca).nth(1).check();
+  const d = await data(aba); assert.ok(d.tasks.some(t => t.id === 'do-app'), 'a tarefa do app continua');
+  assert.equal(d.tasks.filter(t => t.doneBy?.length).length, 2, 'as duas marcações ficam');
+});
+
+await test('Duas janelas: quem guarda sem ter visto a outra junta as duas, sem trocar tudo', async page => {
+  const d = await page.evaluate(() => {
+    const nova = (id, name) => ({ id, name, categories: ['Tarefas'], notes: '', archived: false, doneBy: [] });
+    state.tasks.push(nova('a', 'A'), nova('b', 'B'), nova('c', 'C')); state.photos.push({ id: 'f1', context: 'Geral' }); save();
+    // A outra janela guardou, e esta ainda não sabe.
+    const o = JSON.parse(localStorage.getItem(KEY)), oa = o.tasks.find(t => t.id === 'a');
+    oa.notes = 'nota dela'; o.tasks = o.tasks.filter(t => t.id !== 'b'); o.tasks.push(nova('dela', 'Da outra')); o.photos.push({ id: 'f2', context: 'Geral' }); o.settings.lastBackup = '2026-12-01T10:00:00.000Z';
+    localStorage.setItem(KEY, JSON.stringify(o));
+    keepUndo(); state.tasks.find(t => t.id === 'a').name = 'A nova'; state.tasks = state.tasks.filter(t => t.id !== 'c'); state.tasks.push(nova('minha', 'Minha')); state.photos.push({ id: 'f3', context: 'Geral' }); state.settings.showWeek = false;
+    const ok = save(); undoToast('Mudou'); return { ok, volta: !!document.querySelector('#toast .undo-btn'), ...JSON.parse(localStorage.getItem(KEY)) };
+  });
+  const a = d.tasks.find(t => t.id === 'a'), ids = d.tasks.map(t => t.id);
+  assert.ok(d.ok); assert.deepEqual([a.name, a.notes], ['A nova', 'nota dela'], 'cada janela mudou um pedaço da mesma tarefa');
+  assert.deepEqual(['a', 'b', 'c', 'dela', 'minha'].filter(i => ids.includes(i)), ['a', 'dela', 'minha'], 'o que foi criado fica e o que foi tirado não volta');
+  assert.deepEqual(d.photos.map(f => f.id).sort(), ['f1', 'f2', 'f3']); assert.deepEqual([d.settings.lastBackup, d.settings.showWeek], ['2026-12-01T10:00:00.000Z', false]);
+  assert.equal(d.volta, false, 'o Desfazer levaria embora o que a outra janela guardou');
+});
+
+await test('Duas janelas: o número que ainda não foi salvo fica quando a outra guarda', async aba => {
+  await more(aba, 'relatorios');
+  const app = await outraJanela(aba), campo = 'details.rb-last [data-report-key="MFY"]';
+  // O meio segundo da espera para salvar fica parado: a outra janela guarda bem no meio dele.
+  await aba.evaluate(c => { const i = document.querySelector(c); i.value = '45'; i.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(reportSaveT) }, campo);
+  await app.evaluate(() => { state.tasks[0].notes = 'nota do app'; save() });
+  await aba.waitForFunction(() => state.tasks[0].notes === 'nota do app', null, { timeout: 4000 });
+  await aba.evaluate(() => saveRel());
+  const d = await data(app); assert.equal(d.shifts[0].tempos?.last?.MFY, '45'); assert.equal(d.tasks[0].notes, 'nota do app');
+});
+
+await test('Duas janelas: apagar tudo no app não volta pela aba que ficou aberta', async aba => {
+  await aba.evaluate(() => { state.tasks.push({ id: 'velha', name: 'Velha', categories: ['Tarefas'], notes: '', archived: false, doneBy: [] }); save() });
+  const app = await outraJanela(aba); await more(app, 'backup');
+  await app.locator('[data-action="wipe-ask"]').click(); await app.locator('[data-wipe-input]').fill('APAGAR');
+  await Promise.all([app.waitForNavigation(), app.locator('[data-action="wipe-do"]').click()]);
+  await aba.waitForFunction(() => typeof state !== 'undefined' && !state.tasks.some(t => t.id === 'velha'), null, { timeout: 6000 });
+  await aba.evaluate(() => { state.settings.showWeek = false; save() });
+  const d = await data(aba); assert.equal(d.shifts.length, 0); assert.ok(!d.tasks.some(t => t.id === 'velha'));
+});
+
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

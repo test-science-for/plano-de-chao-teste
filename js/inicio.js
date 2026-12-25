@@ -6,7 +6,7 @@ if(!state.settings.turnoListsV78){const T={Diurno:['Rota de validades','Estocage
 // Aviso de validade: já vem ligado para quem usa algum lembrete. Depois disso, vale a escolha da pessoa.
 if(state.settings.remindDue===undefined){state.settings.remindDue=temLembrete();save()}
 if(isFreshInstall){state.settings.inicio=retrato();save()}
-setInterval(()=>{remindTick();paintAvisos();paintPico();paintAgora();syncFechado()},20000);setTimeout(syncFechado,4000);
+setInterval(()=>{leOutra();ligDesenha();remindTick();paintAvisos();paintPico();paintAgora();syncFechado()},20000);setTimeout(syncFechado,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){paintAvisos();paintPico();paintAgora();perguntaVelho();enviaNumeros();renovaVigia()}});
 window.addEventListener('appinstalled',()=>{installEvent=null;appInstalled=true;if(matchMedia('(display-mode: standalone)').matches)return;modal('App instalado ✓','<p>O Plano de Chão já está na tela inicial do celular.</p><p class="muted">Feche esta aba do Chrome e abra pelo ícone do app. Seus dados vão junto.</p><div class="button-row modal-actions">'+btn('Entendi','close','','primary')+'</div>');if(view==='config')render()});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(!localStorage.getItem('plano-install-dismissed')&&!matchMedia('(display-mode: standalone)').matches)setTimeout(()=>modal('Instalar app','<p>Instale o Plano de Chão para abrir mais rápido.</p><div class="button-row">'+btn('Instalar','install-app','','primary')+btn('Agora não','dismiss-install')+'</div>'),700)});
