@@ -716,8 +716,6 @@ await test('Mais: Relatórios no Turno e Relatar problema num lugar só', async 
   await nav(page, 'mais');
   await page.locator('[data-action="open-feedback"]').click();
   assert.equal(await page.locator('.modal [data-action="fb-copy"]').count(), 0, 'sem Copiar texto');
-  const sb = await page.locator('.modal [data-action="fb-send"]').boundingBox(), mb = await page.locator('.modal form').boundingBox();
-  assert.ok(sb.width > mb.width * .9, 'Enviar no WhatsApp sozinho na largura toda');
   await page.locator('#fb-text').fill('Teste do relato');
   await page.evaluate(() => { window.open = u => { window.__open = u; return {}; }; });
   await page.locator('[data-action="fb-send"]').click();
@@ -2517,6 +2515,79 @@ await test('Lembrete de validade: chave em Configurações, e quem já usa lembr
   // Tocar no aviso abre a Dupla checagem. A tela Desenvolvedor só abre para quem já a tem.
   await abre(() => {}, '?go=dupla'); assert.equal(await page.evaluate(() => view), 'dupla'); await abre(() => {}, '?go=desenvolvedor'); assert.notEqual(await page.evaluate(() => view), 'desenvolvedor');
   await abre(() => { state.settings.dev = true; save() }, '?go=desenvolvedor'); assert.equal(await page.evaluate(() => view), 'desenvolvedor'); assert.ok(await page.locator('[data-edit="dev-painel"][open]').count(), 'já aberta em Quem usa o app');
+});
+
+// Servidor de mentira: guarda o que o app mandou e responde o que o teste pedir. Uma resposta `null` é como ficar sem internet.
+async function servidorFalso(page, responde = {}) {
+  const mandou = [], cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+  await page.route('**/*.workers.dev/**', async r => {
+    const q = r.request(), c = new URL(q.url()).pathname; if (q.method() === 'OPTIONS') return r.fulfill({ headers: cors });
+    const corpo = q.postDataJSON(); mandou.push([c, corpo, q.headers().authorization || '']);
+    const x = c in responde ? await responde[c](corpo) : {}; return x ? r.fulfill({ json: { ok: true }, ...x, headers: cors }) : r.abort();
+  });
+  return mandou;
+}
+const painelVazio = { hoje: 1, semana: 1, mes: 1, instalados: 1, sistemas: [], versoes: [], dias: [], erros: [], cota: [], telas: [], relatos: [] };
+const comoDono = (page, ...caixas) => page.evaluate(caixas => { localStorage.setItem(DONO_KEY, 'K'); state.settings.dev = true; caixas.forEach(k => openEdits.add(k)); save(); go('desenvolvedor') }, caixas);
+const aviso = (page, texto) => page.locator('.toast.show', { hasText: texto }).waitFor();
+await test('Relatar problema: vai direto pelo app, com versão e tipo de celular, e sem internet o texto não se perde', async page => {
+  let resposta = null; const mandou = await servidorFalso(page, { '/relato': () => resposta });
+  await page.evaluate(() => { logError('Falhou em "Maria"'); go('rotas'); go('mais') }); await page.locator('[data-action="open-feedback"]').click();
+  const b = page.locator('.modal .button-row .button'), form = await page.locator('.modal form').boundingBox(), cx = await b.evaluateAll(l => l.map(x => x.getBoundingClientRect().width));
+  assert.deepEqual(await b.allTextContents(), ['WhatsApp', 'Enviar'], 'o principal fica à direita'); assert.ok(Math.abs(cx[0] - cx[1]) < 2 && cx[0] + cx[1] > form.width * .9);
+  const enviar = page.locator('[data-action="fb-envia"]'); await enviar.click(); await aviso(page, 'Escreva o que aconteceu'); assert.equal(mandou.length, 0);
+  await page.locator('#fb-text').fill('A barra não enche'); await enviar.click(); await aviso(page, 'Não deu para enviar'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche'); assert.ok(await enviar.isEnabled());
+  resposta = { status: 429 }; await enviar.click(); await aviso(page, 'limite de hoje'); assert.equal(await page.locator('#fb-text').inputValue(), 'A barra não enche');
+  resposta = {}; mandou.length = 0; await enviar.evaluate(x => { x.click(); x.click() }); await aviso(page, 'Enviado'); await page.locator('.modal').waitFor({ state: 'detached' }); assert.equal(mandou.length, 1, 'dois toques, um envio');
+  const [[, r]] = mandou; assert.deepEqual(Object.keys(r), ['tipo', 'texto', 'tela', 'versao', 'celular', 'erros']);
+  assert.deepEqual([r.tipo, r.texto, r.tela, r.versao], ['problema', 'A barra não enche', 'mais', await page.evaluate(() => APP_VERSION)]); assert.match(r.celular, /(Chrome|Linux|Android) ?\d*/); assert.ok(r.celular.length <= 80);
+  assert.deepEqual(r.erros.map(e => e.msg), ['Falhou em …'], 'sem o que foi escrito no app');
+  await page.locator('[data-action="open-feedback"]').click(); await page.locator('.modal .seg-btn', { hasText: 'Ideia' }).click(); await page.locator('#fb-text').fill('x'.repeat(1600)); await enviar.click(); await page.locator('.modal').waitFor({ state: 'detached' });
+  assert.deepEqual([mandou[1][1].tipo, mandou[1][1].texto.length, mandou[1][1].erros], ['ideia', 1500, []]);
+});
+await test('Dono: lê os relatos de todos numa lista só, com versão e celular, e apaga', async page => {
+  const relatos = [{ id: 22, em: '2026-12-25T12:00:00.000Z', tipo: 'ideia', texto: '<b>oi\nlinha dois', tela: 'rotas', versao: 'v0.115', celular: 'moto g34 5G · Android 15', erros: [] }, { id: 11, em: '2026-12-24T12:00:00.000Z', tipo: 'problema', texto: 'Sumiu', tela: '', versao: 'v0.115', celular: '', erros: [{ msg: 'Falhou @1:2', tela: 'dupla', versao: 'v0.115' }] }];
+  let velho = true; const mandou = await servidorFalso(page, { '/painel': () => ({ json: velho ? { ...painelVazio, telas: undefined, relatos: undefined } : { ...painelVazio, relatos } }), '/relato/apagar': c => { relatos.splice(relatos.findIndex(x => x.id === c.id), 1); return {} } });
+  await page.evaluate(() => { state.settings.dev = true; save(); go('desenvolvedor') }); assert.equal(await page.locator('[data-edit="dev-relatos"]').count(), 0, 'sem a senha do dono, não aparece');
+  await comoDono(page, 'dev-painel', 'dev-relatos'); await page.locator('[data-edit="dev-painel"]').getByText('1 celular').first().waitFor(); const cx = page.locator('[data-edit="dev-relatos"]'); await cx.getByText('Nenhum relato').waitFor();
+  velho = false; await page.locator('[data-action="painel-ler"]').click(); await cx.getByText('linha dois').waitFor(); assert.match(await cx.locator('summary').textContent(), /Relatos · 2/);
+  const t = await cx.innerText(); assert.ok(t.includes('<b>oi\nlinha dois')); assert.match(t, /Ideia · Rotas · v0\.115 · moto g34 5G · Android 15/); assert.match(t, /Falhou @1:2/);
+  await page.evaluate(() => { navigator.share = async x => { window.__texto = x.text } }); await cx.locator('[data-action="relatos-enviar"]').click(); assert.match(await page.evaluate(() => window.__texto), /RELATOS1[\s\S]*linha dois[\s\S]*moto g34[\s\S]*Sumiu[\s\S]*Falhou @1:2/);
+  await cx.locator('[data-action="relato-apagar"]').first().click(); await page.locator('.modal [data-action="ask-yes"]').click(); await page.waitForFunction(() => /Relatos · 1/.test(document.querySelector('[data-edit="dev-relatos"] summary').textContent));
+  assert.deepEqual(mandou.find(x => x[0] === '/relato/apagar').slice(1), [{ id: 22 }, 'Bearer K']); assert.ok(!(await cx.innerText()).includes('linha dois'));
+});
+// Serviço de avisos do navegador de mentira, com a permissão dada.
+const fingePush = page => page.evaluate(() => {
+  window.assinou = 0; let sub = null; const novo = o => { const n = ++window.assinou; return { options: { applicationServerKey: o.applicationServerKey.buffer }, toJSON: () => ({ endpoint: 'e' + n, keys: {} }), unsubscribe: async () => { sub = null } } };
+  const reg = { pushManager: { getSubscription: async () => sub, subscribe: async o => sub = novo(o) }, getNotifications: async () => [], showNotification: async () => {} };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg), getRegistration: async () => reg } }); Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+  window.temSub = () => !!sub;
+});
+await test('Dono: aviso de erro e relato novos liga, renova uma vez por dia e não se mistura com os lembretes', async page => {
+  let nega = false; const mandou = await servidorFalso(page, { '/painel': () => ({ json: painelVazio }), '/chave': () => ({ json: { chave: 'BO5a6dWcplaHC0Cx7Zl6Po6qfSGc2QlkarcQEEUtkkokajhzrPbFBOos9HoQhrQ4GDTJH-uAuDp6F0YPwFVjbQA' } }), '/vigia': () => nega === 'rede' ? null : nega ? { status: 401 } : {} });
+  await fingePush(page); await comoDono(page, 'dev-painel'); const chave = page.locator('[data-action="vigia"]'), ligada = v => page.locator('[data-action="vigia"][aria-checked="' + v + '"]').waitFor(), vigias = () => mandou.filter(x => x[0] === '/vigia');
+  await ligada(false); await chave.click(); await ligada(true); assert.deepEqual(vigias(), [['/vigia', { assinatura: { endpoint: 'e1', keys: {} }, liga: true }, 'Bearer K']]);
+  await page.evaluate(() => renovaVigia()); assert.equal(vigias().length, 1, 'no mesmo dia não manda de novo'); await page.evaluate(() => { localStorage.setItem(VIGIA_KEY, '2026-01-01'); return renovaVigia() }); assert.equal(vigias().length, 2);
+  // Ligar e desligar lembrete não tira o aviso do dono.
+  await page.evaluate(async () => { state.settings.remindHourly = true; shift().period = 'noite'; const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 19, 0, 30).getTime(); await syncFechado(true); state.settings.remindHourly = false; await syncFechado(true) });
+  assert.equal(mandou.at(-1)[0], '/apagar'); assert.equal(await page.evaluate(() => window.temSub()), true); assert.equal(await page.evaluate(() => window.assinou), 1);
+  await chave.click(); await ligada(false); assert.deepEqual(vigias().at(-1), ['/vigia', { assinatura: { endpoint: 'e1', keys: {} }, liga: false }, '']); assert.equal(await page.evaluate(() => window.temSub()), false, 'sem lembrete e sem aviso do dono, o endereço some');
+  // Sem resposta do servidor, o endereço antigo é jogado fora e o lembrete cria outro.
+  await chave.click(); await ligada(true); await page.evaluate(async () => { state.settings.remindHourly = true; await syncFechado(true) }); nega = 'rede'; await chave.click(); await ligada(false); assert.equal(await page.evaluate(() => window.temSub()), false);
+  await page.evaluate(() => syncFechado(true)); assert.equal(mandou.filter(x => x[0] === '/avisos').at(-1)[1].assinatura.endpoint, 'e3'); assert.equal(await page.evaluate(() => window.temSub()), true);
+  // Sair do dono desliga; senha trocada também.
+  nega = false; await chave.click(); await ligada(true); await page.locator('[data-action="dono-sair"]').click(); await page.locator('[name=senha]').waitFor(); assert.equal(vigias().at(-1)[1].liga, false); assert.equal(await page.evaluate(() => vigiando()), '');
+  await comoDono(page, 'dev-painel'); nega = true; await page.evaluate(() => { painelDados = null; return lePainel() }); await chave.click(); await page.locator('[name=senha]').waitFor(); assert.equal(await page.evaluate(() => vigiando()), '');
+});
+await test('Telas: vai só quantas vezes cada uma abriu desde o último envio, e nada se a contagem estiver desligada', async page => {
+  const mandou = await servidorFalso(page, { '/painel': () => ({ json: { ...painelVazio, telas: [{ nome: 'rotas', n: 40 }, { nome: 'dupla', n: 9 }] } }) }), usos = () => mandou.filter(x => x[0] === '/uso').map(x => x[1]);
+  const envia = muda => page.evaluate(async t => { Object.assign(uso.telas, Object.fromEntries(Object.entries(t).map(([k, n]) => [k, { n, s: 9 }]))); guardaNumeros({ ...numeros(), dia: '' }); numTentou = 0; await enviaNumeros() }, muda);
+  await page.waitForFunction(() => performance.now() > 5600); await page.evaluate(() => { numTeste = false; uso.telas = {}; guardaNumeros({ id: 'a'.repeat(20), ate: now() }) });
+  await envia({ rotas: 12, dupla: 3 }); assert.equal('telas' in usos()[0], false, 'o que foi contado antes não vai');
+  await envia({ rotas: 15, dupla: 3, desenvolvedor: 8, duplavoz: 2, fotos: 1 }); assert.deepEqual(usos()[1].telas, { rotas: 3, fotos: 1 });
+  await envia({ rotas: 2 }); assert.deepEqual(usos()[2].telas, { rotas: 2 }, 'zerou a contagem: recomeça'); await envia({}); assert.equal('telas' in usos()[3], false);
+  await page.evaluate(() => { state.settings.uso = false }); await envia({ rotas: 30 }); assert.equal('telas' in usos()[4], false, 'contagem desligada'); await page.evaluate(() => { state.settings.uso = true }); await envia({ rotas: 31 }); assert.equal('telas' in usos()[5], false, 'o que foi contado com ela desligada não vai depois');
+  await comoDono(page, 'dev-painel'); const cx = page.locator('[data-edit="dev-painel"]'); await cx.getByText('Telas abertas').waitFor(); const t = await cx.innerText(); assert.match(t, /Rotas\n40\n[\s\S]*Dupla checagem\n9/); assert.match(t, /Ninguém abriu: .*Histórico.*Fotos/); assert.ok(!/Ninguém abriu:.*(Rotas|Desenvolvedor)/.test(t));
 });
 
 await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pessoa, e desligar apaga', async page => {

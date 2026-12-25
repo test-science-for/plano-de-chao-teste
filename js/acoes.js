@@ -36,13 +36,17 @@ if(a==='test-haptics'){let ok=false;try{ok=!!navigator.vibrate?.([200,100,200])}
 if(a==='numeros-sim'){ligaNumeros();return}
 if(a==='numeros-nao'){desligaNumeros();return}
 if(a==='dono-entrar'){await entraDono(el.closest('.form').querySelector('[name=senha]').value.trim());return}
-if(a==='dono-sair'){localStorage.removeItem(DONO_KEY);painelDados=null;painelErro='';render();return}
+if(a==='dono-sair'){await saiDono();return}
+if(a==='vigia'){if(vigiando()){await largaVigia();render();toast('Aviso desligado')}else await ligaVigia();return}
+if(a==='relato-apagar'){await apagaRelato(+el.dataset.id);return}
+if(a==='relatos-enviar'){enviaRelatos();return}
 if(a==='painel-ler'){lePainel();return}
 if(a==='test-notify'){await testaAviso();return}
 if(a==='tour-step'){tour(+el.dataset.i,true);return}
 if(a==='tour-end'){document.querySelector('#modal-root').innerHTML='';history.back();return}
 if(a==='open-tour'){tour(0);return}
 if(a==='open-feedback'){feedback();return}
+if(a==='fb-envia'){await enviaRelato(el);return}
 if(a==='fb-send'){const f=el.closest('form');if(!read(f).texto?.trim()){toast('Escreva o que aconteceu ou a sua ideia');return}const u='https://wa.me/'+FEEDBACK_WA+'?text='+encodeURIComponent(feedbackText(f));const w=window.open(u,'_blank','noopener');if(!w)location.href=u;return}
 if(a==='download-all-photos'){downloadPhotos(state.photos);return}
 if(a==='pick-radius'||a==='pick-density'||a==='pick-skin'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
@@ -136,7 +140,7 @@ if(a==='perm-help'){permHelp(true,'Conferir '+(el.dataset.perm==='sound'?'Som':'
 if(a==='permite-avisos'){document.querySelector('#modal-root').innerHTML='';render();await mudaLembrete(true);return}
 if(a==='perm-act'){const k=el.dataset.perm,st=el.dataset.st;if(st==='granted'||st==='denied'){permHelp(st==='denied');return}try{if(k==='camera'){const m=await navigator.mediaDevices.getUserMedia({video:true});m.getTracks().forEach(x=>x.stop())}else await Notification.requestPermission()}catch{}paintPerms();return}
 if(a==='wipe-ask'){modal('Apagar dados deste celular','<p>Isto apaga <b>tudo</b> do Plano de Chão neste celular: plantões, rotas, tarefas, lançamentos e fotos. Não dá para desfazer.</p><div class="button-row">'+btn(ic('bk')+'<span>Fazer backup antes</span>','export-backup','','primary')+'</div><form class="form"><label class="field"><span>Para confirmar, escreva APAGAR</span><input class="input" name="confirm" autocomplete="off" autocapitalize="characters" data-wipe-input></label><div class="button-row modal-actions">'+btn('Cancelar','close')+btn(ic('trash')+'<span>Apagar tudo</span>','wipe-do','','danger')+'</div></form>');return}
-if(a==='wipe-do'){const v=(document.querySelector('[data-wipe-input]')?.value||'').trim().toUpperCase();if(v!=='APAGAR'){toast('Escreva APAGAR para confirmar');return}await Promise.race([Promise.all([desligaFechado(),ligSolta(),numeros().id?falaServidor('/esquecer',{id:numeros().id}).catch(()=>{}):0]),new Promise(r=>setTimeout(r,3000))]);apagando=true;const semNumeros=numeros().resp==='nao';try{Object.keys(localStorage).filter(k=>k.startsWith('plano')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();if(semNumeros)guardaNumeros({resp:'nao'})}catch{}try{await new Promise(r=>{const q=indexedDB.deleteDatabase('plano-de-chao-fotos');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch{}try{for(const k of await caches.keys())if(k.startsWith('plano-share'))await caches.delete(k)}catch{}location.href=location.pathname;return}
+if(a==='wipe-do'){const v=(document.querySelector('[data-wipe-input]')?.value||'').trim().toUpperCase();if(v!=='APAGAR'){toast('Escreva APAGAR para confirmar');return}await Promise.race([Promise.all([largaVigia().then(desligaFechado),ligSolta(),numeros().id?falaServidor('/esquecer',{id:numeros().id}).catch(()=>{}):0]),new Promise(r=>setTimeout(r,3000))]);apagando=true;const semNumeros=numeros().resp==='nao';try{Object.keys(localStorage).filter(k=>k.startsWith('plano')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();if(semNumeros)guardaNumeros({resp:'nao'})}catch{}try{await new Promise(r=>{const q=indexedDB.deleteDatabase('plano-de-chao-fotos');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch{}try{for(const k of await caches.keys())if(k.startsWith('plano-share'))await caches.delete(k)}catch{}location.href=location.pathname;return}
 if(a==='save-shared'){await saveShared();return}
 if(a==='shared-backup-ok'||a==='shared-backup-skip'){await afterSharedBackup(a==='shared-backup-ok');return}
 if(a==='photo-gallery'){document.querySelector('[data-photo-input]')?.click();return}

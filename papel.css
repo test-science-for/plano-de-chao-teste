@@ -223,7 +223,7 @@
 [data-radius=medio][data-skin=papel] .nav-item.is-active{border-radius:16px}
 #check-box .compact-row.is-done:not(.due-soon,.due-bad){background:none}
 .uso-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.uso-row b{font-weight:600}
+.uso-row b{font-weight:600}.relato{white-space:pre-line}
 .uso-row small{display:block;color:var(--muted);font-size:.8125rem}
 .uso-row .pbar{grid-column:1/-1;width:100%;color:var(--muted)}
 .uso-fim{margin-top:14px}
