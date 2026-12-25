@@ -236,6 +236,8 @@ await test('Deitar e voltar: a tela só acompanha o celular, sem giro nem tela p
   const vira = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForFunction(w => innerWidth === w, width); };
   // Aqui o WebKit não refaz a página quando só a altura muda. Passar pela tela deitada faz ela assumir os 844 px.
   await vira(844, 390); await vira(390, 844);
+  // A busca de versão, 3 s depois de abrir, aumenta o cartão de Configurações. Aqui ela vem antes das medidas.
+  await page.evaluate(() => checkUpdate(false));
   const antes = {};
   for (const t of TELAS) antes[t] = await mede(t);
   await vira(844, 390);
@@ -246,7 +248,11 @@ await test('Deitar e voltar: a tela só acompanha o celular, sem giro nem tela p
   await page.locator('.nav-item[data-view="tarefas"]').click();
   assert.equal(await page.evaluate(() => view), 'tarefas');
   await vira(390, 844);
-  for (const t of TELAS) assert.deepEqual(await mede(t), antes[t], t + ' depois de voltar');
+  for (const t of TELAS) {
+    const d = await mede(t);
+    assert.deepEqual(d.pecas.map((x, i) => String(x) === String(antes[t].pecas[i]) ? 0 : `peça ${i}: ${antes[t].pecas[i]} antes, ${x} depois`).filter(Boolean), [], t + ' depois de voltar');
+    assert.deepEqual(d, antes[t], t + ' depois de voltar');
+  }
 }, true);
 
 await browser.close();
