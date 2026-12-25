@@ -152,6 +152,12 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.33 (PR 133)
+
+- **Passar o app para alguém**, no Menu: um QR code com o endereço do app (`icons/qr-app.svg`), que funciona sem internet neste celular. Os dados não vão junto.
+- **Ligar outro celular por QR code** (em teste, na tela Desenvolvedor): um celular mostra, o outro lê com a câmera dentro do app. O número de conferência continua, e o código de 6 números fica como reserva. O servidor não mudou.
+- O desenho do QR e a câmera estão em `js/qr.js`. A leitura usa o jsQR 1.4.0 (Apache-2.0, pasta `qr/`), baixado só quando a câmera abre. É lido dentro do app porque a câmera do iPhone abriria o Safari, que não vê os dados do app instalado.
+
 ## v1.32 (PR 132)
 
 - **Última vez**: a tarefa que repete mostra embaixo o dia em que foi feita pela última vez ("última vez: terça, 22/12"), na lista e em Editar tarefa. Sai das marcações que já estavam guardadas (`ultimaVez`, no `js/tarefas.js`).

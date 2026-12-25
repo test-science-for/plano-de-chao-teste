@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.32.0-beta",
-  "build": "pwa-v135-android",
+  "version": "1.33.0-beta",
+  "build": "pwa-v136-android",
   "language": "pt-BR",
-  "notes": ["Tarefa que repete mostra o dia em que foi feita pela última vez."]
+  "notes": ["Passar o app para alguém: no Menu, um QR code que abre o Plano de Chão no celular da pessoa."]
 }

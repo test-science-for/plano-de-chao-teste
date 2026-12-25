@@ -39,11 +39,25 @@ async function celular(nav, n, nome) {
 }
 // Sempre a partir do dia de hoje da loja: num plantão de outro dia o app pergunta se continua nele, e uma janela aberta segura a troca.
 const plantao = (c, dias = 0, period = 'dia') => c.faz(([dias, period]) => { const d = new Date(diaLoja() + 'T12:00'); d.setDate(d.getDate() + dias); const s = { id: uid(), date: iso(d), period, areas: {}, createdAt: now(), projection: {} }; state.shifts.push(s); state.currentShiftId = s.id; save(); render(); return s.id }, [dias, period]);
+// Sem câmera, o botão de ler cai direto no código digitado.
+const digita = async c => { await c.faz(() => { if (!window.cam) Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => { throw new Error('sem câmera') } } }) }); await c.p.locator('[data-action="lig-le"]').click(); await c.p.locator('.lig-campo').waitFor() };
+// Câmera de mentira: filma a tela do outro celular, torta e com fundo. `cam.png` troca o que ela vê.
+const camera = c => c.faz(() => {
+  window.cam = { png: '', abertas: [] }; const t = document.createElement('canvas'), x = t.getContext('2d'), i = new Image(); t.width = 1280; t.height = 720; let foi = '';
+  setInterval(() => { if (cam.png !== foi) i.src = foi = cam.png; x.fillStyle = '#7a6a55'; x.fillRect(0, 0, 1280, 720); if (cam.png && i.complete && i.width) { x.save(); x.translate(650, 350); x.rotate(.2); x.drawImage(i, -170, -170, 340, 340); x.restore() } }, 50);
+  // Trocar o objeto inteiro: no WebKit, a função posta por cima da original pode sumir.
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => { const s = t.captureStream(20); cam.abertas.push(s); return s } } });
+});
+// Espera a imagem chegar e, se não chegar, diz em que ponto parou.
+const filmando = async c => { await c.p.waitForFunction(() => camStream && document.querySelector('.lig-cam video')?.videoWidth).catch(async () => { throw new Error('câmera sem imagem: ' + await c.faz(() => { const v = document.querySelector('.lig-cam video'); return JSON.stringify({ ligada: !!camStream, abertas: cam.abertas.length, trilhas: cam.abertas.map(s => s.getTracks().map(t => t.readyState + t.muted)), video: v && [v.videoWidth, v.readyState, v.paused, v.error?.message], aviso: document.querySelector('#toast').textContent }) })) }) };
+const filma = async (de, para, onde = '.lig-qr') => { const b = (await de.p.locator(onde).screenshot()).toString('base64'); await para.faz(b => { cam.png = 'data:image/png;base64,' + b }, b) };
+const apagada = c => c.faz(() => !camStream && cam.abertas.every(s => s.getTracks().every(t => t.readyState === 'ended')));
+const abreLigar = async c => { await c.faz(() => go('desenvolvedor')); await c.p.locator('[data-edit="dev-ligar"] > summary').click() };
 async function liga(a, b) {
   for (const c of [a, b]) { await c.faz(() => go('desenvolvedor')); await c.p.locator('[data-edit="dev-ligar"] > summary').click() }
   await a.p.locator('[data-action="lig-mostra"]').click();
   const codigo = (await a.p.locator('.lig-codigo').textContent()).replace(/\D/g, '');
-  await b.p.locator('[data-action="lig-digita"]').click(); await b.p.locator('.lig-campo').fill(codigo); await b.p.locator('[data-action="lig-entra"]').click();
+  await digita(b); await b.p.locator('.lig-campo').fill(codigo); await b.p.locator('[data-action="lig-entra"]').click();
   await a.p.locator('[data-action="lig-sim"]').waitFor(); await b.p.getByText('Confira se o outro').waitFor();
   assert.equal(await a.p.locator('.lig-codigo').textContent(), await b.p.locator('.lig-codigo').textContent(), 'Mesmo número nos dois');
   await a.p.locator('[data-action="lig-sim"]').click();
@@ -84,6 +98,36 @@ await test('Liga por código, junta os dois e o toque de um aparece no outro sem
   const tudo = [...a.pedidos, ...b.pedidos].join('') + JSON.stringify([...n.env.SALA.l.values()].map(s => s.ctx.storage.sql.exec('SELECT * FROM linhas').toArray()));
   for (const t of ['Só no iPhone', 'Estoque', await a.faz(() => shift().date), 'checkedBy', await a.faz(() => elo.mestre)]) assert.ok(!tudo.includes(t), 'O servidor não vê: ' + t);
   assert.ok(!JSON.stringify(await a.dados()).includes(await a.faz(() => elo.mestre)), 'A chave não entra no backup');
+});
+
+await test('QR code: a câmera lê, liga os dois e apaga', async (a, b) => {
+  await plantao(a); await marca(a, 0); await camera(b); await a.faz(() => { document.documentElement.dataset.theme = 'dark' });
+  for (const c of [a, b]) await abreLigar(c);
+  await a.p.locator('[data-action="lig-mostra"]').click(); await a.p.locator('.lig-qr').waitFor();
+  // Um QR code qualquer não liga nada: avisa e segue lendo.
+  const antes = b.pedidos.length; await b.p.locator('[data-action="lig-le"]').click(); await filmando(b);
+  await b.faz(async () => { await loadQr(); window.leitor = jsQR; window.jsQR = () => ({ data: 'https://exemplo.com' }) }); await filma(a, b);
+  await b.p.getByText('não é do Plano de Chão').waitFor(); assert.equal(b.pedidos.length, antes, 'nada foi enviado'); await b.faz(() => { window.jsQR = leitor });
+  await a.p.locator('[data-action="lig-sim"]').waitFor(); await b.p.getByText('Confira se o outro').waitFor(); assert.ok(await apagada(b), 'câmera apagada depois de ler');
+  assert.equal(await a.p.locator('.lig-codigo').textContent(), await b.p.locator('.lig-codigo').textContent(), 'Mesmo número nos dois');
+  await a.p.locator('[data-action="lig-sim"]').click();
+  for (const c of [a, b]) await c.p.waitForFunction(() => elo && elo.em && !ligConversa && !document.querySelector('#modal-root').innerHTML);
+  await troca(a, b); await iguais(a, b); assert.equal(await marcados(b), 1);
+});
+
+await test('QR code: fechar, voltar ou digitar apaga a câmera; código velho avisa e deixa ler de novo', async (a, b) => {
+  await camera(b); for (const c of [a, b]) await abreLigar(c);
+  const abre = async () => { await b.p.locator('[data-action="lig-le"]').click(); await filmando(b) };
+  await abre(); await b.p.locator('.modal-close').click(); assert.ok(await apagada(b), 'fechar');
+  await abre(); await b.p.goBack(); await b.p.waitForFunction(() => !document.querySelector('#modal-root').innerHTML); assert.ok(await apagada(b), 'voltar');
+  await abre(); await b.p.locator('[data-action="lig-digita"]').click(); await b.p.locator('.lig-campo').waitFor(); assert.ok(await apagada(b), 'digitar'); await b.p.locator('.modal-close').click();
+  // Fechou antes de a câmera responder: ela não fica acesa.
+  await b.faz(() => { const abre = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => { await new Promise(r => setTimeout(r, 400)); return abre() } });
+  await b.p.locator('[data-action="lig-le"]').click(); await b.p.locator('.modal-close').click(); await b.p.waitForTimeout(700); assert.ok(await apagada(b), 'fechar antes de abrir');
+  await a.p.locator('[data-action="lig-mostra"]').click(); await a.p.locator('.lig-qr').waitFor(); await filma(a, b); await a.p.locator('.modal-close').click(); await a.p.waitForTimeout(2000);
+  await b.p.locator('[data-action="lig-le"]').click(); await b.p.getByText('venceu ou já foi usado').waitFor(); assert.ok(await apagada(b));
+  await a.p.locator('[data-action="lig-mostra"]').click(); await a.p.locator('.lig-qr').waitFor(); await filma(a, b); await b.p.locator('.modal [data-action="lig-le"]').click();
+  await a.p.locator('[data-action="lig-sim"]').waitFor(); await b.p.getByText('Confira se o outro').waitFor();
 });
 
 await test('Sem internet nos dois: cada um segue, e depois os toques se somam', async (a, b) => {
@@ -199,12 +243,12 @@ await test('Desligar mantém os dados, e a cópia de antes volta e vai', async (
 
 await test('Código errado, recusado e janela fechada não ligam nada', async (a, b) => {
   for (const c of [a, b]) { await c.faz(() => go('desenvolvedor')); await c.p.locator('[data-edit="dev-ligar"] > summary').click() }
-  await b.p.locator('[data-action="lig-digita"]').click(); await b.p.locator('.lig-campo').fill('123456'); await b.p.locator('[data-action="lig-entra"]').click(); await b.p.locator('#toast.show').getByText('Código errado').waitFor();
+  await digita(b); await b.p.locator('.lig-campo').fill('123456'); await b.p.locator('[data-action="lig-entra"]').click(); await b.p.locator('#toast.show').getByText('Código errado').waitFor();
   await a.p.locator('[data-action="lig-mostra"]').click(); const cod = (await a.p.locator('.lig-codigo').textContent()).replace(/\D/g, '');
   await b.p.locator('.lig-campo').fill(cod); await b.p.keyboard.press('Enter'); await a.p.locator('[data-action="lig-nao"]').click(); await b.p.getByText('não confirmou').waitFor();
   for (const c of [a, b]) { await c.p.locator('.modal [data-action="close"]').first().click(); assert.equal(await c.faz(() => elo), null); assert.equal(await c.faz(() => idbGet('ligar:elo')), null) }
   await a.p.locator('[data-action="lig-mostra"]').click(); const cod2 = (await a.p.locator('.lig-codigo').textContent()).replace(/\D/g, ''); await a.p.locator('.modal [data-action="close"]').first().click(); await a.p.waitForTimeout(2000);
-  await b.p.locator('[data-action="lig-digita"]').click(); await b.p.locator('.lig-campo').fill(cod2); await b.p.locator('[data-action="lig-entra"]').click(); await b.p.locator('#toast.show').getByText('Código errado').waitFor();
+  await digita(b); await b.p.locator('.lig-campo').fill(cod2); await b.p.locator('[data-action="lig-entra"]').click(); await b.p.locator('#toast.show').getByText('Código errado').waitFor();
 });
 
 await test('Celular sem espaço para de trocar e não estraga o outro', async (a, b) => {
