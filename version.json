@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.25.0-beta",
-  "build": "pwa-v130-android",
+  "version": "1.27.0-beta",
+  "build": "pwa-v132-android",
   "language": "pt-BR",
-  "notes": ["Dados e backup ficou mais simples: a situação numa linha e o resto em caixas fechadas. Dá para apagar uma cópia só do servidor."]
+  "notes": ["Nome comprido de lista aparece inteiro, e o app ficou mais fácil para quem usa o leitor de tela do celular."]
 }

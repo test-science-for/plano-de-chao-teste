@@ -1,6 +1,7 @@
 // Scanner do relatório, como o leitor de QR do iPhone: não tira foto, lê o que a câmera está vendo.
 // Os cantos grudam no papel, o quadro nítido congela enquanto é lido e as horas vão se juntando até completar.
 // Sem o leitor novo (celular antigo, ou sem internet na primeira vez), tira a foto sozinho e lê depois.
+// Com IA (formulário aberto pelo Desenvolvedor), a câmera não lê sozinha: espera o toque em Ler com IA, manda o papel e mostra a resposta igual.
 let acam = null;
 
 function acamClose() {
@@ -51,13 +52,13 @@ function acharPapel(q, tx, bw, bh, claro, inteiro) {
 
 async function autoCam(f, ar, input) {
   if (acam) acamClose();
-  const el = document.createElement('div'), nome = doArea(ar).replace(/^d[ao] /, '');
+  const el = document.createElement('div'), nome = doArea(ar).replace(/^d[ao] /, ''), ia = comIA(f);
   el.className = 'acam scan'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Ler o relatório ' + ar);
   el.innerHTML = '<div class="acam-w"><video class="acam-v" autoplay playsinline muted></video><canvas class="scan-fundo" aria-hidden="true"></canvas>'
     + '<div class="scan-mira" aria-hidden="true"><canvas class="scan-papel"></canvas><span class="scan-linha" hidden></span><span class="scan-luz"><b></b></span><i></i><i></i><i></i><i></i></div></div>'
     + '<div class="scan-top">' + '<button type="button" class="icon-button" data-action="acam-cancel" aria-label="Fechar">' + ic('x') + '</button>' + '<b class="acam-msg" aria-live="polite">' + esc(nome) + '</b></div>'
     + '<div class="scan-bot"><button type="button" class="icon-button acam-luz" data-action="acam-luz" aria-label="Lanterna" aria-pressed="false" hidden>' + ic('lanterna') + '</button>'
-    + '<div class="scan-foto" hidden>' + btn(ic('cam') + '<span>Tirar foto</span>', 'acam-shot') + '</div></div>';
+    + (ia ? '<div class="scan-foto">' + btn('Ler com IA', 'scan-ia', '', 'primary') : '<div class="scan-foto" hidden>' + btn(ic('cam') + '<span>Tirar foto</span>', 'acam-shot')) + '</div></div>';
   document.body.append(el);
   const eu = acam = { el, f, ar, input }, vale = () => acam === eu;
   addEventListener('popstate', acamClose);
@@ -70,11 +71,11 @@ async function autoCam(f, ar, input) {
   const per = f?.querySelector?.('[name="period"]')?.value || curPeriod();
   // O leitor abre junto com a câmera: quando o papel aparece, ele já está pronto.
   let pronto = false, semVivo = false;
-  const abre = loadOcr().then(() => { if (vale()) eu.vivo = OCR.live(ar, per); return eu.vivo?.ready() }).then(() => { pronto = true }, () => { semVivo = true });
+  const abre = loadOcr().then(() => { if (vale() && !ia) eu.vivo = OCR.live(ar, per); return eu.vivo?.ready() }).then(() => { pronto = true }, () => { semVivo = true });
 
   const diz = t => { if (msg.textContent !== t) msg.textContent = t };
   const c = tela(), x = c.getContext('2d', { willReadFrequently: true }), t0 = Date.now(), hist = [];
-  let melhor = tela(), agora = tela(), best = 0, prev = null, visto = 0, longe = t0, caixa = null, qFail = 0, lendo = false, gelo = false, parou = false, faixas = 0, conferiu = 0, lidas = 0, falhas = 0, inicio = 0, ultima = null;
+  let melhor = tela(), agora = tela(), best = 0, prev = null, visto = 0, longe = t0, caixa = null, qFail = 0, lendo = false, gelo = false, parou = false, faixas = 0, conferiu = 0, toque = 0, lidas = 0, falhas = 0, inicio = 0, ultima = null;
   const guarda = d => { const vw = v.videoWidth, vh = v.videoHeight; if (d.width !== vw || d.height !== vh) { d.width = vw; d.height = vh } d.getContext('2d').drawImage(v, 0, 0); d.caixa = caixa };
   // Pedaço do quadro que vai para o leitor: o papel com folga. Se a leitura falhar, o próximo vai inteiro.
   const pedaco = q => {
@@ -124,12 +125,16 @@ async function autoCam(f, ar, input) {
       for (const [k, n] of [['left', cx - w / 2], ['top', cy - h / 2], ['width', w], ['height', h]]) ln.style[k] = pc(n);
       ln.style.transform = 'rotate(' + l.deg + 'deg)'; ln.hidden = false;
     }
+    entrega(q, res);
+  };
+  // Mostra a resposta na própria câmera, ou no formulário quando tem dúvida.
+  const entrega = (img, res) => {
     el.classList.add('is-pronto'); buzz(60); eu.busy = true;
-    q.toBlob(blob => {
+    img.toBlob(blob => {
       if (!vale()) return;
       const pn = ocrMostra(f, ar, per, res, blob), usar = pn?.querySelector('[data-action="ocr-use"].primary');
       // Papel de outra área, número em dúvida no pico ou nada achado: a resposta fica no formulário, com as opções.
-      if (!usar || res.paper || ocrUnsure(res.best)) { acamClose(); pn?.scrollIntoView({ block: 'nearest' }); return }
+      if (!usar || res.paper || ocrUnsure(res.best) || res.duvida) { acamClose(); pn?.scrollIntoView({ block: 'nearest' }); return }
       const bst = res.best, hh = String(bst.h).padStart(2, '0');
       diz(nome);
       $('.scan-bot').innerHTML = '<div class="scan-fim" role="status"><b>Pico ' + peakOf(hh) + '</b><p class="ocr-sum">' + (ar === 'Cozinha' ? '<span>' + bst.products + ' produtos</span>' : '') + (bst.gc != null ? '<span>' + bst.gc + ' GCs</span>' : '') + '<span>' + laborFor(ar, bst[res.key]) + ' pessoas</span></p>'
@@ -157,6 +162,22 @@ async function autoCam(f, ar, input) {
     // Terminou, ou já insistiu bastante: o que ficou em dúvida vai com "?".
     if (r.done || lidas >= 6 || Date.now() - inicio > 12000) { fim(ultima.q, ultima.p, r.done && !r.missing.length ? { ...ultima.r, line: ultima.q === q ? r.line : ultima.r.line } : ultima.r); return }
     solta(); best = 0; diz(r.missing.length ? horas(r.missing) : 'Conferindo…');
+  };
+
+  // Com IA: manda só o papel recortado. Se não der, a câmera continua aberta para tentar de novo.
+  const lerIA = async q => {
+    const volta = t => { lendo = false; best = 0; solta(); $('.scan-foto').hidden = false; eu.aviso = t; eu.avisoAte = Date.now() + 4000; diz(t) };
+    lendo = true; eu.quer = 0; $('.scan-foto').hidden = true; congela(q); buzz(25); diz('Lendo com IA…');
+    try {
+      await abre;
+      if (semVivo) throw new Error('Sem internet ou servidor fora do ar.');
+      const papel = riRecorta(q), ruim = riRuim(papel);
+      if (ruim) return vale() && volta(ruim === 'dark' ? 'Escuro demais. Acenda a lanterna.' : 'Tremida. Espere focar e toque de novo.');
+      const res = await riLe(papel, ar, per);
+      if (!vale()) return;
+      clearInterval(eu.t); eu.s.getTracks().forEach(t => t.stop());
+      entrega(papel, res);
+    } catch (e) { const aviso = e?.name === 'Error'; if (!aviso) logError('IA: ' + (e?.message || e)); if (vale()) volta(aviso ? e.message : 'O leitor não respondeu. Tente de novo.') }
   };
 
   // Amostra do quadro inteiro, 8 vezes por segundo. Nitidez: laplaciano em proporção à luz do papel. Movimento: média de blocos 8x8, que não se assusta com o tremor da mão.
@@ -192,9 +213,21 @@ async function autoCam(f, ar, input) {
     const folha = papel && faixas > 1.8;
     if (!gelo) cantos(folha && lugar({ x: papel.x * vw, y: papel.y * vh, w: papel.w * vw, h: papel.h * vh }, vw, vh));
     if (far) { visto = 0; best = 0 } else { visto ||= now; longe = now }
-    if (!lendo && !lidas) diz(now - longe > 2500 ? 'Aponte para as horas do relatório' : claro < 95 && !eu.luz && now - t0 > 1500 ? 'Pouca luz' : now - qFail < 900 ? 'Focando…' : nome);
+    if (!lendo && !lidas) diz(eu.quer ? 'Segure firme…' : now < eu.avisoAte ? eu.aviso : now - longe > 2500 ? 'Aponte para as horas do relatório' : claro < 95 && !eu.luz && now - t0 > 1500 ? 'Pouca luz' : now - qFail < 900 ? 'Focando…' : nome);
     if (now - t0 > 7000 && !lidas) $('.scan-foto').hidden = false;
+    if (ia && eu.quer && eu.quer !== toque) { toque = eu.quer; best = 0 }
     if (!far && mo < 4 && sh > best * 1.03) { best = sh; guarda(melhor) }
+    if (ia) {
+      // O toque balança o celular: espera ele parar e fica com o quadro mais nítido de quase 1 segundo.
+      const ha = eu.quer && !lendo ? now - eu.quer : 0;
+      if (ha > 250 && folha && mo < 3 && sh >= Math.max(...hist) * .85) {
+        guarda(agora); const r = regua(agora);
+        if (r?.sharp >= .22 && r.text >= .2) { const a = agora; agora = tela(); lerIA(a); return }
+      }
+      if (ha > 900 && best && faixas > 1.25) { const a = melhor; melhor = tela(); lerIA(a) }
+      else if (ha > 900) { eu.quer = 0; eu.aviso = best || far ? 'Aponte para as horas do relatório' : 'Segure firme e toque de novo'; eu.avisoAte = now + 2500 }
+      return;
+    }
     if (lendo || far) return;
     // Lê na hora se achou o papel e a letra está nítida. Se o foco não fecha, tenta com o quadro mais nítido que passou: a conta do papel confere os números.
     if (folha && now - t0 > 450 && mo < 3 && sh >= Math.max(...hist) * .85) {

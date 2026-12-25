@@ -67,6 +67,9 @@ function medir() {
     if (e.getAttribute('style')) out.push(['aviso', 'Estilo inline', nome(e)]);
     if (e.tagName === 'SUMMARY' && /[▾▴▼▲]/.test(e.textContent + getComputedStyle(e, '::after').content)) out.push(['erro', 'Seta diferente do resto do app', nome(e)]);
   }
+  // Leitor de tela: botões só com ícone não podem ter todos o mesmo nome
+  const mesmos = new Map(); for (const e of area.filter(e => e.matches('button[aria-label]') && !/[A-Za-zÀ-ú]{2}/.test(e.textContent))) { const n = e.getAttribute('aria-label'); mesmos.set(n, (mesmos.get(n) || 0) + 1) }
+  for (const [n, q] of mesmos) if (q > 1) out.push(['erro', 'Botões diferentes com o mesmo nome no leitor de tela', n]);
   // 5. Limão é do que acontece agora e do botão principal (e do item marcado em Rotas e Tarefas): mede quanto da primeira tela está nele
   const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), cor = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return cv.getImageData(0, 0, 1, 1).data };
   let lim = 0, tot = 0; const H = innerHeight - 74;
@@ -107,9 +110,9 @@ await Promise.all(APARENCIAS.map(async ap => {
   }
   // Janelas que sobem de baixo
   const copia = { em: Date.now(), nome: 'Moto g34 5G', plantoes: 187, tarefas: 33 };
-  for (const [n, v, abre, dado] of [['janela Editar plantão', 'plantao', '#app [data-action="edit-shift"]'], ['janela Histórico', 'historico', '[data-action="hist-open"]'], ['janela Salvar rodada', 'rotas', '[data-action="clear-rounds"]'], ['janela Relatar', 'mais', '[data-action="open-feedback"]'], ['janela Apagar dados', 'backup', '[data-action="wipe-ask"]'],
+  for (const [n, v, abre, dado] of [['janela Editar plantão', 'plantao', '#app [data-action="edit-shift"]'], ['pico das áreas', 'plantao', () => { modal('Novo plantão', shiftForm()); document.querySelector('.modal [data-action="peak-pick"]').click() }], ['janela Histórico', 'historico', '[data-action="hist-open"]'], ['janela Salvar rodada', 'rotas', '[data-action="clear-rounds"]'], ['janela Relatar', 'mais', '[data-action="open-feedback"]'], ['janela Apagar dados', 'backup', '[data-action="wipe-ask"]'],
     ['janela Excluídos', 'backup', () => { trashIt({ id: 'z1', name: 'Conferir a geladeira e a câmara de congelados', categories: ['Cozinha'] }, 'task'); trashIt({ id: 'z2', date: '2026-01-04' }, 'shift'); excluidos() }],
-    ['janela Cópias no servidor', 'backup', c => { cpAberta = { l: [1, 2, 3].map(id => ({ ...c, id })) }; cpLista() }, copia],
+    ['janela Cópias no servidor', 'backup', c => { cpAberta = { l: [1, 2, 3].map(id => ({ ...c, id, em: c.em - id * 864e5 })) }; cpLista() }, copia],
     ['backup com a cópia ligada', 'backup', c => { cpPoe({ mestre: 'x', cred: 'x', celular: 'x', em: c.em, peso: 63000 }); render(); document.querySelectorAll('#app details').forEach(d => { d.open = true }) }, copia]]) {
     if (so.length && !so.includes(v)) continue;
     await page.evaluate(v => { document.querySelector('#modal-root').innerHTML = ''; go(v) }, v);

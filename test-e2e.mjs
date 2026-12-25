@@ -2951,35 +2951,90 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   const id = mandou[0][1].id; await page.evaluate(() => desligaNumeros()); assert.deepEqual(mandou.at(-1).slice(0, 2), ['/esquecer', { id }]); assert.deepEqual(await page.evaluate(() => { numTentou = 0; return enviaNumeros().then(() => numeros()) }), { resp: 'nao' }); assert.equal(mandou.at(-1)[0], '/esquecer', 'desligado não envia');
 });
 
-await test('Relatório com IA (teste): só sai no toque, e linha que não fecha a conta do papel fica com ?', async page => {
-  let pedidos = 0, corpo, linhas = [[0, 19, 1086.2, 57.17, 1086.2], [17, 9, 594.3, 66.03, 7890.91], [18, 32, 2163.23, 67.6, 10054.14], [19, 50, 3268.61, 65.37, 13322.75], [20, 58, 3077.49, 58.07, 16400.24], [21, 1, 18.5, 18.5, 18.5]];
-  await page.route('**/relatorio?*', async r => { pedidos++; corpo = r.request(); await r.fulfill({ json: { linhas }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+// Resposta do servidor para o papel desenhado: hora, TCs, vendas, TM e acumulado, com a conta fechando.
+const linhasIA = tcs => { let ac = 0; return tcs.map(([h, tc]) => { const v = tc * 50; if (h === 17) ac = 7000; ac = +(ac + v).toFixed(2); return [h, tc, v, 50, ac]; }); };
+const noiteIA = [[0, 19], [1, 14], [17, 9], [18, 32], [19, 50], [20, 58], [21, 35], [22, 39], [23, 26]];
+const abrePicoIA = async (page, resposta) => {
+  const veio = [];
+  await page.route('**/relatorio?*', async r => { veio.push(r.request()); const x = resposta(veio.length); await r.fulfill({ ...(typeof x === 'number' ? { status: x, json: {} } : { json: { linhas: x } }), headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await page.evaluate(() => { localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); shift().period = 'noite'; save(); go('desenvolvedor'); });
+  await page.locator('[data-action="ri-abre"]').click();
+  assert.equal(await page.locator('.modal h2').textContent(), 'Horário de pico com IA');
+  return veio;
+};
+const camIA = (page, area) => page.locator('.modal .area-cam:has([data-ocr="' + area + '"])').click();
+
+await test('Horário de pico com IA (teste): a câmera só manda o papel no toque, e Usar e Salvar põem o pico no plantão', async page => {
+  await camPapel(page);
+  const veio = await abrePicoIA(page, () => linhasIA(noiteIA));
+  await camIA(page, 'Drive');
+  await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.waitForTimeout(1800);
+  assert.equal(await page.locator('.scan.is-parado').count(), 0, 'não lê sozinha'); assert.equal(veio.length, 0, 'nada sai do celular antes do toque');
+  await page.locator('.scan [data-action="scan-ia"]').click();
+  const fim = page.locator('.scan-fim'); await fim.waitFor();
+  assert.match(await fim.textContent(), /Pico 20 - 21.*58 GCs.*4 pessoas/);
+  assert.equal(veio.length, 1); assert.match(veio[0].url(), /tipo=vendas&periodo=noite$/); assert.equal(veio[0].headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...veio[0].postDataBuffer().subarray(0, 2)], [255, 216]);
+  await fim.locator('[data-action="scan-usar"]').click();
+  assert.deepEqual(await page.evaluate(() => ['peak', 'gc', 'people'].map(k => document.querySelector('.modal [name="' + k + '-Drive"]').value)), ['20', '58', '4']);
+  await page.locator('.modal [data-action="save-shift"]').click();
+  assert.deepEqual(await page.evaluate(() => [view, shift().areas.Drive.peak, shift().areas.Drive.gc, shift().areas.Drive.people]), ['plantao', '20 - 21', '58', '4']);
+  assert.match(await page.locator('.shift-summary').textContent(), /Drive20 - 2158/);
+});
+
+await test('Horário de pico com IA (teste): sem relatório na frente, o toque não manda nada', async page => {
+  const veio = await abrePicoIA(page, () => []);
   await page.evaluate(() => {
-    localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); window.loadOcr = async () => {};
-    window.OCR = { quality: () => ({ text: window.ruim ? .1 : .3, light: window.ruim }), shiftHours: () => [18, 19, 20, 21, 22, 23, 0, 1, 2, 3], read: async () => ({ key: 'gc', info: { rot: 90 }, rows: [{ h: 18, gc: 32, ok: 2 }, { h: 19, gc: 50, ok: 2 }, { h: 20, gc: 53, ok: 2 }, { h: 22, gc: 39, ok: 0 }] }) };
-    go('desenvolvedor');
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const x = c.getContext('2d'); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+    x.fillStyle = '#4a4642'; x.fillRect(0, 0, 720, 1280); for (let k = 0; k < 6000; k++) { const v = 40 + R() * 110 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(R() * 720, R() * 1280, 1 + R() * 6, 1 + R() * 6) }
+    const tick = () => { x.fillRect(0, 0, 1, 1); requestAnimationFrame(tick) }; tick(); navigator.mediaDevices.getUserMedia = async () => c.captureStream(15);
   });
-  await page.locator('[data-action="ri-abre"]').click(); await page.locator('[data-action="ri-per"]', { hasText: 'Noturno' }).click();
-  // Papel claro com riscos no meio de um fundo escuro: vai só o papel, já virado como o leitor do celular achou.
-  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#ddd'; g.fillRect(500, 200, 700, 800); g.fillStyle = '#333'; for (let y = 240; y < 960; y += 24) for (let x = 540; x < 1160; x += 16) g.fillRect(x, y, 7, 12); return c.toDataURL().split(',')[1]; });
-  await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await page.waitForFunction(() => ri.cel);
-  const [w, h] = await page.evaluate(() => [ri.papel.width, ri.papel.height]); assert.ok(w > h && w < 1000 && h > 600, 'Papel recortado e virado: ' + w + 'x' + h);
-  assert.equal(pedidos, 0, 'Nada sai do celular antes do toque');
-  await page.locator('[data-action="ri-ler"]').click(); await page.locator('.ri-tab').waitFor();
-  assert.equal(pedidos, 1); assert.match(corpo.url(), /tipo=vendas&periodo=noite$/); assert.equal(corpo.headers().authorization, 'Bearer ' + 'a'.repeat(43)); assert.deepEqual([...corpo.postDataBuffer().subarray(0, 2)], [255, 216]);
-  assert.deepEqual(await page.locator('.ri-tab span').allTextContents(), ['18h', '32', '32', '19h', '50', '50', '20h', '53', '58?', '21h', '—', '1?', '22h', '39?', '—', '00h', '—', '19']);
-  assert.equal(await page.locator('.ri-tab .is-dif').count(), 2, 'O que não bate fica marcado nos dois');
-  // Foto tremida ou escura: não oferece o envio, porque nela a IA inventa número.
-  for (const [luz, aviso] of [[180, 'Foto tremida'], [27, 'Foto escura']]) {
-    await page.evaluate(l => { window.ruim = l; }, luz); await page.locator('[data-action="ri-outra"]').click();
-    await page.locator('[data-ri-foto]').last().setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-    await page.locator('.ri', { hasText: aviso }).waitFor(); assert.equal(await page.locator('[data-action="ri-ler"]').count(), 0); assert.equal(pedidos, 1);
-  }
-  // Cozinha: produtos ÷ pedidos = média. Sem senha do dono, nem abre.
+  await camIA(page, 'Drive'); await page.waitForFunction(() => document.querySelector('.acam-v')?.videoWidth); await page.waitForTimeout(1200);
+  await page.locator('[data-action="scan-ia"]').click(); await page.locator('.acam-msg', { hasText: 'Segure firme' }).waitFor();
+  await page.locator('.acam-msg', { hasText: 'Aponte para as horas' }).waitFor(); await page.waitForTimeout(600);
+  assert.equal(veio.length, 0); assert.equal(await page.locator('.scan.is-parado').count(), 0);
+});
+
+await test('Horário de pico com IA (teste): na dúvida mostra as horas no formulário, e erro deixa tentar de novo', async page => {
+  await camPapel(page);
+  // 1ª: servidor não responde. 2ª: a conta das 20h não fecha. 3ª: 20h não veio, do lado das maiores.
+  const veio = await abrePicoIA(page, n => n === 1 ? 502 : linhasIA(noiteIA).filter(l => n < 3 || l[0] !== 20).map(l => n < 3 && l[0] === 20 ? [20, 68, ...l.slice(2)] : l));
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 });
+  await page.locator('[data-action="scan-ia"]').click();
+  await page.locator('.acam-msg', { hasText: 'O leitor não respondeu' }).waitFor(); assert.equal(await page.locator('.scan.is-parado').count(), 0, 'a câmera volta');
+  await page.locator('[data-action="scan-ia"]').click();
+  const pn = page.locator('.modal .ocr-panel[data-area="Drive"]'); await pn.waitFor(); assert.equal(await page.locator('.acam').count(), 0);
+  assert.match(await pn.textContent(), /20h68\?/); await pn.locator('[data-action="ocr-fix"][data-h="20"]').click(); await pn.locator('.ocr-fix-in').fill('58'); await page.keyboard.press('Enter');
+  assert.match(await pn.textContent(), /pico 20 - 21.*58 GCs/);
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.locator('[data-action="scan-ia"]').click();
+  await pn.getByText('Não deu para ler 20h').waitFor(); assert.equal(veio.length, 3);
+  // Papel tremido ou no escuro nem é enviado: nele a IA inventa número.
+  await page.evaluate(() => { window.__q = OCR.quality; OCR.quality = c => ({ ...window.__q(c), text: c.width === 720 ? .3 : .1, light: 180 }) });
+  await camIA(page, 'Drive'); await page.locator('.scan-mira.is-achou').waitFor({ timeout: 10000 }); await page.locator('[data-action="scan-ia"]').click();
+  await page.locator('.acam-msg', { hasText: 'Tremida' }).waitFor(); await page.evaluate(() => { OCR.quality = c => ({ ...window.__q(c), text: .1, light: 27 }) });
+  await page.locator('[data-action="scan-ia"]').click(); await page.locator('.acam-msg', { hasText: 'Escuro demais' }).waitFor(); assert.equal(veio.length, 3);
+  // Fechar a câmera no meio: a resposta que chega depois não abre nada.
+  await page.locator('[data-action="acam-cancel"]').click(); assert.equal(await page.locator('.acam').count(), 0);
+  // Cozinha: produtos ÷ pedidos = média. No Plantão, o formulário de sempre continua com o leitor do celular.
   assert.deepEqual(await page.evaluate(() => riConfere([[18, 80, 163, 2.04], [19, 121, 212, 2.25], [20, null, 298, 2.06], [21, 0, 0, 0]], true).map(x => x.ok)), [true, false, false, true]);
+  await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); go('plantao') }); await page.locator('[data-action="edit-shift"]').first().click();
+  assert.equal(await page.evaluate(() => comIA(document.querySelector('[data-shift-form]'))), false);
+});
+
+await test('Horário de pico com IA (teste): foto escolhida fora da câmera do app espera o toque, e sem a senha do dono não abre', async page => {
+  const veio = await abrePicoIA(page, () => [[18, 80, 163, 2.04], [19, 121, 272, 2.25], [20, 145, 298, 2.06], [21, 120, 251, 2.09]]);
+  // Papel claro com riscos no meio de um fundo escuro: vai só o papel.
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#ddd'; g.fillRect(500, 200, 700, 800); g.fillStyle = '#333'; for (let y = 240; y < 960; y += 24) for (let x = 540; x < 1160; x += 16) g.fillRect(x, y, 7, 12); return c.toDataURL().split(',')[1]; });
+  await page.locator('.modal [data-ocr="Cozinha"]').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const pn = page.locator('.modal .ocr-panel[data-area="Cozinha"]'); await pn.getByText('Foto pronta').waitFor(); assert.equal(veio.length, 0);
+  await pn.locator('[data-action="ocr-force"]').click(); await pn.getByText('pico 20 - 21').waitFor(); assert.match(veio[0].url(), /tipo=cozinha/);
+  const papel = await page.evaluate(async b => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))])); return [i.width, i.height] }, veio[0].postDataBuffer().toString('base64')); assert.ok(papel[0] < 1000 && papel[1] < 1100, 'só o papel: ' + papel);
+  await pn.locator('[data-action="ocr-use"]').click();
+  assert.deepEqual(await page.evaluate(() => ['peak', 'gc', 'products', 'people'].map(k => document.querySelector('.modal [name="' + k + '-Cozinha"]').value)), ['20', '145', '298', '10']);
+  await page.evaluate(() => { OCR.quality = () => ({ text: .1, light: 180 }) });
+  await page.locator('.modal [data-ocr="Cozinha"]').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await pn.locator('[data-action="ocr-force"]').click(); await pn.getByText('Foto tremida').waitFor(); assert.equal(await pn.locator('[data-action="ocr-force"]').count(), 0, 'com IA não tem Ler assim mesmo'); assert.equal(veio.length, 1);
   await page.evaluate(() => { document.querySelector('.modal [data-action="close"]').click(); localStorage.removeItem('plano-de-chao:dono'); }); await page.waitForTimeout(200);
-  await page.locator('[data-action="ri-abre"]').click(); await page.locator('#toast', { hasText: 'senha do dono' }).waitFor(); assert.equal(await page.locator('.ri').count(), 0);
+  await page.locator('[data-action="ri-abre"]').click(); await page.locator('#toast', { hasText: 'senha do dono' }).waitFor(); assert.equal(await page.locator('.modal').count(), 0);
 });
 
 await test('Datas do quadro (teste): só leva o que as duas leituras disseram igual, e campo vazio não apaga', async page => {
@@ -3078,7 +3133,7 @@ await test('Duas janelas: apagar tudo no app não volta pela aba que ficou abert
 await test('Voltar do celular depois de fechar janelas: segue para a tela certa, não para o Plantão', async page => {
   await noBackup(page, 'bk-apaga'); const abre = async () => { await page.locator('[data-action="wipe-ask"]').click(); await page.locator('.modal').waitFor() };
   for (let i = 0; i < 3; i++) { await abre(); await page.locator('.modal [data-action="close"]').first().click() }
-  assert.deepEqual([await voltaCel(page), await voltaCel(page)], ['backup', 'mais'], 'três janelas seguidas contam como uma');
+  assert.equal(await voltaCel(page), 'mais', 'janela já fechada não gasta um Voltar');
   await noBackup(page, 'bk-apaga'); await abre(); assert.equal(await voltaCel(page), 'backup', 'com a janela aberta, o voltar fecha a janela');
   await abre(); await page.locator('.modal [data-action="close"]').first().click(); await nav(page, 'rotas'); assert.equal(await voltaCel(page), 'backup', 'depois da janela, a tela em que ela abriu');
   // Abrir um plantão antigo pela janela do Histórico leva ao Plantão, e o voltar devolve ao Histórico.
@@ -3088,6 +3143,56 @@ await test('Voltar do celular depois de fechar janelas: segue para a tela certa,
   const r = page.evaluate(() => perguntar('Apagar?', 'Teste', 'Apagar')); await page.locator('.modal').waitFor(); await voltaCel(page); assert.equal(await Promise.race([r, new Promise(f => setTimeout(f, 1500, 'sem resposta'))]), false);
 });
 
+await test('Janela já fechada não muda para onde a seta e o Voltar levam', async page => {
+  // Do Plantão ao Histórico: abre e fecha um plantão antigo, e a volta é para o Plantão, não para o Menu.
+  await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); state.currentShiftId = null; save(); render() });
+  for (const como of ['seta', 'celular']) {
+    await page.locator('#app [data-action="go"][data-view="historico"]').click(); await page.locator('[data-action="hist-open"][data-id="velho"]').click(); await page.locator('.modal [data-action="close"]').first().click();
+    if (como === 'seta') { await page.locator('[data-action="voltar"]').click(); await page.waitForTimeout(150) } else await voltaCel(page);
+    assert.equal(await page.evaluate(() => view), 'plantao', como);
+  }
+  // O tour acaba na tela em que começou.
+  await more(page, 'config'); await page.locator('[data-action="open-tour"]').click(); await page.locator('.modal [data-action="tour-end"]').click(); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'config'); assert.equal(await voltaCel(page), 'mais');
+});
+
+await test('Ler o quadro: fechar a janela no meio cancela a leitura', async page => {
+  await page.evaluate(() => { window.loadOcr = async () => {}; window.OCR = { readBoard: () => new Promise(r => setTimeout(r, window.demora || 100, { w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2]], ...['ARROZ', 'AZEITE', 'MILHO'].map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2]])] })) }; openEdits.add('Editar lista') });
+  const foto = { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from('x') }, le = async () => { await more(page, 'dupla'); await page.locator('.board-cam input').setInputFiles(foto); await page.locator('.modal h2', { hasText: 'Lendo o quadro' }).waitFor() };
+  await le(); await page.locator('.board-row').first().waitFor(); assert.equal(await page.locator('.board-row').count(), 3); await page.locator('.modal [data-action="close"]').first().click();
+  await page.evaluate(() => { window.demora = 1500 }); await le(); await page.locator('.modal [data-action="close"]').first().click(); await nav(page, 'rotas'); await page.waitForTimeout(1700);
+  assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'rotas', 'Quem fechou e foi para outra tela fica nela');
+});
+
+await test('Leitor de tela: a janela prende o foco, Esc fecha e o foco volta para o botão', async page => {
+  await nav(page, 'mais');
+  const foco = () => page.evaluate(() => document.activeElement.id || document.activeElement.dataset.action || document.activeElement.tagName), b = page.locator('[data-action="open-feedback"]');
+  await b.focus(); await page.keyboard.press('Enter');
+  const j = page.getByRole('dialog', { name: 'Relatar' }); await j.waitFor();
+  assert.equal(await foco(), 'modal-titulo', 'começa no título da janela');
+  assert.equal(await page.locator('.app-shell').evaluate(e => e.inert), true, 'o que está atrás fica fora do alcance');
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.app-shell')), false, 'o Tab não sai para trás da janela') }
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.modal'));
+  assert.equal(await foco(), 'open-feedback'); assert.equal(await page.locator('.app-shell').evaluate(e => e.inert), false);
+  await b.click(); await j.waitFor(); await voltaCel(page);
+  assert.equal(await foco(), 'open-feedback', 'e o Voltar do celular também devolve');
+  assert.equal(await b.evaluate(e => getComputedStyle(e).outlineStyle), 'none', 'com o dedo, sem contorno sobrando no botão');
+});
+await test('Leitor de tela: trocar de tela vai para o título, e + e − dizem o produto e o total', async page => {
+  await nav(page, 'lancamentos');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Lançamentos');
+  assert.equal(await page.locator('.nav-item[aria-current]').innerText(), 'Lançar');
+  const p = await page.evaluate(() => state.presets[presetCategory][0]), mais = page.getByRole('button', { name: 'Mais ' + p, exact: true });
+  await mais.click(); await mais.click(); assert.equal(await page.locator('#fala').textContent(), p + ': 2');
+  const menos = page.getByRole('button', { name: 'Menos ' + p, exact: true }); await menos.click(); await menos.click();
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Mais ' + p, 'o − some no zero e o foco não se perde');
+  await more(page, 'dupla'); assert.equal(await page.locator('.nav-item[aria-current]').getAttribute('data-view'), 'mais');
+  await voltaCel(page); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Menu');
+});
+await test('Nome comprido de lista aparece inteiro', async page => {
+  await nav(page, 'lancamentos'); await page.setViewportSize({ width: 320, height: 700 });
+  assert.equal(await page.locator('.cp-main b').first().evaluate(e => e.scrollWidth <= e.clientWidth && getComputedStyle(e).whiteSpace === 'normal'), true);
+});
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
   for (const v of ['historico', 'dupla', 'fotos', 'backup', 'relatorios', 'config']) await more(page, v);

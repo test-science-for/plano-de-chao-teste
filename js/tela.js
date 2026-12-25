@@ -27,10 +27,13 @@ if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.act
 const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'];
 // Voltar deixa a tela na altura em que ela estava. O Android faz isso com a página; no iPhone quem rola é a caixa do app.
 const paradaEm={};
-function go(v){const nv=v!==view;if(nv){somAviso();paradaEm[view]=rolou();history.pushState({v,de:view},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
+// `lugar` é onde a pessoa está na fila do Voltar do celular: na hora do Voltar, ele diz de onde ela está saindo.
+let lugar=null;
+const empurra=s=>{history.pushState(s,'');lugar=s};
+function go(v){const nv=v!==view;if(nv){somAviso();paradaEm[view]=rolou();empurra({v,de:view});ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter');focaTitulo()}rolagem().scrollTo(0,0)}
 function btn(label,action,attrs='',kind=''){return '<button type="button" class="button '+kind+'" data-action="'+action+'" '+attrs+'>'+label+'</button>'}
 function icon(label,action,attrs=''){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(/^Edit/.test(label)?ic('edit'):/^(Excluir|Remover)/.test(label)?ic('trash'):/^Arquivar/.test(label)?ic('arch'):label)+'</button>'}
-function head(title,desc='',action=''){return '<div class="page-head"><div><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'}
+function head(title,desc='',action=''){return '<div class="page-head"><div><h1 tabindex="-1">'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'}
 function empty(title,text,action=''){return '<div class="empty"><b>'+title+'</b><span>'+text+'</span>'+(action?'<div class="button-row">'+action+'</div>':'')+'</div>'}
 function chips(items,current,action,label=x=>x,grid=false){return '<div class="'+(grid?'filter-grid':'toolbar')+'" role="group" aria-label="Filtrar por categoria">'+items.map(c=>'<button type="button" aria-pressed="'+(current===c)+'" class="chip '+(current===c?'is-active':'')+'" data-action="'+action+'" data-filter="'+esc(c)+'">'+esc(label(c))+'</button>').join('')+'</div>'}
 // Toque rápido: a linha muda na hora; salvar e redesenhar o resto da tela fica para logo depois.
@@ -54,7 +57,7 @@ const html=map[view]();
 if(drawnView===view&&app.firstChild){const t=document.createElement('div');t.innerHTML=html;morphKids(app,t)}else app.innerHTML=html;
 if(drawnView!==view)setTimeout(wakeSync,0);
 drawnView=view;
-document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(DO_MENU.includes(view)?'mais':view)));
+document.querySelectorAll('.nav-item').forEach(x=>{const on=x.dataset.view===(DO_MENU.includes(view)?'mais':view);x.classList.toggle('is-active',on);if(on)x.setAttribute('aria-current',x.dataset.view===view?'page':'true');else x.removeAttribute('aria-current')});
 {const s=document.querySelector('.topbar .voltar');if(s)s.hidden=!DO_MENU.includes(view)}
 paintUpdate();
 hydratePhotos();
@@ -79,10 +82,11 @@ document.addEventListener('click',e=>{const n=campoNum;if(n?.t!==e.target)return
 let touch0=null;
 document.addEventListener('touchstart',e=>{const p=e.touches[0];touch0=p?{x:p.clientX,y:p.clientY}:null},{passive:true});
 document.addEventListener('touchmove',e=>{const a=document.activeElement,p=e.touches[0];if(!touch0||!p||!a||!(a.matches('textarea')||a.matches('input')&&!/^(checkbox|radio|range|file|hidden)$/.test(a.type)))return;const dx=Math.abs(p.clientX-touch0.x),dy=Math.abs(p.clientY-touch0.y);if(dy>12&&dy>dx){a.blur();try{getSelection()?.removeAllRanges()}catch{}touch0=null}},{passive:true});
-// Uma janela atrás da outra ocupa um lugar só no Voltar do celular, e guarda em que tela ela abriu.
-const marcaJanela=()=>{if(!history.state?.m)history.pushState({m:1,v:view},'')};
-function modal(title,body){somAviso();marcaJanela();setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal"><div class="modal-head"><h2>'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
+// Uma janela atrás da outra ocupa um lugar só no Voltar do celular, e guarda em que tela ela abriu e de onde a pessoa veio.
+const marcaJanela=()=>{const h=history.state;if(!h?.m)empurra({m:1,v:view,de:h?.de})};
+function modal(title,body){somAviso();marcaJanela();setTimeout(hydratePhotos,0);document.querySelector('#modal-root').innerHTML='<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo"><div class="modal-head"><h2 id="modal-titulo" tabindex="-1">'+title+'</h2><button type="button" class="modal-close" data-action="close" aria-label="Fechar">'+ic('x')+'</button></div>'+body+'</div></div>'}
 function categories(form){return [...form.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)}
 function addBatchInputs(id,name){const box=document.querySelector('#'+id);if(box)box.insertAdjacentHTML('beforeend','<input class="input" name="'+name+'" placeholder="'+esc(box.querySelector('input')?.placeholder||'Nome do item')+'">')}
-function seg(name,opts,cur){return '<div class="seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="seg-btn'+(cur===v?' is-active':'')+'" data-action="pick-'+name+'" data-v="'+v+'">'+l+'</button>').join('')+'</div>'}
+const SEG_NOME={theme:'Tema',contrast:'Contraste',radius:'Cantos',density:'Densidade',relato:'O que você quer relatar'};
+function seg(name,opts,cur){return '<div class="seg" role="radiogroup" aria-label="'+(SEG_NOME[name]||name)+'">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="seg-btn'+(cur===v?' is-active':'')+'" data-action="pick-'+name+'" data-v="'+v+'">'+l+'</button>').join('')+'</div>'}
 function iconBtn(label,action,attrs,name){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+ic(name)+'</button>'}
