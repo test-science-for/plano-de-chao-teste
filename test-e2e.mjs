@@ -2078,6 +2078,22 @@ await test('Relatórios: número errado diz em que parte está', async page => {
   assert.equal(await lastToast(page), 'Corrija o OEPE da última hora');
 });
 
+await test('Relatórios: se o celular não deixa copiar, diz isso e não conta como enviado', async page => {
+  await more(page, 'relatorios');
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new DOMException('negado', 'NotAllowedError'); }; });
+  await page.locator('[data-action="copy-report"]').click();
+  assert.equal(await lastToast(page), 'Não deu para copiar. Use o botão Compartilhar.');
+  assert.ok(!(await data(page)).reportSentAt, 'o lembrete do relatório continua');
+  // Sem Compartilhar no navegador, o botão vira copiar, e vale o mesmo.
+  await page.evaluate(() => { navigator.share = undefined; });
+  await page.locator('[data-action="share-report"]').click();
+  assert.match(await lastToast(page), /^Não deu para copiar/);
+  await page.evaluate(() => { navigator.clipboard.writeText = async t => { window.__copiado = t; }; });
+  await page.locator('[data-action="copy-report"]').click();
+  assert.equal(await lastToast(page), 'Relatório copiado. Cole no WhatsApp.');
+  assert.ok((await data(page)).reportSentAt); assert.equal(await page.evaluate(() => window.__copiado), await page.evaluate(() => reportText()));
+});
+
 await test('Lançar: Desfazer no Lote salvo tira o lote e devolve as quantidades', async page => {
   await nav(page, 'lancamentos');
   const linha = page.locator('.preset-row').first(), nome = await linha.locator('b').textContent();
