@@ -40,13 +40,16 @@ async function celular(nav, n, nome) {
 // Sempre a partir do dia de hoje da loja: num plantão de outro dia o app pergunta se continua nele, e uma janela aberta segura a troca.
 const plantao = (c, dias = 0, period = 'dia') => c.faz(([dias, period]) => { const d = new Date(diaLoja() + 'T12:00'); d.setDate(d.getDate() + dias); const s = { id: uid(), date: iso(d), period, areas: {}, createdAt: now(), projection: {} }; state.shifts.push(s); state.currentShiftId = s.id; save(); render(); return s.id }, [dias, period]);
 // Sem câmera, o botão de ler cai direto no código digitado.
-const digita = async c => { await c.faz(() => { if (!window.cam) navigator.mediaDevices.getUserMedia = async () => { throw new Error('sem câmera') } }); await c.p.locator('[data-action="lig-le"]').click(); await c.p.locator('.lig-campo').waitFor() };
+const digita = async c => { await c.faz(() => { if (!window.cam) Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => { throw new Error('sem câmera') } } }) }); await c.p.locator('[data-action="lig-le"]').click(); await c.p.locator('.lig-campo').waitFor() };
 // Câmera de mentira: filma a tela do outro celular, torta e com fundo. `cam.png` troca o que ela vê.
 const camera = c => c.faz(() => {
   window.cam = { png: '', abertas: [] }; const t = document.createElement('canvas'), x = t.getContext('2d'), i = new Image(); t.width = 1280; t.height = 720; let foi = '';
   setInterval(() => { if (cam.png !== foi) i.src = foi = cam.png; x.fillStyle = '#7a6a55'; x.fillRect(0, 0, 1280, 720); if (cam.png && i.complete && i.width) { x.save(); x.translate(650, 350); x.rotate(.2); x.drawImage(i, -170, -170, 340, 340); x.restore() } }, 50);
-  navigator.mediaDevices.getUserMedia = async () => { const s = t.captureStream(20); cam.abertas.push(s); return s };
+  // Trocar o objeto inteiro: no WebKit, a função posta por cima da original pode sumir.
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => { const s = t.captureStream(20); cam.abertas.push(s); return s } } });
 });
+// Espera a imagem chegar e, se não chegar, diz em que ponto parou.
+const filmando = async c => { await c.p.waitForFunction(() => camStream && document.querySelector('.lig-cam video')?.videoWidth).catch(async () => { throw new Error('câmera sem imagem: ' + await c.faz(() => { const v = document.querySelector('.lig-cam video'); return JSON.stringify({ ligada: !!camStream, abertas: cam.abertas.length, trilhas: cam.abertas.map(s => s.getTracks().map(t => t.readyState + t.muted)), video: v && [v.videoWidth, v.readyState, v.paused, v.error?.message], aviso: document.querySelector('#toast').textContent }) })) }) };
 const filma = async (de, para, onde = '.lig-qr') => { const b = (await de.p.locator(onde).screenshot()).toString('base64'); await para.faz(b => { cam.png = 'data:image/png;base64,' + b }, b) };
 const apagada = c => c.faz(() => !camStream && cam.abertas.every(s => s.getTracks().every(t => t.readyState === 'ended')));
 const abreLigar = async c => { await c.faz(() => go('desenvolvedor')); await c.p.locator('[data-edit="dev-ligar"] > summary').click() };
@@ -102,7 +105,7 @@ await test('QR code: a câmera lê, liga os dois e apaga', async (a, b) => {
   for (const c of [a, b]) await abreLigar(c);
   await a.p.locator('[data-action="lig-mostra"]').click(); await a.p.locator('.lig-qr').waitFor();
   // Um QR code qualquer não liga nada: avisa e segue lendo.
-  const antes = b.pedidos.length; await b.p.locator('[data-action="lig-le"]').click();
+  const antes = b.pedidos.length; await b.p.locator('[data-action="lig-le"]').click(); await filmando(b);
   await b.faz(async () => { await loadQr(); window.leitor = jsQR; window.jsQR = () => ({ data: 'https://exemplo.com' }) }); await filma(a, b);
   await b.p.getByText('não é do Plano de Chão').waitFor(); assert.equal(b.pedidos.length, antes, 'nada foi enviado'); await b.faz(() => { window.jsQR = leitor });
   await a.p.locator('[data-action="lig-sim"]').waitFor(); await b.p.getByText('Confira se o outro').waitFor(); assert.ok(await apagada(b), 'câmera apagada depois de ler');
@@ -114,7 +117,7 @@ await test('QR code: a câmera lê, liga os dois e apaga', async (a, b) => {
 
 await test('QR code: fechar, voltar ou digitar apaga a câmera; código velho avisa e deixa ler de novo', async (a, b) => {
   await camera(b); for (const c of [a, b]) await abreLigar(c);
-  const abre = async () => { await b.p.locator('[data-action="lig-le"]').click(); await b.p.waitForFunction(() => camStream && document.querySelector('.lig-cam video')?.videoWidth) };
+  const abre = async () => { await b.p.locator('[data-action="lig-le"]').click(); await filmando(b) };
   await abre(); await b.p.locator('.modal-close').click(); assert.ok(await apagada(b), 'fechar');
   await abre(); await b.p.goBack(); await b.p.waitForFunction(() => !document.querySelector('#modal-root').innerHTML); assert.ok(await apagada(b), 'voltar');
   await abre(); await b.p.locator('[data-action="lig-digita"]').click(); await b.p.locator('.lig-campo').waitFor(); assert.ok(await apagada(b), 'digitar'); await b.p.locator('.modal-close').click();
