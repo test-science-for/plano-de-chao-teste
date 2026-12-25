@@ -152,6 +152,10 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.36 (PR 136)
+
+- **Tela de abertura no iPhone:** o logo no fundo do Papel enquanto o app carrega, no lugar da tela vazia. São 11 imagens em `icons/abertura/`, uma para cada tamanho de tela, porque o iPhone só usa a que tem o tamanho exato. iPhone de tamanho novo: acrescentar a imagem e a linha no `index.html`. No Android nada muda: ele monta a dele pelo manifest.
+
 ## v1.35 (PR 135)
 
 - Em teste, só com a chave ligada na tela Desenvolvedor: no Plantão, um cartão com o próximo trabalho (Já fiz e Começar) no lugar dos avisos amarelos. O mais atrasado vem primeiro, e o resto fica em "Depois". Os avisos vermelhos de validade não mudam.
