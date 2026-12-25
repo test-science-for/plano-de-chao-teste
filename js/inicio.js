@@ -12,11 +12,12 @@ window.addEventListener('appinstalled',()=>{installEvent=null;appInstalled=true;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(!localStorage.getItem('plano-install-dismissed')&&!matchMedia('(display-mode: standalone)').matches)setTimeout(()=>modal('Instalar app','<p>Instale o Plano de Chão para abrir mais rápido.</p><div class="button-row">'+btn('Instalar','install-app','','primary')+btn('Agora não','dismiss-install')+'</div>'),700)});
 let appInstalled=false;
 navigator.getInstalledRelatedApps?.().then(l=>{appInstalled=l.length>0;if(appInstalled&&view==='config')render()}).catch(()=>{});
-window.addEventListener('popstate',e=>{if(fotoPop())return;const m=document.querySelector('#modal-root');if(m.innerHTML){const r=askRes;askRes=null;stopCam();m.innerHTML='';render();r?.(false);return}const antes=view;view=e.state?.v||'plantao';render();if(view!==antes)rolagem().scrollTo(0,paradaEm[view]||0)});
+// Janela que a pessoa já tinha fechado não gasta um Voltar: segue para a tela de antes.
+window.addEventListener('popstate',e=>{const era=lugar;lugar=e.state;if(fotoPop())return;const m=document.querySelector('#modal-root');if(m.innerHTML){const r=askRes;askRes=null;stopCam();m.innerHTML='';render();r?.(false);return}const antes=view;view=e.state?.v||'plantao';if(era?.m&&!lugar?.m&&view===antes){history.back();return}render();if(view!==antes)rolagem().scrollTo(0,paradaEm[view]||0)});
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('Versão nova pronta. Feche e abra o app para usar.')});window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 {const q=new URLSearchParams(location.search).get('go');if(['plantao','rotas','tarefas','lancamentos','relatorios','mais','dupla'].includes(q))view=q;if(q==='desenvolvedor'&&state.settings.dev){view=q;openEdits.add('dev-painel')}if(q==='instalar'){view='config';setTimeout(()=>document.querySelector('[data-action="install-app"]')?.click(),600)}if(q==='foto'){view='fotos';setTimeout(()=>openCamera('Geral'),400)}if(new URLSearchParams(location.search).has('share'))setTimeout(receiveShared,300)}
 navigator.serviceWorker?.addEventListener?.('message',e=>{const g=e.data&&e.data.go;if(g==='desenvolvedor'){openEdits.add('dev-painel');lePainel()}if(g)go(g)});
-history.replaceState({v:view},'',location.pathname);
+lugar=history.state?.v===view?history.state:{v:view};history.replaceState(lugar,'',location.pathname);
 lerAgora();
 // Guarda onde a pessoa parou depois de cada toque ou número digitado, e ao sair do app.
 for(const t of ['click','input','change'])document.addEventListener(t,()=>setTimeout(guardaAgora,250));
