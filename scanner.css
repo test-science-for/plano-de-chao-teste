@@ -22,7 +22,7 @@
 .scan-top .icon-button{position:absolute;left:0;pointer-events:auto}
 .acam.scan :is(.scan-top .icon-button,.acam-luz.acam-luz){width:44px;height:44px;border:0;border-radius:50%!important;background:#0009;color:#fff;box-shadow:none}
 .scan .acam-msg{max-width:calc(100% - 112px);padding:8px 16px;border-radius:22px;background:#0009;color:#fff}
-.scan-bot{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(28px + var(--pe));display:grid;justify-items:center;gap:16px}
+.scan-bot{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:16px}
 .acam.scan .acam-luz.acam-luz{width:60px;height:60px}
 .acam.scan .acam-luz.is-on{background:#fff;color:#111110}
 .scan-foto{width:100%}.scan-foto .button{width:100%}

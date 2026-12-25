@@ -1,0 +1,14 @@
+name: Simulador do iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-vvfhuy]
+jobs:
+  giro:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+      - run: simulador/roda.sh

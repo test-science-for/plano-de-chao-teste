@@ -1,0 +1,28 @@
+name: Giro
+options:
+  bundleIdPrefix: teste.giro
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: "YES"
+    SWIFT_VERSION: "5.0"
+targets:
+  Casca:
+    type: application
+    platform: iOS
+    sources: [App]
+  GiroUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Casca
+schemes:
+  Giro:
+    build:
+      targets:
+        Casca: all
+        GiroUITests: [test]
+    test:
+      targets: [GiroUITests]
