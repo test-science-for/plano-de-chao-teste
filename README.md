@@ -29,7 +29,7 @@ Beta mobile-first em português brasileiro para organizar plantões de cozinha. 
 - Rotas por categoria, itens por área, check por plantão e rodadas numeradas.
 - Tarefas persistentes, categorias, conclusão separada por plantão, observações e arquivamento.
 - Lançamentos de Desperdício Incompleto, Desperdício Completo e Breaks, com várias linhas e quantidade positiva.
-- Fotos locais para rotas, tarefas e desperdício; nada é enviado automaticamente.
+- Fotos locais para rotas, tarefas e desperdício; nenhuma é enviada sozinha.
 - Relatório Tempos com limites MFY 50s, OEPE 120s, R2P 90s, Delivery 300s e Pronto 90%.
 - Cópia e compartilhamento somente por toque explícito.
 - Dupla checagem com itens iniciais em Estoque seco e listas editáveis para Câmara de resfriados e Câmara de congelados.
