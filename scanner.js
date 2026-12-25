@@ -65,7 +65,7 @@ async function autoCam(f, ar, input) {
     eu.s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
   } catch { if (vale()) { acamClose(); toast('Câmera indisponível. Abrindo a câmera do celular.'); input?.click() } return }
   if (!vale()) { eu.s.getTracks().forEach(t => t.stop()); return }
-  const $ = s => el.querySelector(s), v = $('video'), mira = $('.scan-mira'), msg = $('.acam-msg'), lb = $('.acam-luz'), tr = eu.s.getVideoTracks()[0];
+  const $ = s => el.querySelector(s), v = $('video'), area = $('.acam-w'), mira = $('.scan-mira'), msg = $('.acam-msg'), lb = $('.acam-luz'), tr = eu.s.getVideoTracks()[0];
   mostraCam(v); v.srcObject = eu.s;
   const per = f?.querySelector?.('[name="period"]')?.value || curPeriod();
   // O leitor abre junto com a câmera: quando o papel aparece, ele já está pronto.
@@ -92,12 +92,12 @@ async function autoCam(f, ar, input) {
   };
   // Do quadro da câmera para a tela (o vídeo enche a tela e corta a sobra).
   const lugar = (b, W, H) => {
-    const cw = el.clientWidth, ch = el.clientHeight, s = Math.max(cw / W, ch / H), g = 12;
+    const cw = area.clientWidth, ch = area.clientHeight, s = Math.max(cw / W, ch / H), g = 12;
     const X0 = Math.max(g, (b.x - W / 2) * s + cw / 2 - g), Y0 = Math.max(g, (b.y - H / 2) * s + ch / 2 - g), X1 = Math.min(cw - g, (b.x + b.w - W / 2) * s + cw / 2 + g), Y1 = Math.min(ch - g, (b.y + b.h - H / 2) * s + ch / 2 + g);
     return { x: X0, y: Y0, w: Math.max(40, X1 - X0), h: Math.max(40, Y1 - Y0), volta: r => ({ x: (r.x - cw / 2) / s + W / 2, y: (r.y - ch / 2) / s + H / 2, w: r.w / s, h: r.h / s }) };
   };
   const cantos = r => {
-    const cw = el.clientWidth, ch = el.clientHeight, m = r || { x: cw * .17, y: ch * .3, w: cw * .66, h: cw * .66 };
+    const cw = area.clientWidth, ch = area.clientHeight, l = Math.min(cw, ch) * .66, m = r || { x: (cw - l) / 2, y: cw > ch ? (ch - l) / 2 : ch * .3, w: l, h: l };
     for (const [p, n] of [['left', m.x], ['top', m.y], ['width', m.w], ['height', m.h]]) mira.style[p] = Math.round(n) + 'px';
     mira.classList.toggle('is-achou', !!r);
   };

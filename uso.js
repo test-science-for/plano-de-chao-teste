@@ -173,7 +173,7 @@ function usoAction(a, el) {
     if (!nome || BAD_KEYS.has(nome)) { toast('Escreva o nome da pessoa'); return true }
     if (!u) { toast('Mensagem de uso não reconhecida. Copie ela inteira.'); return true }
     // Mandar de novo troca o anterior: a contagem já vem acumulada, somar duas vezes daria em dobro.
-    const eq = equipe(); eq[nome] = u; localStorage.setItem(EQUIPE_KEY, JSON.stringify(eq)); usoVer = nome; render(); scrollTo(0, 0); toast('Uso de ' + nome + ' somado'); return true;
+    const eq = equipe(); eq[nome] = u; localStorage.setItem(EQUIPE_KEY, JSON.stringify(eq)); usoVer = nome; render(); rolagem().scrollTo(0, 0); toast('Uso de ' + nome + ' somado'); return true;
   }
   if (a === 'uso-tirar') { const eq = equipe(); delete eq[el.dataset.nome]; localStorage.setItem(EQUIPE_KEY, JSON.stringify(eq)); render(); return true }
   return false;

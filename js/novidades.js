@@ -1,9 +1,10 @@
 // Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
 // Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
+['24/12/2026','0.112','home','A tela não gira mais','Deitou o celular, o app continua parado em pé, no iPhone e no Android. O aviso para virar o celular saiu.'],
 ['24/12/2026','0.111','home','Barra firme no iPhone','No iPhone, a barra de baixo fica presa no fundo da tela. Arrastar a tela não solta mais a barra nem o topo.'],
 ['24/12/2026','0.110','home','Menos toques, números certos','Toque num número e digite: ele troca, sem apagar antes. Em Relatórios, o que você digita já entra, e cada plantão começa em branco. Lote salvo tem Desfazer, e tocar no total do resumo corrige. Validade digitada sem unidade segue a que já estava. Na Dupla, o ano pode ter 4 números, Limpar pergunta antes e a data de hoje mudada vale só naquele dia. No Plantão, Tarefas conta a lista do turno e Rotas mostra a hora em que foi feita.'],
-['24/12/2026','0.109','home','Sempre em pé','O app fica só na vertical. No iPhone, com o celular deitado, aparece um aviso para virar, e nada do que você estava fazendo se perde.'],
+['24/12/2026','0.109','home','Sempre em pé','O app fica só na vertical. '],
 ['24/12/2026','0.107','home','Quanto falta para o pico','No Plantão, cada pico mostra quanto tempo falta, como “em 25 min”. O tempo anda sozinho com a tela aberta.'],
 ['24/12/2026','0.104','bell','Lembretes com o app fechado','Os lembretes de pico, tarefas, rota e relatório da hora chegam mesmo com o app fechado. Escolha quais em Configurações › Notificações e lembretes. No iPhone, o app precisa estar instalado na Tela de Início.'],
 ['24/12/2026','0.94','home','Atualiza sem fazer você esperar','O app abre na hora na versão que já está no celular e baixa a nova por trás. Quando ela estiver pronta, um aviso aparece: é só fechar e abrir.'],
