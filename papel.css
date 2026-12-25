@@ -137,18 +137,15 @@
 
 .vt-box .compact-row{border-top:1px solid var(--line)!important;border-radius:0!important}
 .vt-box .compact-row:first-child{border-top:0!important}
-/* Tela Validades: uma faixa por tempo. Ao rolar, o tempo segue preso abaixo do topo. */
-.vd-box{padding:0}
-.vd{--vr:46px;display:grid;grid-template-columns:78px minmax(0,1fr)}
-[data-density=compacta] .vd{--vr:40px}
-.vd+.vd{border-top:1px solid var(--line)}
-.vd-t{margin:0;background:var(--bg);font:700 2rem/calc(var(--vr) + 6px) var(--sign);letter-spacing:-.01em;text-align:center;white-space:nowrap}
-.vd-t span{position:sticky;top:var(--top-h,67px);display:block}
-.vd-t small{margin-left:2px;font-size:1.125rem}
-.vd>div{padding:3px 0}
-.v-row{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--vr);padding:4px 16px 4px 14px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left}
-.v-row span{flex:1}
-.v-row small{color:var(--muted);font-size:.8125rem;font-weight:500}
+/* Tela Validades: faixas de tempo numa caixa só. O "?" fica depois da coluna, para os tempos terminarem alinhados. */
+.v-box{padding:0 20px 6px 16px}
+.vh{margin:0;padding:14px 0 4px;font-size:1.125rem;font-weight:800;line-height:1.3}
+.v-row+.vh{margin-top:6px;border-top:1px solid var(--line)}
+.v-row{display:flex;align-items:center;width:100%;min-height:46px;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-weight:500;text-align:left}
+[data-density=compacta] .v-row{min-height:40px}
+.v-row span:first-child{flex:1}
+.v-row .vt{position:relative;font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums}
+.v-row .vq{position:absolute;left:100%;margin-left:2px}
 
 
 @supports (corner-shape:squircle){[data-radius=medio][data-skin=papel] *{corner-shape:squircle}[data-skin=papel] :is(.switch i,.photo-del,.photo-mark,.tour-dots i,.has-dot,.badge-ic,.news-dot,.check,.rb-include input,.nav-item,.nav-item span,.spin,.scan .icon-button){corner-shape:round}[data-skin=papel] .hero .kicker::before,[data-skin=papel] .has-dot::after{corner-shape:round}[data-radius=medio][data-skin=papel] :is(.card,.item-box,.cat-pick,.ref-box,.badge,.hero,.peak-queue,.edit-box,.round-card,.notice,.quick-list,.now-tile,.done-sheet,.order-list){border-radius:34px!important}[data-radius=medio][data-skin=papel] :is(.button,.input,.select,.textarea,.seg-btn,.icon-button,.brand-mark){border-radius:22px}[data-radius=medio][data-skin=papel] .compact-row{border-radius:22px}[data-radius=medio][data-skin=papel] .data-counts div{border-radius:24px!important}[data-skin=papel] .modal{border-radius:32px 32px 0 0}[data-radius=medio] .av-row{border-radius:26px}[data-radius=medio][data-skin=papel] .item-box .compact-row{border-radius:29px}}
