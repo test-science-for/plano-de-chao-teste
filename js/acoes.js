@@ -42,7 +42,7 @@ if(a==='relatos-enviar'){enviaRelatos();return}
 if(a==='painel-ler'){lePainel();return}
 if(a==='test-notify'){await testaAviso();return}
 if(a==='tour-step'){tour(+el.dataset.i,true);return}
-if(a==='tour-end'){document.querySelector('#modal-root').innerHTML='';history.back();return}
+if(a==='tour-end'){history.back();return}
 if(a==='open-tour'){tour(0);return}
 if(a==='open-feedback'){feedback();return}
 if(a==='fb-envia'){await enviaRelato(el);return}

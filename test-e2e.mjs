@@ -3078,7 +3078,7 @@ await test('Duas janelas: apagar tudo no app não volta pela aba que ficou abert
 await test('Voltar do celular depois de fechar janelas: segue para a tela certa, não para o Plantão', async page => {
   await noBackup(page, 'bk-apaga'); const abre = async () => { await page.locator('[data-action="wipe-ask"]').click(); await page.locator('.modal').waitFor() };
   for (let i = 0; i < 3; i++) { await abre(); await page.locator('.modal [data-action="close"]').first().click() }
-  assert.deepEqual([await voltaCel(page), await voltaCel(page)], ['backup', 'mais'], 'três janelas seguidas contam como uma');
+  assert.equal(await voltaCel(page), 'mais', 'janela já fechada não gasta um Voltar');
   await noBackup(page, 'bk-apaga'); await abre(); assert.equal(await voltaCel(page), 'backup', 'com a janela aberta, o voltar fecha a janela');
   await abre(); await page.locator('.modal [data-action="close"]').first().click(); await nav(page, 'rotas'); assert.equal(await voltaCel(page), 'backup', 'depois da janela, a tela em que ela abriu');
   // Abrir um plantão antigo pela janela do Histórico leva ao Plantão, e o voltar devolve ao Histórico.
@@ -3086,6 +3086,27 @@ await test('Voltar do celular depois de fechar janelas: segue para a tela certa,
   await page.waitForTimeout(150); assert.equal(await page.evaluate(() => view + ' ' + state.currentShiftId), 'plantao velho'); assert.equal(await voltaCel(page), 'historico');
   // Voltar numa pergunta é o mesmo que Cancelar.
   const r = page.evaluate(() => perguntar('Apagar?', 'Teste', 'Apagar')); await page.locator('.modal').waitFor(); await voltaCel(page); assert.equal(await Promise.race([r, new Promise(f => setTimeout(f, 1500, 'sem resposta'))]), false);
+});
+
+await test('Janela já fechada não muda para onde a seta e o Voltar levam', async page => {
+  // Do Plantão ao Histórico: abre e fecha um plantão antigo, e a volta é para o Plantão, não para o Menu.
+  await page.evaluate(() => { state.shifts.push({ id: 'velho', date: '2026-12-01', areas: {} }); state.currentShiftId = null; save(); render() });
+  for (const como of ['seta', 'celular']) {
+    await page.locator('#app [data-action="go"][data-view="historico"]').click(); await page.locator('[data-action="hist-open"][data-id="velho"]').click(); await page.locator('.modal [data-action="close"]').first().click();
+    if (como === 'seta') { await page.locator('[data-action="voltar"]').click(); await page.waitForTimeout(150) } else await voltaCel(page);
+    assert.equal(await page.evaluate(() => view), 'plantao', como);
+  }
+  // O tour acaba na tela em que começou.
+  await more(page, 'config'); await page.locator('[data-action="open-tour"]').click(); await page.locator('.modal [data-action="tour-end"]').click(); await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'config'); assert.equal(await voltaCel(page), 'mais');
+});
+
+await test('Ler o quadro: fechar a janela no meio cancela a leitura', async page => {
+  await page.evaluate(() => { window.loadOcr = async () => {}; window.OCR = { readBoard: () => new Promise(r => setTimeout(r, window.demora || 100, { w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2]], ...['ARROZ', 'AZEITE', 'MILHO'].map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2]])] })) }; openEdits.add('Editar lista') });
+  const foto = { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from('x') }, le = async () => { await more(page, 'dupla'); await page.locator('.board-cam input').setInputFiles(foto); await page.locator('.modal h2', { hasText: 'Lendo o quadro' }).waitFor() };
+  await le(); await page.locator('.board-row').first().waitFor(); assert.equal(await page.locator('.board-row').count(), 3); await page.locator('.modal [data-action="close"]').first().click();
+  await page.evaluate(() => { window.demora = 1500 }); await le(); await page.locator('.modal [data-action="close"]').first().click(); await nav(page, 'rotas'); await page.waitForTimeout(1700);
+  assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'rotas', 'Quem fechou e foi para outra tela fica nela');
 });
 
 await test('Todas as telas abrem sem erro', async page => {

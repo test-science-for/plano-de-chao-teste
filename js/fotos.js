@@ -44,7 +44,7 @@ v.on('contentLoad',e=>{const d=e.content.data;if(d.src)return;e.preventDefault()
 v.on('loadComplete',e=>{const d=e.content.data,m=e.content.element;if(e.isError||!m?.naturalWidth||(m.naturalWidth===d.w&&m.naturalHeight===d.h))return;d.w=d.width=m.naturalWidth;d.h=d.height=m.naturalHeight;setTimeout(()=>troca(d),0)});
 v.on('uiRegister',()=>v.ui.registerElement({name:'pe',order:9,isButton:false,appendTo:'root',html:'',onInit:el=>{v.on('change',()=>pswpPe(el));v.on('pe',()=>pswpPe(el))}}));
 v.on('destroy',()=>{pswp=null;for(const u of photoUrls.values())URL.revokeObjectURL(u);photoUrls.clear();if(!v.semVolta){pswpVolta=true;history.back()}});
-history.pushState({m:1,v:view},'');
+empurra({m:1,v:view,de:history.state?.de});
 v.init()}
 // O PhotoSwipe não fecha enquanto ainda está abrindo: nesse caso, fecha assim que terminar.
 function pswpSai(){const v=pswp;if(v.opener.isOpen)v.close();else v.on('openingAnimationEnd',()=>setTimeout(()=>v.close(),0))}
