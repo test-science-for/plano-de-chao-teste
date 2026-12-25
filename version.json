@@ -1,11 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.21.0-beta",
-  "build": "pwa-v127-android",
+  "version": "1.23.0-beta",
+  "build": "pwa-v128-android",
   "language": "pt-BR",
-  "notes": [
-    "Restauração preserva os dados se faltar espaço.",
-    "Voz com avisos mais claros e acessíveis.",
-    "Recuperação da cópia entre celulares mais segura."
-  ]
+  "notes": ["Sem espaço no celular, o app avisa em vez de dizer que guardou."]
 }

@@ -1,6 +1,6 @@
 # Plano de Chão
 
-**Versão atual do código: v1.21.0-beta (APP_BUILD 127).** PWA mobile-first em português brasileiro para organizar plantões de cozinha.
+PWA mobile-first em português brasileiro para organizar plantões de cozinha. A versão publicada está em `version.json`, e o que mudou em cada uma, no histórico no fim desta página.
 
 ## O que o app faz
 
@@ -144,6 +144,19 @@ npm run test:iphone
 - Prévia removida das Configurações.
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
+
+## v1.23 (PR 123)
+
+- **Sem espaço no celular**, o app não diz mais que guardou: "Lote salvo", "Rodada salva" e parecidos não cobrem o aviso de falta de espaço (`cobreCheio`, em `js/tela.js`).
+- **Padrão da loja** que chega sem espaço não fica marcado como recebido: entra na próxima abertura em que couber.
+- **Ligação entre dois celulares** (em teste): voltar para a cópia sem espaço não perde mais a cópia.
+- **Cópia no servidor** (em teste): dá tempo de ler por que a digital é pedida de novo, e o celular novo que não tem a chave diz o que conferir.
+
+## v1.21 (PRs 120, 121 e 122)
+
+- **Restaurar backup** sem espaço avisa e volta aos dados de antes. `save()` passa a dizer se gravou.
+- **Ligação entre dois celulares** (em teste): trazer de volta e voltar para a cópia sem espaço não mexem nos dados.
+- **Voz** (em teste): avisos diferentes para microfone bloqueado, sem microfone e idioma que falta. O texto ouvido é anunciado pelo leitor de tela.
 
 ## v1.18 (PR 118)
 

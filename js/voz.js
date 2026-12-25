@@ -13,7 +13,7 @@ const VOZ_ERRO = {
   network: 'Sem internet.',
   'not-allowed': 'O microfone está bloqueado para o app.',
   'service-not-allowed': 'O reconhecimento de voz está bloqueado pelo navegador.',
-  'audio-capture': 'Não encontrei um microfone neste aparelho.',
+  'audio-capture': 'Não encontrei um microfone neste celular.',
   'language-not-supported': 'O reconhecimento de voz em português não está disponível.',
 };
 
