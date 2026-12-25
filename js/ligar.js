@@ -332,11 +332,15 @@ async function ligPronto() {
 function ligPergunta() {
   modal('Trocas paradas', '<p>' + ligPausa + ' itens sumiram de uma vez neste celular. Por segurança, nada foi apagado no outro.</p><p class="muted">O que você quer fazer?</p>' + ligBotoes(btn('Apagar nos dois', 'lig-apaga', '', 'danger'), btn('Trazer de volta', 'lig-traz', '', 'primary')));
 }
+function ligFalhaSalvar(antes, pausa, desfazer) {
+  state = antes; ligPausa = pausa; undoSnap = desfazer; render();
+  toast('Celular sem espaço. Nada mudou. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');
+}
 
 // ---- Caixa na tela Desenvolvedor ----
 function ligBox() {
   const copia = ligCopia ? '<p class="mini muted">Cópia guardada em ' + dateTimeBR(ligCopia.em) + ', sem as fotos.</p>' + btn('Voltar para essa cópia', 'lig-volta', '', 'wide') : '';
-  if (!elo) return '<p class="mini muted">O que você marcar em um celular aparece no outro, com internet. As fotos e a aparência ficam em cada um. Quem não tem o seu código não recebe nada seu.</p>' + (ligErro === 'espaco' ? '<p class="mini">Este celular ficou sem espaço, e as trocas pararam. Libere espaço e abra o app de novo.</p>' : '') + '<div class="btn-stack">' + btn('Mostrar código', 'lig-mostra', '', 'primary') + btn('Digitar código', 'lig-digita') + '</div>' + copia;
+  if (!elo) return '<p class="mini muted">O que você marcar em um celular aparece no outro, com internet. As fotos e a aparência ficam em cada um. Quem não tem o seu código não recebe nada seu.</p>' + (ligErro === 'espaco' ? '<p class="mini">Este celular ficou sem espaço, e as trocas pararam. Libere espaço e abra o app de novo.</p>' : '') + '<div class="btn-stack">' + btn('Mostrar código', 'lig-mostra') + btn('Digitar código', 'lig-digita') + '</div>' + copia;
   const n = Object.keys(elo.sujas).length, falta = n ? n + (n === 1 ? ' mudança esperando' : ' mudanças esperando') : '';
   const como = ligPausa ? 'Trocas paradas' : ligErro === 'internet' ? 'Sem internet' : ligErro === 'espaco' ? 'Celular sem espaço' : ligErro ? 'Servidor sem resposta' : elo.em ? 'Em dia' : 'Primeira troca';
   return '<div class="uso-row"><span><b>Ligado com o ' + esc(elo.nome) + '</b><small>' + (elo.em ? 'Última troca ' + dateTimeBR(elo.em) : 'Ainda sem troca') + (falta ? ' · ' + falta : '') + '</small></span><b>' + como + '</b></div>' + (ligPausa ? btn('Resolver', 'lig-resolve', '', 'primary wide') : '') + '<div class="button-row">' + btn('Desligar', 'lig-solta') + btn('Trocar agora', 'lig-agora') + '</div>' + copia;
@@ -354,12 +358,20 @@ function ligAction(a, el) {
   if (a === 'lig-solta') perguntar('Desligar os dois celulares?', 'Cada um fica com os dados que tem agora. O que estava no servidor é apagado.', 'Desligar').then(async ok => { if (!ok) return; const foi = await ligSolta(); render(); toast(foi ? 'Desligados. Nada foi apagado neste celular.' : 'Sem internet para desligar. Tente de novo.') });
   if (a === 'lig-volta') perguntar('Voltar para a cópia?', 'Os dados de agora viram a cópia, então dá para voltar atrás.' + (elo ? ' A ligação é desligada antes.' : ''), 'Voltar').then(async ok => {
     if (!ok) return; if (elo && !await ligSolta()) { toast('Sem internet para desligar. Tente de novo.'); return }
-    const velha = ligCopia.dados, { photos, photoTrash } = state;
+    const velha = ligCopia.dados, { photos, photoTrash } = state, antes = state, pausa = ligPausa, desfazer = undoSnap;
     try { await ligCopiar() } catch { toast('Celular sem espaço. Nada mudou.'); return }
-    state = { ...JSON.parse(velha), photos, photoTrash }; undoSnap = null; save(); render(); toast('Dados da cópia de volta');
+    state = { ...JSON.parse(velha), photos, photoTrash }; undoSnap = null;
+    if (!save()) { ligFalhaSalvar(antes, pausa, desfazer); return }
+    render(); toast('Dados da cópia de volta');
   });
   if (a === 'lig-resolve') ligPergunta();
-  if (a === 'lig-traz') { fecha(); const p = ligPlano(state); for (const [k, v] of ligVivas()) if (!p.has(ligLinha(k) + SEP)) p.set(k, v); state = ligMonta(p, state); ligPausa = 0; save(); render(); toast('Itens de volta') }
+  if (a === 'lig-traz') {
+    fecha(); const antes = JSON.parse(JSON.stringify(state)), pausa = ligPausa, desfazer = undoSnap, p = ligPlano(state);
+    for (const [k, v] of ligVivas()) if (!p.has(ligLinha(k) + SEP)) p.set(k, v);
+    state = ligMonta(p, JSON.parse(JSON.stringify(state))); ligPausa = 0;
+    if (!save()) { ligFalhaSalvar(antes, pausa, desfazer); return }
+    render(); toast('Itens de volta');
+  }
   if (a === 'lig-apaga') { fecha(); if (ligAnota(0, true)) ligSync(); render() }
   return true;
 }
