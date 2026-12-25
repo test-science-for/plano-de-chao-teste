@@ -2,7 +2,7 @@
 // Guarda neste celular o nome do botão e da tela. Nunca o que foi escrito, nomes, fotos ou números.
 // Os toques só saem se a pessoa tocar em Enviar uso. Com o envio ligado, vai só quantas vezes cada tela abriu (telasNovas, no js/painel.js).
 const USO_KEY = 'plano-de-chao:uso:v1', EQUIPE_KEY = 'plano-de-chao:uso-equipe:v1', USO_DIAS = 90;
-const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
+const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
 // Telas que não entram em nenhuma conta.
 const FORA_DA_CONTA = ['desenvolvedor', 'duplavoz'];
 const BOTOES = {
@@ -127,6 +127,7 @@ function desenvolvedor() {
   if (!painelDados && !painelErro) lePainel();
   return head('Desenvolvedor') +
     '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Relatório com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + '</section>' +
+    caixa('dev-nov', 'Novidades', novBox()) +
     (SERVIDOR_AVISOS && chaveDono() ? caixa('dev-relatos', 'Relatos' + (painelDados?.relatos?.length ? ' · ' + painelDados.relatos.length : ''), relatosBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
@@ -143,7 +144,7 @@ function usoBox() {
   const on = state.settings.uso !== false, eq = equipe(), nomes = Object.keys(eq), op = ['Este celular', ...(nomes.length ? ['Todos juntos', ...nomes] : [])];
   if (!op.includes(usoVer)) usoVer = op[0];
   const u = usoVer === op[0] ? uso : usoVer === 'Todos juntos' ? usoSoma([uso, ...Object.values(eq)]) : eq[usoVer];
-  const telas = Object.entries(u.telas).filter(([k]) => !FORA_DA_CONTA.includes(k)).sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
+  const telas = Object.entries(u.telas).filter(([k]) => TELAS[k] && !FORA_DA_CONTA.includes(k)).sort((a, b) => b[1].n - a[1].n), toques = Object.entries(u.toques).filter(([k]) => !k.startsWith('desenvolvedor|')).sort((a, b) => b[1] - a[1]);
   const vazio = '<p class="muted mini">Use o app e volte aqui.</p>', lista = {
     Telas: () => telas.map(([k, x]) => usoLinha(TELAS[k] || k, usoTempo(x.s) + ' de uso', x.n, telas[0][1].n)).join('') || vazio,
     'Botões': () => toques.slice(0, 15).map(([k, n]) => { const [t, id] = k.split('|'); return usoLinha(usoBotao(id), TELAS[t] || t, n, toques[0][1]) }).join('') || vazio,
