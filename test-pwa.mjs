@@ -115,8 +115,8 @@ assert.match(html,/<html lang="pt-BR" data-skin="papel">/,'Abre no Papel antes d
 {const velho=await readFile(new URL('app.js',root),'utf8'),pasta=(await readdir(new URL('js/',root))).map(f=>'js/'+f);assert.deepEqual([...partes].sort(),pasta.sort(),'Todo arquivo de js/ está no index');assert.deepEqual([...sw.matchAll(/'\.\/(js\/[\w-]+\.js)\?v=122'/g)].map(m=>m[1]),partes,'Todas as partes offline');assert.deepEqual([...velho.match(/of \[(.*?)\]/)[1].matchAll(/'([\w-]+)'/g)].map(m=>'js/'+m[1]+'.js'),partes,'app.js carrega as mesmas partes');assert.match(velho,/\.js\?v=122'/);assert.deepEqual([partes[0],partes.at(-1)],['js/base.js','js/inicio.js'],'Base primeiro, início por último')}
 // Pedido do dono: quem usa o app não deve saber pelas Novidades da tela Desenvolvedor nem do que está nela.
 {const nov=/const NOVIDADES=\[([\s\S]*?)\]\];/.exec(js)[1],notas=JSON.parse(await readFile(new URL('version.json',root),'utf8')).notes.join(' ');assert.doesNotMatch(nov+notas,/desenvolvedor|em teste|área de testes/i,'Novidades sem Desenvolvedor')}
-// Só na vertical: o manifest trava no Android e em-pe.js segura no iPhone, que ignora o manifest.
-{const so=await readFile(new URL('sobre.html',root),'utf8');assert.equal(manifest.orientation,'portrait','Vertical no Android');for(const f of ['em-pe.js','em-pe.css']){assert.ok(html.includes(f+'?v=122'),f+' no index');assert.ok(so.includes(f+'?v=122'),f+' no Sobre');assert.ok(sw.includes("'./"+f+"?v=122'"),f+' offline')}}
+// Só na vertical: o manifest trava no Android instalado. O iPhone ignora o manifest, e girar o app ao contrário só piorou (PRs 112 e 113).
+{const so=await readFile(new URL('sobre.html',root),'utf8');assert.equal(manifest.orientation,'portrait','Vertical no Android');assert.doesNotMatch(html+so+sw,/em-pe\./,'Nada gira o app por conta própria')}
 console.log('PWA, fluxos v122 e listas iniciais: OK');
 
 // Avisos com o app fechado: a página só pode falar com o servidor que o app usa.

@@ -225,51 +225,28 @@ await test('No navegador, Sobre não mostra Voltar', async page => {
   assert.equal(await page.locator('.voltar').isVisible(), false);
 });
 
-await test('Celular deitado: o app continua em pé no aparelho, igual em todas as telas', async page => {
+await test('Deitar e voltar: a tela só acompanha o celular, sem giro nem tela preta, e volta igual', async page => {
   await fecha(page);
-  // Posição das peças dentro do app, em pé e deitado: tem de ser a mesma.
   const mede = tela => page.evaluate(async v => {
     go(v);
     await new Promise(r => setTimeout(r, 40));
-    return [...document.querySelectorAll('.topbar,.bottom-nav,.nav-item,#app h1,#app .button,#app .card')].filter(x => x.getClientRects().length).map(x => { const c = emPe.caixa(x); return [Math.round(c.top), Math.round(c.height)]; });
+    const q = [...document.querySelectorAll('.topbar,.bottom-nav,.nav-item,#app h1,#app .button,#app .card')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()), c = getComputedStyle(document.body);
+    return { pecas: q.map(r => [r.left, r.top, r.width, r.height].map(Math.round)), fora: q.filter(r => r.left < 0 || r.right > innerWidth + 1).length, barra: Math.round(document.querySelector('.bottom-nav').getBoundingClientRect().bottom) - innerHeight, corpo: [c.transform, c.opacity, c.position] };
   }, tela);
-  const chegou = fundo => page.waitForFunction(f => Math.round(emPe.caixa(document.querySelector('.bottom-nav')).bottom) === f && emPe.altura() === f, fundo);
+  const vira = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForFunction(w => innerWidth === w, width); };
   // Aqui o WebKit não refaz a página quando só a altura muda. Passar pela tela deitada faz ela assumir os 844 px.
-  for (const [width, height] of [[844, 390], [390, 844]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(150); }
-  await chegou(844);
-  const emPe = {};
-  for (const t of TELAS) emPe[t] = await mede(t);
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForSelector('html.deitado', { state: 'attached' });
-  await chegou(844);
+  await vira(844, 390); await vira(390, 844);
+  const antes = {};
+  for (const t of TELAS) antes[t] = await mede(t);
+  await vira(844, 390);
   for (const t of TELAS) {
     const d = await mede(t);
-    assert.equal(d.length, emPe[t].length, t);
-    assert.equal(await page.evaluate(() => { const c = rolagem(); return c.scrollWidth - c.clientWidth; }), 0, t + ' não rola para os lados');
-    d.forEach((x, i) => assert.ok(Math.abs(x[0] - emPe[t][i][0]) <= 1 && Math.abs(x[1] - emPe[t][i][1]) <= 1, `${t}, peça ${i}: ${emPe[t][i]} em pé, ${x} deitado`));
+    assert.deepEqual([d.fora, d.barra, d.corpo], [0, 0, ['none', '1', 'static']], t + ' deitado');
   }
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).opacity), '1', 'a tela preta da virada já saiu');
-  // O toque cai no botão que está debaixo do dedo.
   await page.locator('.nav-item[data-view="tarefas"]').click();
   assert.equal(await page.evaluate(() => view), 'tarefas');
-  // Virar de volta continua no mesmo ponto da lista.
-  await page.evaluate(() => { go('dupla'); rolagem().scrollTo(0, 300); });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForSelector('html:not(.deitado)', { state: 'attached' });
-  assert.deepEqual(await page.evaluate(() => [view, Math.round(rolou())]), ['dupla', 300]);
-}, true);
-
-await test('Enquanto o celular vira, o app não aparece girado, e volta sozinho se o aviso não vier', async page => {
-  await fecha(page);
-  // No iPhone o aviso de que a tela virou chega atrasado. Aqui a página volta ao estado de antes do aviso.
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(300);
-  await page.evaluate(() => { document.documentElement.classList.remove('deitado', 'virando'); document.documentElement.classList.add('celular'); });
-  await page.waitForTimeout(150);
-  const ve = () => page.evaluate(() => [getComputedStyle(document.body).opacity, getComputedStyle(document.documentElement).backgroundColor === 'rgb(0, 0, 0)']);
-  assert.deepEqual(await ve(), ['0', true], 'preto enquanto vira');
-  await page.waitForTimeout(1300);
-  assert.deepEqual(await ve(), ['1', false], 'volta sozinho');
+  await vira(390, 844);
+  for (const t of TELAS) assert.deepEqual(await mede(t), antes[t], t + ' depois de voltar');
 }, true);
 
 await browser.close();
