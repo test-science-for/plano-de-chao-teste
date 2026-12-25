@@ -31,6 +31,8 @@ async function cpDigital(id) {
   if (!r) throw new Error('sem prf');
   return { mestre: lig64(r), cred: x.id, celular: lig64(cpSorteia(16)), em: 0 };
 }
+// O iPhone recusa na hora o pedido feito enquanto a janela da digital anterior ainda está saindo da frente do app.
+async function cpNaFrente() { for (let i = 0; i < 25 && !document.hasFocus(); i++) await new Promise(r => setTimeout(r, 200)) }
 // Chave que não abre mais nada sai do cofre de senhas do celular, para não aparecer na lista da próxima vez.
 function cpTiraChave(id) { window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: location.hostname, credentialId: id })?.catch(() => {}) }
 function cpMotivo(e) {
@@ -86,7 +88,7 @@ async function cpLiga() {
     const nova = await cpCria(); id = nova.id;
     if (nova.getClientExtensionResults().prf?.enabled === false) throw new Error('sem prf');
     // A segunda vez prova que a chave abre mesmo. Tem cofre de senhas que cria e depois não abre, e aí a cópia seria inútil.
-    toast('Mais uma vez, para conferir que ela abre'); await new Promise(r => setTimeout(r, 1200));
+    toast('Mais uma vez, para conferir que ela abre'); await new Promise(r => setTimeout(r, 1200)); await cpNaFrente();
     cpPoe({ ...await cpDigital(nova.rawId), nova: true }); if (!cpLe()) throw new Error('sem espaço');
   } catch (e) { if (id) cpTiraChave(id); return toast(cpMotivo(e)) }
   cpErro = ''; const foi = await cpManda(true);

@@ -199,6 +199,12 @@ test('Entre a primeira e a segunda digital dá tempo de ler por que ela é pedid
   const c = await novo(); await dono(c); await c.muda('V'); await c.liga(); assert.equal(k.quando.length, 2); assert.ok(k.quando[1] - k.quando[0] >= 900, k.quando[1] - k.quando[0] + ' ms');
 });
 
+test('A segunda digital espera a tela do celular voltar para o app', async ({ k, novo }) => {
+  // Enquanto a janela da digital fecha, o app está sem o foco, e o navegador recusa o pedido.
+  const c = await novo(); await dono(c); await c.muda('F'); const volta = await c.faz(() => { const v = Date.now() + 3000; document.hasFocus = () => Date.now() > v; return v });
+  await c.liga(); assert.equal(k.quando.length, 2); assert.ok(k.quando[1] >= volta, 'pediu ' + (volta - k.quando[1]) + ' ms antes de voltar');
+});
+
 test('Servidor ainda na versão antiga não desliga nem estraga a cópia', async ({ n, k, novo }) => {
   const c = await novo(); await dono(c); await c.muda('W'); await c.liga(); const antes = JSON.stringify(noServidor(n)), elo = await c.faz(() => cpLe().mestre); c.antigo = true;
   await c.toca('cp-agora'); await c.diz('Não consegui guardar agora'); await c.toca('cp-desliga'); await c.toca('ask-yes'); await c.diz('não respondeu direito');
