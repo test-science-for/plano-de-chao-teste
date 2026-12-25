@@ -2,9 +2,9 @@
 // Guarda neste celular o nome do botão e da tela. Nunca o que foi escrito, nomes, fotos ou números.
 // Os toques só saem se a pessoa tocar em Enviar uso. Com o envio ligado, vai só quantas vezes cada tela abriu (telasNovas, no js/painel.js).
 const USO_KEY = 'plano-de-chao:uso:v1', EQUIPE_KEY = 'plano-de-chao:uso-equipe:v1', USO_DIAS = 90;
-const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
+const TELAS = { plantao: 'Plantão', lancamentos: 'Lançar', rotas: 'Rotas', tarefas: 'Tarefas', mais: 'Menu', dupla: 'Dupla checagem', quadro: 'Passar a limpo', validades: 'Validades', relatorios: 'Relatórios', historico: 'Histórico', fotos: 'Fotos', backup: 'Dados e backup', config: 'Configurações', novidades: 'Novidades', desenvolvedor: 'Desenvolvedor', duplavoz: 'Dupla com voz (teste)' };
 // Telas que não entram em nenhuma conta.
-const FORA_DA_CONTA = ['desenvolvedor', 'duplavoz'];
+const FORA_DA_CONTA = ['novidades', 'desenvolvedor', 'duplavoz'];
 const BOTOES = {
   'toggle-route': 'Marcar item de rota', 'toggle-task': 'Marcar tarefa', 'toggle-dashboard': 'Marcar no resumo por produto', 'notice-done': 'Marcar aviso', 'numeros-sim': 'Ligar envio de erros e uso', 'numeros-nao': 'Desligar envio de erros e uso', 'dono-entrar': 'Entrar como dono', 'dono-sair': 'Sair do dono', 'painel-ler': 'Atualizar números', vigia: 'Aviso de erro e relato novos', 'relato-apagar': 'Apagar relato', 'relatos-enviar': 'Enviar relatos', 'toggle-remind-due': 'Lembrete de validade', 'permite-avisos': 'Permitir avisos',
   'route-filter': 'Trocar de rota', 'task-filter': 'Trocar de lista', 'preset-filter': 'Trocar de tipo', 'check-filter': 'Trocar de quadro', 'limpo-open': 'Passar a limpo', 'limpo-row': 'Copiar linha para o quadro', 'limpo-next': 'Próxima lista',
@@ -127,7 +127,6 @@ function desenvolvedor() {
   if (!painelDados && !painelErro) lePainel();
   return head('Desenvolvedor') +
     '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Relatório com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + '</section>' +
-    caixa('dev-nov', 'Novidades', novBox()) +
     (SERVIDOR_AVISOS && chaveDono() ? caixa('dev-relatos', 'Relatos' + (painelDados?.relatos?.length ? ' · ' + painelDados.relatos.length : ''), relatosBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +

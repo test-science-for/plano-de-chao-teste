@@ -1,4 +1,4 @@
-// Novidades: o que deu certo e ainda está no app, separado por dia. Só aparece no Desenvolvedor (pedido do dono, 25/12).
+// Tela Novidades: o que deu certo e ainda está no app, separado por dia. Fica no Menu, só com o modo Desenvolvedor liberado (pedido do dono, 25/12).
 // Cada dia: a data e, para cada tela, o nome dela e uma linha curta por coisa. O dia mais novo fica no topo.
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
@@ -13,7 +13,7 @@ const NOVIDADES=[
 ['Fotos','Compartilhar manda só as novas'],
 ['Lembretes','Produto perto de vencer'],
 ['iPhone','Girar e voltar não corta mais a barra'],
-['Desenvolvedor','Relatos de quem usa o app','Aviso quando chega erro ou relato','Telas mais abertas e as que ninguém abriu','Limite de falas por celular na Dupla com voz','Pessoas por área','Novidades separadas por dia']],
+['Desenvolvedor','Relatos de quem usa o app','Aviso quando chega erro ou relato','Telas mais abertas e as que ninguém abriu','Limite de falas por celular na Dupla com voz','Pessoas por área','Novidades no Menu, separadas por dia']],
 ['24/12/2026',
 ['App','Abre na hora e baixa a versão nova por trás','Digitar em cima do número troca','Contorno e sombra só no que se toca'],
 ['Plantão','Quanto falta para cada pico','Avisa quando o plantão aberto é de outro dia','O dia da loja vira às 5h','Rotas mostra a hora em que foi feita','Tarefas conta só a lista do turno'],
@@ -107,4 +107,4 @@ const NOVIDADES=[
 ['App','Tema claro, escuro ou automático','Funciona sem internet','Volta para a tela em que você estava','Manter a tela ligada','Barra de progresso','Caixas de editar que fecham','Excluir só dentro da edição']]];
 openEdits.add('nov-'+NOVIDADES[0][0]);
 const diaSem=d=>{const [a,m,y]=d.split('/').map(Number);return new Date(y,m-1,a).toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','')};
-function novBox(){return NOVIDADES.map(([d,...telas])=>{const k='nov-'+d;return '<details class="sub-adj nov-dia" data-edit="'+k+'"'+(openEdits.has(k)?' open':'')+'><summary><span>'+d.slice(0,5)+' <small>'+diaSem(d)+'</small></span></summary>'+telas.map(([t,...l])=>'<p class="nov-tela">'+t+'</p><ul class="news-list">'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'</details>'}).join('')}
+function novidades(){return head('Novidades')+NOVIDADES.map(([d,...telas])=>{const k='nov-'+d;return '<details class="section card edit-box set-box nov-dia" data-edit="'+k+'"'+(openEdits.has(k)?' open':'')+'><summary><h2>'+d.slice(0,5)+' <small>'+diaSem(d)+'</small></h2></summary>'+telas.map(([t,...l])=>'<p class="nov-tela">'+t+'</p><ul class="news-list">'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'</details>'}).join('')}
