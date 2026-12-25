@@ -12,7 +12,8 @@ const cpFala = (caminho, k, mais) => falaServidor('/copia/' + caminho, { copia: 
 // ---- A digital ----
 async function cpPode() {
   const P = window.PublicKeyCredential;
-  if (!P || !window.CompressionStream) { toast('Este navegador ainda não tem chave por digital. Atualize o ' + (iOS ? 'iPhone.' : 'Chrome.')); return false }
+  // Antes do iOS 18 a chave nasce, mas não abre nada: pediria a digital duas vezes à toa e deixaria uma chave sem uso no iPhone.
+  if (!P || !window.CompressionStream || iOS && +(/ OS (\d+)_/.exec(navigator.userAgent) || [])[1] < 18) { toast(iOS ? 'A cópia precisa do iOS 18 ou mais novo. Atualize o iPhone.' : 'Este navegador ainda não tem chave por digital. Atualize o Chrome.'); return false }
   if (!await P.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => true)) { toast('Ligue o bloqueio de tela do celular, com digital ou senha, e tente de novo.'); return false }
   return true;
 }

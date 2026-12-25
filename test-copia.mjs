@@ -22,13 +22,13 @@ let falhas = 0;
 const CAIXA = '.card:has([data-action="cp-traz"])'; // em Dados e backup, para todos
 
 // As chaves por digital de uma conta: valem em todos os celulares dela, como no Gerenciador de senhas do Google.
-const cofre = () => ({ chaves: [], usos: 0, quando: [], cancela: [], semPrf: false, semTrava: false, tiradas: [] });
+const cofre = () => ({ chaves: [], usos: 0, quando: [], cancela: [], semPrf: false, calado: false, semTrava: false, tiradas: [] });
 function usaCofre(k, acao, x) {
   if (acao === 'trava') return !k.semTrava;
   if (acao === 'tira') { k.tiradas.push(x); k.chaves = k.chaves.filter(c => c.id !== x.credentialId); return true }
   k.usos++; k.quando.push(Date.now());
   if (k.cancela.shift()) return { erro: 'NotAllowedError' };
-  if (acao === 'cria') { k.chaves.push({ id: randomBytes(16).toString('base64url'), segredo: randomBytes(32), nome: x.nome }); return { id: k.chaves.at(-1).id, enabled: !k.semPrf } }
+  if (acao === 'cria') { k.chaves.push({ id: randomBytes(16).toString('base64url'), segredo: randomBytes(32), nome: x.nome }); return { id: k.chaves.at(-1).id, ...(k.calado ? {} : { enabled: !k.semPrf }) } }
   const c = x.ids ? k.chaves.find(c => x.ids.includes(c.id)) : k.chaves.at(-1);
   return c ? { id: c.id, first: k.semPrf ? null : createHmac('sha256', c.segredo).update(x.sal).digest('hex') } : { erro: 'NotAllowedError' };
 }
@@ -192,6 +192,16 @@ test('Deu errado no meio: diz o motivo e não deixa nada pela metade', async ({ 
   c.recusa = true; await tenta('cp-liga', 'O servidor não aceitou'); c.recusa = false;
   // Sem internet na primeira vez: fica ligada e vai depois.
   await c.muda('Z'); c.rede = false; await c.toca('cp-liga'); await c.diz('a primeira ainda não foi'); assert.ok(await c.faz(() => cpLe())); c.rede = true; await c.faz(async () => { dispatchEvent(new Event('online')); await cpOcupado }); assert.equal(noServidor(n).length, 1);
+});
+
+test('Cofre de senhas que não diz nada ao criar a chave, mas abre depois, serve (Samsung Pass)', async ({ n, k, novo }) => {
+  const c = await novo(); k.calado = true; await c.muda('S'); await c.liga(); assert.equal(noServidor(n).length, 1); assert.equal(k.chaves.length, 1);
+});
+
+test('iPhone com o iOS antigo: manda atualizar, sem pedir a digital à toa', async ({ k, novo }) => {
+  const c = await novo(); await c.ctx.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' })); await c.abre(); await c.caixa();
+  for (const a of ['cp-liga', 'cp-traz']) { await c.toca(a); await c.diz('iOS 18 ou mais novo'); await c.faz(() => document.querySelector('#toast').classList.remove('show')) }
+  assert.equal(k.usos, 0); assert.equal(k.chaves.length, 0);
 });
 
 test('A cópia saiu do servidor: o app percebe e volta a oferecer Ligar', async ({ n, novo }) => {
