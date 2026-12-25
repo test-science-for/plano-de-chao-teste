@@ -164,7 +164,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
-## v0.116 (PR 116)
+## v0.117 (PR 117)
 
 Pedidos do dono em 25/12, vendo o app no celular.
 
