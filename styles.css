@@ -484,7 +484,7 @@ details.report-block>:not(summary){margin-left:14px;margin-right:14px}
 .order-row.is-drag .drag-h{color:var(--green);cursor:grabbing}
 .dragging,.dragging *{-webkit-user-select:none;user-select:none}
 .task-time{display:block;margin-top:2px;color:var(--muted);font-size:.8125rem;font-weight:700}
-.task-time .late{color:var(--red);white-space:nowrap}
+.row-main .late{color:var(--red);white-space:nowrap}
 .compact-row.is-late{box-shadow:inset 3px 0 0 var(--red);border-radius:10px;padding-inline:8px}
 .share-log .log-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .share-log .log-row small{display:block;color:var(--muted);font-size:.8125rem}
@@ -521,6 +521,11 @@ a.button{text-decoration:none;color:inherit}
 .cp-main{display:grid;flex:1;min-width:0}
 .cat-pick>summary .cp-main small{text-transform:none;letter-spacing:0}
 .cat-n{white-space:nowrap}
+.rep-pick .seg{margin:6px 0 0}
+.rep-pick .seg-btn{min-height:44px;padding:6px 4px}
+.rep-pick .select{margin-top:8px}
+.rep-dias{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rep-dias .chip{flex:1 0 21%;min-height:40px;padding:0 4px;text-transform:capitalize}
 .time-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
 .time-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--green);border-radius:999px;background:var(--surface-2);color:var(--text);font-weight:800;font-variant-numeric:tabular-nums}
 .time-chip i{font-style:normal;color:var(--muted)}

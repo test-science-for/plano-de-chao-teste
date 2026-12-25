@@ -152,6 +152,12 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.31 (PR 131)
+
+- **Tarefa que repete**: em Editar tarefas, cada uma pode ser de todo plantão (como antes), de um ou mais dias da semana, ou de um dia do mês. Mês sem aquele dia usa o último.
+- Fora do dia dela, a tarefa sai da lista, da conta do Plantão, dos avisos e dos lembretes. Se passou do dia sem ser feita, continua na lista com "era terça, 29/12" até ser marcada.
+- Nada muda nas tarefas que já existem: sem escolha, valem para todo plantão. Guardado em `repete` (`s:2,5` ou `m:15`) e `repeteDesde`; a regra está em `tarefaVale`, no `js/tarefas.js`.
+
 ## v1.30 (PR 130)
 
 - Limite de espera: com o sinal travado, a ligação entre celulares desiste em 20 segundos e tenta de novo (a cada desistência espera o dobro, até 160 s, para o sinal lento conseguir). A senha do dono desiste em 20 s, e cada folha das datas do quadro, em 60 s, com aviso na tela.
