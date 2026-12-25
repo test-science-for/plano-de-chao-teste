@@ -145,12 +145,13 @@ function ligAplica(veio) {
 
 // ---- Chaves ----
 const ligEnc = new TextEncoder(), lig64 = b => { let t = ''; for (const x of new Uint8Array(b)) t += String.fromCharCode(x); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }, ligDe64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-async function ligDeriva(mestre) {
-  const k = await crypto.subtle.importKey('raw', mestre, 'HKDF', false, ['deriveBits']), tira = async nome => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: ligEnc.encode('plano-de-chao:ligar:' + nome) }, k, 256));
+async function ligDeriva(mestre, uso = 'ligar') {
+  const k = await crypto.subtle.importKey('raw', mestre, 'HKDF', false, ['deriveBits']), tira = async nome => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: ligEnc.encode('plano-de-chao:' + uso + ':' + nome) }, k, 256));
   return { sala: lig64(await tira('sala')), senha: lig64(await tira('senha')), dados: await crypto.subtle.importKey('raw', await tira('dados'), 'AES-GCM', false, ['encrypt', 'decrypt']), nomes: await crypto.subtle.importKey('raw', await tira('nomes'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) };
 }
-async function ligFecha(k, texto, ad) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ligEnc.encode(ad) }, k, ligEnc.encode(texto))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return lig64(r) }
-async function ligAbreTexto(k, t, ad) { const b = ligDe64(t); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: ligEnc.encode(ad) }, k, b.slice(12))) }
+async function ligFecha(k, texto, ad) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ligEnc.encode(ad) }, k, typeof texto === 'string' ? ligEnc.encode(texto) : texto)), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return lig64(r) }
+async function ligAbreBytes(k, t, ad) { const b = ligDe64(t); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: ligEnc.encode(ad) }, k, b.slice(12)) }
+const ligAbreTexto = async (k, t, ad) => new TextDecoder().decode(await ligAbreBytes(k, t, ad));
 const ligNomeLinha = async (k, l) => lig64((await crypto.subtle.sign('HMAC', k.nomes, ligEnc.encode(l))).slice(0, 16));
 let ligChaves = null;
 const ligK = async () => ligChaves ||= await ligDeriva(ligDe64(elo.mestre));

@@ -1,8 +1,8 @@
-// Cloudflare de mentira para os testes da ligação: guarda em memória e responde como o servidor de verdade.
+// Cloudflare de mentira para os testes da ligação e da cópia: guarda em memória e responde como o servidor de verdade.
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 registerHooks({ resolve: (e, c, n) => e === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}', shortCircuit: true } : n(e, c) });
-const { default: servidor, Celular, Cofre, Painel, Convite, Sala } = await import('./index.js');
+const { default: servidor, Celular, Cofre, Painel, Convite, Sala, Copia } = await import('./index.js');
 
 export const ORIGEM = 'https://test-science-for.github.io';
 export function nuvem() {
@@ -18,7 +18,7 @@ export function nuvem() {
   };
   // Um pedido de cada vez por objeto, como lá.
   const espaco = Classe => { const l = new Map(); return { l, getByName: n => { if (!l.has(n)) { const o = new Classe(gaveta(), env); let fila = Promise.resolve(); l.set(n, new Proxy(o, { get: (_, k) => typeof o[k] === 'function' ? (...a) => fila = fila.then(() => o[k](...a), () => o[k](...a)) : o[k] })) } return l.get(n) } } };
-  Object.assign(env, { CELULAR: espaco(Celular), COFRE: espaco(Cofre), PAINEL: espaco(Painel), CONVITE: espaco(Convite), SALA: espaco(Sala) });
-  const pede = (caminho, corpo, origem = ORIGEM, ip = '1.1.1.1') => servidor.fetch(new Request('https://s.dev' + caminho, { method: 'POST', headers: { Origin: origem, 'CF-Connecting-IP': ip }, body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }), env);
+  Object.assign(env, { CELULAR: espaco(Celular), COFRE: espaco(Cofre), PAINEL: espaco(Painel), CONVITE: espaco(Convite), SALA: espaco(Sala), COPIA: espaco(Copia) });
+  const pede = (caminho, corpo, origem = ORIGEM, ip = '1.1.1.1', cab = {}) => servidor.fetch(new Request('https://s.dev' + caminho, { method: 'POST', headers: { Origin: origem, 'CF-Connecting-IP': ip, ...cab }, body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }), env);
   return { env, pede };
 }

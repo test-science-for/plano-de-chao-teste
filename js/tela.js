@@ -22,7 +22,7 @@ const rolagem=()=>iOS?document.querySelector('.app-shell'):window,rolou=()=>iOS?
 // O teclado do iPhone empurra a página para cima e às vezes não devolve.
 if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},120));
 // Telas que não estão na barra de baixo: têm a seta de voltar no topo, e a barra marca o Menu.
-const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','desenvolvedor','duplavoz'];
+const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'];
 // Voltar deixa a tela na altura em que ela estava. O Android faz isso com a página; no iPhone quem rola é a caixa do app.
 const paradaEm={};
 function go(v){const nv=v!==view;if(nv){somAviso();paradaEm[view]=rolou();history.pushState({v,de:view},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
@@ -42,8 +42,8 @@ var drawnView=null;
 function morphKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>{const o=A[i];if(!o)a.appendChild(n);else if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||(o.nodeType===1&&o.type!==n.type))a.replaceChild(n,o);else if(o.nodeType===1)morphEl(o,n);else if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue});for(let i=A.length-1;i>=B.length;i--)A[i].remove()}
 function morphEl(o,n){for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&!(name==='src'&&o.tagName==='IMG'))o.removeAttribute(name);for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);morphKids(o,n);if(o.tagName==='INPUT'&&o.type!=='file'){if(o.type==='checkbox'||o.type==='radio')o.checked=n.hasAttribute('checked');else if(o.value!==(n.getAttribute('value')??''))o.value=n.getAttribute('value')??''}else if(o.tagName==='TEXTAREA'){if(o.value!==n.textContent)o.value=n.textContent}else if(o.tagName==='SELECT'){const v=(n.querySelector('option[selected]')||n.querySelector('option'))?.value;if(v!=null&&o.value!==v)o.value=v}}
 function render(){tocadas.forEach((abre,k)=>openEdits[abre?'add':'delete'](k));tocadas.clear();if(view==='checklist')view='rotas';
-const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,desenvolvedor,duplavoz};
-if(!Object.hasOwn(map,view))view='plantao'; // tela que saiu do app numa versão nova
+const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,novidades,desenvolvedor,duplavoz};
+if(!Object.hasOwn(map,view)||view==='novidades'&&!state.settings.dev)view='plantao'; // tela que saiu do app numa versão nova, ou que só o dono vê
 if(view!=='fotos')photoSel=null;
 try{sessionStorage.setItem('plano-current-view',view)}catch{}
 const app=document.querySelector('#app');

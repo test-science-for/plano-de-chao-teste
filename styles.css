@@ -573,6 +573,7 @@ a.button{text-decoration:none;color:inherit}
 .upd-main .upd-status{margin:0}
 .btn-stack{display:grid;gap:4px}
 .btn-stack .button{width:100%}
+.btn-stack .button+.button{margin-top:6px}
 .btn-note{margin:0 0 8px;color:var(--muted);font-size:.8125rem}
 .preset-row{min-height:42px;padding:3px 0}
 .preset-row .qty-control{grid-template-columns:40px 44px 40px;gap:4px}

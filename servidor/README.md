@@ -45,6 +45,14 @@ As telas são somadas por dia, sem dizer de qual celular vieram. Só entram os n
 
 Só de quem ligou, na tela Desenvolvedor. O código de 6 números vale 5 minutos e para um celular só. A chave que abre os dados nasce em um celular e vai para o outro também embaralhada: o servidor guarda linhas que não consegue ler, só a última versão de cada uma. Ele vê quantas linhas são, o tamanho e a hora, nunca o conteúdo. Desligar apaga tudo na hora, e um par parado some em 90 dias.
 
+## Cópia dos dados (`copia.js`, em teste)
+
+Só de quem ligou, na tela Desenvolvedor. O celular tranca a cópia antes de mandar (AES-GCM), com uma chave que nasce da digital da pessoa. A chave nunca chega aqui, nem o nome do celular: o servidor vê só o tamanho e a hora. Para guardar, listar, trazer e apagar é preciso o nome e a senha da cópia, que nascem da mesma digital; aqui fica só o resumo da senha.
+
+Fica uma cópia por dia da loja (vira às 5h), dos 3 últimos dias com mudança de cada celular, de até 5 celulares da mesma pessoa. Desligar apaga na hora as daquele celular ou, se a pessoa quiser, as de todos. Cópia parada some em 180 dias. Até 1,5 MB cada uma, 200 envios por dia de cada lugar e 2000 no total.
+
+Enquanto está em teste, cópia nova só nasce com a senha do dono, e só quando o celular diz que acabou de ligar (`nova`): a que foi apagada não volta sozinha. Cópia que não existe responde 410, para o app não confundir com servidor antigo, que responde 404. Quem perde a chave da digital perde a cópia: não há como abrir por aqui. Por isso o backup em arquivo continua existindo.
+
 ## Datas do quadro (`quadro.js`, em teste)
 
 `POST /quadro?n=4`, só para o dono. Recebe uma foto montada no celular com as datas recortadas (o app manda 4 por vez), sem nome de produto nem assinatura, e devolve as datas lidas. A foto vai para a inteligência artificial da própria Cloudflare (Workers AI, `gemma-4-26b-a4b-it`) e não é guardada. Até 400 folhas por dia, uns 2 mil dos 10 mil neurons grátis. Passou do grátis, para de ler, sem cobrança.
@@ -67,4 +75,4 @@ Uma linha em `ROTAS`, no `index.js`. O endereço é público: o que gasta cota u
 
 A Cloudflare lê o `wrangler.jsonc` na raiz e publica sozinha a cada mudança no `main`. O nome lá dentro precisa ser igual ao nome do projeto na Cloudflare: `plano-de-chao-teste`.
 
-Teste: `node servidor/teste.mjs` (também roda no `npm test`).
+Teste: `node servidor/teste.mjs`, `teste-ligar.mjs` e `teste-copia.mjs` (rodam no `npm test`).

@@ -1,6 +1,7 @@
 // Servidor do Plano de Chão: toca o lembrete na hora certa com o app fechado, soma quantos celulares usam o app e guarda os relatos de problema (painel.js).
 // Avisos: guarda por celular só o endereço do aviso (que o próprio navegador cria), os horários e o tipo de cada um. Nada do plantão passa por aqui.
 import { DurableObject } from 'cloudflare:workers';
+import { MAX_COPIA, ROTAS_COPIA } from './copia.js';
 import { MAX_TROCA, ROTAS_LIGAR } from './ligar.js';
 import { lerRelato, lerUso } from './painel.js';
 import { ehDono, entrar, gastaLugar, temSenha } from './porta.js';
@@ -9,12 +10,13 @@ import { MAX_FOLHA, quadro } from './quadro.js';
 import { MAX_RELATORIO, relatorio } from './relatorio.js';
 import { tocar } from './tocar.js';
 import { MAX_VOZ, voz } from './voz.js';
+export { Copia } from './copia.js';
 export { Convite, Sala } from './ligar.js';
 export { Painel } from './painel.js';
 
 const MIN = 6e4, HORA = 60 * MIN, MAX_AVISOS = 100, MAX_CORPO = 8192, VALE = 30 * MIN, RELATOS_POR_LUGAR = 10, RELATOS_POR_DIA = 200;
 // Rotas que recebem arquivo (voz, foto) põem aqui o tamanho máximo, em bytes. A rota confere de novo depois de ler.
-const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /quadro': MAX_FOLHA, 'POST /relatorio': MAX_RELATORIO, 'POST /ligar/troca': MAX_TROCA };
+const GRANDES = { 'POST /voz': MAX_VOZ, 'POST /quadro': MAX_FOLHA, 'POST /relatorio': MAX_RELATORIO, 'POST /ligar/troca': MAX_TROCA, 'POST /copia/guardar': MAX_COPIA };
 // O app troca estes textos pelos completos, que ficam no celular. Estes aparecem se ele não conseguir.
 const TIPOS = {
   rota: ['Rota da hora', 'Hora de passar a rota', 'rotas'],
@@ -55,6 +57,7 @@ const nome = async endpoint => [...new Uint8Array(await crypto.subtle.digest('SH
 // Uma linha por rota: recebe o pedido, o ambiente e `diz`, que responde em JSON. As que custam cota usam ehDono e gasta (porta.js).
 const ROTAS = {
   ...ROTAS_LIGAR,
+  ...ROTAS_COPIA,
   'GET /chave': async (req, env, diz) => diz({ chave: await env.COFRE.getByName('cofre').publica() }),
   'POST /avisos': async (req, env, diz) => avisos(req, env, diz, d => lerLista(d.lista, Date.now())),
   'POST /apagar': async (req, env, diz) => avisos(req, env, diz, () => []),

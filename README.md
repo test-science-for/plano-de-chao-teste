@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.18 (PR 118)
+
+- **Nome da versão** mais curto, escolha do dono: o número da PR com um ponto antes dos dois últimos. PR 118 é a v1.18 e PR 205 será a v2.05. Quem manda na atualização continua sendo o `APP_BUILD`, que só sobe.
+- **Novidades** é de novo uma tela do Menu, entre Sobre o app e Desenvolvedor, e só aparece com o modo Desenvolvedor liberado. Continua separada por dia.
+- **Cópia no servidor** (em teste, na tela Desenvolvedor): o app guarda sozinho uma cópia dos dados, sem as fotos, trancada no celular com uma chave que nasce da digital (extensão PRF do WebAuthn). Outro celular da mesma conta abre com a mesma digital, sem código para anotar. Guarda só quando algo mudou: de 3 em 3 horas com o app aberto, e ao sair se a última tem mais de meia hora. Ao ligar, a digital é pedida duas vezes: a segunda prova que a chave abre. Código em `js/copia.js` e `servidor/copia.js`; `npm run test:copia` testa os dois lados juntos.
+
 ## v0.117 (PR 117)
 
 Pedidos do dono em 25/12, vendo o app no celular.

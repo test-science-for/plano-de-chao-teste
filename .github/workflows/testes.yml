@@ -54,3 +54,8 @@ jobs:
         env:
           HOME: /root
           IPHONE: webkit
+      - name: Cópia no servidor aberta com a digital
+        run: npm run test:copia
+        env:
+          HOME: /root
+          IPHONE: webkit

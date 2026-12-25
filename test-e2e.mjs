@@ -547,7 +547,7 @@ await test('Uso do app: conta só telas e botões, nada do que foi digitado', as
   await page.evaluate(() => { logError('erro de teste'); navigator.share = async d => { window.__ap = d.text } });
   await page.locator('[data-action="ap-enviar"]').click();
   const ap = await page.evaluate(() => window.__ap);
-  assert.match(ap, /APARELHO1\nVersão: v0\.\d+ \(\d+\)\nCelular: /);
+  assert.match(ap, /APARELHO1\nVersão: v\d+\.\d\d \(\d+\)\nCelular: /);
   assert.match(ap, /Tempo para abrir: \d+,\d s/);
   assert.match(ap, /Erro: erro de teste/);
   await page.evaluate(() => go('config'));
@@ -2229,16 +2229,18 @@ await test('Plantão: GCs, Produtos e Pessoas com até 4 números', async page =
   assert.equal(a.people, '1234');
 });
 
-await test('Novidades: só no Desenvolvedor, separada por dias, com o dia mais novo aberto', async page => {
+await test('Novidades: no Menu, entre Sobre o app e Desenvolvedor, só com o modo liberado', async page => {
+  const menu = () => page.locator('.mais-group[aria-label="App"] .quick b').allTextContents();
   await nav(page, 'mais');
-  assert.equal(await page.locator('#app').getByText('Novidades').count(), 0, 'no Menu de quem usa o app não aparece');
+  assert.deepEqual(await menu(), ['Dados e backup', 'Configurações', 'Relatar problema ou ideia', 'Sobre o app'], 'quem usa o app não vê');
   for (let i = 0; i < 7; i++) await page.locator('[data-action="dev-tap"]').click();
   await page.locator('.quick[data-view="desenvolvedor"]').waitFor();
-  assert.equal(await page.locator('.quick', { hasText: 'Novidades' }).count(), 0, 'nem solta no Menu do dono');
+  assert.deepEqual((await menu()).slice(-3), ['Sobre o app', 'Novidades', 'Desenvolvedor']);
   await page.locator('.quick[data-view="desenvolvedor"]').click();
-  const caixa = page.locator('details[data-edit="dev-nov"]'), dias = caixa.locator('.nov-dia');
-  await caixa.locator('> summary').click();
-  const datas = await dias.evaluateAll(l => l.map(d => d.querySelector('summary').textContent.trim()));
+  assert.equal(await page.locator('#app').getByText('Novidades').count(), 0, 'não repete dentro do Desenvolvedor');
+  await nav(page, 'mais'); await page.locator('.quick[data-view="novidades"]').click();
+  assert.equal(await page.locator('#app h1').textContent(), 'Novidades');
+  const dias = page.locator('.nov-dia'), datas = await dias.evaluateAll(l => l.map(d => d.querySelector('summary').textContent.trim()));
   assert.ok(datas.length >= 9, datas.join(' | '));
   assert.deepEqual(datas.slice(-2), ['17/12 quinta', '16/12 quarta'], 'do mais novo para o primeiro');
   const abertos = () => dias.evaluateAll(l => l.map(d => d.open));
@@ -2251,9 +2253,11 @@ await test('Novidades: só no Desenvolvedor, separada por dias, com o dia mais n
   assert.deepEqual(await abertos(), datas.map((_, i) => i === 0 || i === datas.length - 1), 'redesenhar a tela não fecha nem abre dia');
   const m = await page.evaluate(() => ({ sai: document.documentElement.scrollWidth > innerWidth, toque: Math.min(...[...document.querySelectorAll('.nov-dia>summary')].map(s => s.offsetHeight)) }));
   assert.equal(m.sai, false); assert.ok(m.toque >= 40, 'toque: ' + m.toque);
-  // Quem estava na tela antiga quando o app atualizou cai no Plantão.
-  await page.evaluate(() => sessionStorage.setItem('plano-current-view', 'novidades')); await page.reload();
+  await page.locator('.topbar .voltar').click(); assert.equal((await menu()).at(-2), 'Novidades', 'a seta volta para o Menu');
+  // Escondeu o modo com a tela aberta: some do Menu, e o app abre no Plantão.
+  await page.evaluate(() => { state.settings.dev = false; save(); sessionStorage.setItem('plano-current-view', 'novidades') }); await page.reload();
   await page.locator('.nav-item.is-active[data-view="plantao"]').waitFor();
+  await nav(page, 'mais'); assert.equal((await menu()).at(-1), 'Sobre o app');
 });
 await test('Janelas de editar: Excluir fica na esquerda e o principal na direita', async page => {
   const janelas = await page.evaluate(() => { const c = state.checkCats[0], p = Object.keys(state.presets).find(k => state.presets[k].length); state.checks[c] = [{ id: 'v', name: 'Queijo', date: '' }]; save(); return [['edit-task-category', { category: state.taskCats[0] }], ['rename-item', { kind: 'route', id: state.routes[0].id }], ['rename-item', { kind: 'check', list: c, id: 'v' }], ['rename-item', { kind: 'preset', category: p, product: state.presets[p][0] }], ['task-notes', { id: state.tasks[0].id }]] });
