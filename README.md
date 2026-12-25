@@ -173,6 +173,7 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 ## v0.111 (PR 111)
 
 - iPhone: a barra de baixo não solta mais. A página fica parada e quem rola é `.app-shell` (`iphone.css`), porque o iOS deixava arrastar a tela inteira, com o topo e a barra. Para rolar pelo código, use `rolagem()` e `rolou()`, de `js/tela.js`, e não `scrollTo` ou `scrollY`. Android e computador não mudam.
+- Relatório: o bloco recém-aberto não fecha mais quando o primeiro número é digitado muito depressa. Era o que deixava os testes do main vermelhos às vezes.
 
 ## v0.110 (PR 110)
 
