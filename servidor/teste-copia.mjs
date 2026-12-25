@@ -14,17 +14,17 @@ const dentro = nome => env.COPIA.l.get(nome).ctx.storage;
 
 // Nasce só com a chave do dono, e sem ela não sobra nada.
 assert.equal((await guarda({}, { origem: 'https://outro.com', cab: dono })).status, 403, 'Só o app');
-assert.equal((await guarda()).status, 404, 'Sem a chave do dono não nasce cópia');
+assert.equal((await guarda({ nova: true })).status, 410, 'Sem a chave do dono não nasce cópia'); assert.equal((await guarda({}, { cab: dono })).status, 410, 'Nem com ela, se o celular não disse que é nova');
 assert.equal(dentro(A).m.size, 0, 'E não fica nada guardado'); assert.equal(dentro(A).alarme, null);
-assert.equal((await fala('listar', { copia: A, senha: S })).status, 404, 'Cópia que não existe');
+assert.equal((await fala('listar', { copia: A, senha: S })).status, 410, 'Cópia que não existe');
 for (const ruim of [{ copia: 'x' }, { senha: 1 }, { celular: 'curto' }, { vez: 'hoje' }, { vez: 1.5 }, { rotulo: '<b>' }, { rotulo: 'r'.repeat(1001) }, { corpo: '' }, { corpo: '{"tarefas":1}' }]) assert.equal((await guarda(ruim, { cab: dono })).status, 400, 'Formato: ' + JSON.stringify(ruim).slice(0, 40));
-assert.equal((await guarda({}, { cab: dono })).status, 200);
+assert.equal((await guarda({ nova: true }, { cab: dono })).status, 200); assert.equal((await guarda({ nova: true }, { cab: dono })).status, 200, 'A resposta se perdeu e o celular mandou de novo');
 
 // Depois de nascer, vale a senha da cópia: o celular novo não tem a chave do dono.
 const E = { senha: 'e'.repeat(43) };
 assert.equal((await guarda({ corpo: 'corpo2' })).status, 200, 'Celular sem a chave do dono continua guardando');
-for (const [c, d] of [['guardar', leva(E)], ['guardar', leva(E), { cab: dono }], ['listar', { copia: A, ...E }], ['trazer', { copia: A, ...E, id: 1 }], ['apagar', { copia: A, ...E, celular: MOTO }]]) assert.equal((await fala(c, d)).status, 404, 'Senha errada em ' + c);
-assert.equal((await fala('guardar', leva(E), { cab: dono })).status, 404, 'Nem o dono entra sem a senha da cópia');
+for (const [c, d] of [['guardar', leva(E)], ['guardar', leva(E), { cab: dono }], ['listar', { copia: A, ...E }], ['trazer', { copia: A, ...E, id: 1 }], ['apagar', { copia: A, ...E, celular: MOTO }]]) assert.equal((await fala(c, d)).status, 410, 'Senha errada em ' + c);
+assert.equal((await fala('guardar', leva({ ...E, nova: true }), { cab: dono })).status, 410, 'Nem o dono entra sem a senha da cópia');
 
 // Uma por dia da loja, que vira às 5h. A do mesmo dia troca a anterior.
 let l = await lista(); assert.equal(l.length, 1, 'Mesmo dia, uma cópia só');
@@ -34,7 +34,7 @@ agora = Date.UTC(2026, 11, 25, 7, 59); await guarda({ corpo: 'corpo3' }); assert
 agora = Date.UTC(2026, 11, 25, 8); await guarda({ corpo: 'corpo4' }); l = await lista();
 assert.deepEqual(l.map(x => x.em), [agora, agora - 6e4], 'Às 5h começa outra, e a mais nova vem primeiro');
 const t = await fala('trazer', { copia: A, senha: S, id: l[1].id }); assert.deepEqual(t, { status: 200, celular: MOTO, vez: agora - 6e4, corpo: 'corpo3' });
-for (const id of [999, 'x', null]) assert.ok([400, 404].includes((await fala('trazer', { copia: A, senha: S, id })).status));
+for (const id of [999, 'x', null]) assert.ok([400, 410].includes((await fala('trazer', { copia: A, senha: S, id })).status));
 
 // Ficam os 3 últimos dias de cada celular, e 5 celulares.
 for (let i = 5; i < 9; i++) { agora += DIA; await guarda({ corpo: 'corpo' + i }) }
@@ -54,11 +54,14 @@ await guarda({ corpo: 'voltou' }); assert.equal((await fala('apagar', { copia: A
 assert.deepEqual((await lista()).map(x => x.celular), [MOTO]);
 assert.equal((await fala('apagar', { copia: A, senha: S, celular: MOTO })).vazia, true);
 assert.equal(dentro(A).m.size, 0, 'Desligou, apagou'); assert.equal(dentro(A).alarme, null);
-assert.equal((await fala('listar', { copia: A, senha: S })).status, 404); assert.equal((await guarda()).status, 404, 'Apagada não renasce sozinha');
-await guarda({}, { cab: dono }); await env.COPIA.l.get(A).alarm(); assert.equal(dentro(A).m.size, 0, 'Venceu, apagou');
+assert.equal((await fala('listar', { copia: A, senha: S })).status, 410); assert.equal((await guarda({}, { cab: dono })).status, 410, 'Apagada não renasce sozinha');
+// Ou de uma vez só, com as dos outros celulares.
+await guarda({ nova: true }, { cab: dono }); await guarda({ celular: IPHONE }); for (const ruim of [{}, { tudo: 1 }, { celular: 'x' }]) assert.equal((await fala('apagar', { copia: A, senha: S, ...ruim })).status, 400);
+assert.equal((await lista()).length, 2); assert.equal((await fala('apagar', { copia: A, senha: S, tudo: true })).vazia, true); assert.equal(dentro(A).m.size, 0);
+await guarda({ nova: true }, { cab: dono }); await env.COPIA.l.get(A).alarm(); assert.equal(dentro(A).m.size, 0, 'Venceu, apagou');
 
 // Tamanho e gasto do dia.
-assert.equal((await guarda({ corpo: 'g'.repeat(14e5) }, { cab: dono })).status, 200, 'Cópia grande cabe');
+assert.equal((await guarda({ nova: true, corpo: 'g'.repeat(14e5) }, { cab: dono })).status, 200, 'Cópia grande cabe');
 assert.ok([400, 413].includes((await guarda({ corpo: 'g'.repeat(16e5) })).status), 'Grande demais');
 agora += DIA; let foi = 0; for (let i = 0; i < 230; i++) if ((await guarda({}, { ip: '7.7.7.7' })).status === 200) foi++;
 assert.equal(foi, 200, 'Limite por lugar'); assert.equal((await guarda({}, { ip: '8.8.8.8' })).status, 200, 'Outro lugar continua');

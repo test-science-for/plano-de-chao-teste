@@ -45,7 +45,7 @@ async function celular(nav, n, k, nome = 'Android') {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce', ...(nome === 'iPhone' ? { userAgent: IPHONE } : {}) });
   const c = { ctx, rede: true, pedidos: [], erros: [] };
   // Pelo caminho de verdade no Chrome. O motor do iPhone não deixa simular a pergunta que vem antes de um pedido com senha, então lá o pedido é desviado na página.
-  const atende = async (caminho, corpo, chave) => { c.pedidos.push([caminho, corpo]); const r = await n.pede(caminho, corpo, ORIGEM, '1.1.1.1', chave ? { Authorization: chave } : {}); return [r.status, await r.text()] };
+  const atende = async (caminho, corpo, chave) => { c.pedidos.push([caminho, corpo]); if (c.antigo) return [404, '{"erro":"não existe"}']; const r = await n.pede(caminho, corpo, ORIGEM, '1.1.1.1', chave ? { Authorization: chave } : {}); return [r.status, await r.text()] };
   await ctx.route(/workers\.dev/, async r => {
     const q = r.request(), caminho = new URL(q.url()).pathname;
     if (!c.rede || !caminho.startsWith('/copia/')) return r.abort();
@@ -141,15 +141,16 @@ test('Celular que perdeu os dados não põe cópia vazia por cima', async ({ n, 
   const c = await novo(); await dono(c); await c.muda('Vale muito'); await c.liga(); const antes = JSON.stringify(noServidor(n));
   await c.atrasa(9 * HORA); await c.faz(() => { apagando = true; localStorage.removeItem('plano-de-chao:data:v6') }); await c.abre();
   assert.equal(await c.faz(() => semUso()), true); assert.equal(await c.faz(() => cpManda()), false); assert.equal(JSON.stringify(noServidor(n)), antes);
+  await c.caixa(); await c.toca('cp-agora'); await c.diz('sem dados para guardar'); assert.equal(JSON.stringify(noServidor(n)), antes, 'Nem tocando no botão');
 });
 
-test('Celular em uso: a cópia se junta e nada é apagado', async ({ novo }) => {
+test('Celular em uso: a cópia se junta e nada é apagado', async ({ k, novo }) => {
   const a = await novo(); await dono(a); await a.muda('Do antigo'); await a.liga();
   const b = await novo(); await b.muda('Do novo'); await b.caixa(); await b.toca('cp-traz');
   await b.p.locator('.modal').getByText('Junta com os dados deste celular. Não apaga nada.').waitFor(); await b.toca('cp-escolhe'); await b.diz('Backup restaurado');
   const nomes = (await b.dados()).tasks.map(t => t.name + ' ' + t.categories); for (const t of ['Do antigo Cozinha', 'Do novo Cozinha']) assert.ok(nomes.includes(t), t); assert.equal(new Set(nomes).size, nomes.length, 'Sem repetir');
-  // Ligada, a caixa traz de volta sem pedir a digital de novo.
-  await b.caixa(); await b.toca('cp-traz'); await b.p.locator('.modal .uso-row').first().waitFor();
+  // Trazer pede sempre a digital, mesmo com a cópia já ligada: pode haver mais de uma chave na conta.
+  await b.caixa(); const usos = k.usos; await b.toca('cp-traz'); await b.p.locator('.modal .uso-row').first().waitFor(); assert.equal(k.usos, usos + 1);
 });
 
 test('Desligar apaga do servidor na hora, e a chave só sai do celular quando não abre mais nada', async ({ n, k, novo }) => {
@@ -158,9 +159,16 @@ test('Desligar apaga do servidor na hora, e a chave só sai do celular quando n�
   assert.equal(noServidor(n).length, 2);
   const desliga = async c => { await c.caixa(); await c.toca('cp-desliga'); await c.toca('ask-yes') };
   a.rede = false; await desliga(a); await a.diz('Confira a internet'); assert.ok(await a.faz(() => cpLe()), 'Sem internet continua ligada'); a.rede = true;
-  await desliga(a); await a.diz('Cópia apagada do servidor'); assert.equal(await a.faz(() => cpLe()), null); assert.equal(noServidor(n).length, 1, 'A do outro celular fica'); assert.deepEqual(k.tiradas, [], 'A chave ainda abre a do outro');
+  await desliga(a); await a.p.locator('.modal').getByText('do outro celular').waitFor(); assert.equal(await a.faz(() => cpLe()), null); assert.equal(noServidor(n).length, 1, 'A do outro celular fica'); await a.toca('ask-no'); assert.deepEqual(k.tiradas, [], 'A chave ainda abre a do outro');
   await desliga(b); await b.diz('Cópia apagada do servidor'); assert.deepEqual(noServidor(n), []); assert.deepEqual(k.tiradas, [{ rpId: 'localhost', credentialId: id }]);
   await a.p.locator('[data-action="cp-liga"]').waitFor(); assert.ok((await a.dados()).tasks.some(t => t.name === 'A'), 'Os dados do celular ficam');
+});
+
+test('Desligar de todos: o outro celular fica sabendo e não recria a cópia sozinho', async ({ n, k, novo }) => {
+  const a = await novo(); await dono(a); await a.muda('A'); await a.liga(); const b = await novo(); await dono(b); await b.muda('B'); await b.caixa(); await b.toca('cp-traz'); await b.toca('cp-escolhe'); await b.diz('Backup restaurado'); await b.faz(() => cpManda(true)); assert.equal(noServidor(n).length, 2);
+  await a.caixa(); await a.toca('cp-desliga'); await a.toca('ask-yes'); await a.p.locator('.modal').getByText('do outro celular').waitFor(); await a.toca('ask-yes'); await a.diz('Tudo apagado do servidor'); assert.deepEqual(noServidor(n), []); assert.equal(k.chaves.length, 0);
+  // Mesmo com a senha do dono neste celular: a chave já não existe, e uma cópia nova com ela ninguém abriria.
+  await b.muda('C'); await b.atrasa(4 * HORA); assert.equal(await b.faz(() => cpManda()), false); await b.diz('não está no servidor'); assert.deepEqual(noServidor(n), []); assert.equal(await b.faz(() => cpLe()), null);
 });
 
 test('Deu errado no meio: diz o motivo e não deixa nada pela metade', async ({ n, k, novo }) => {
@@ -179,8 +187,14 @@ test('Deu errado no meio: diz o motivo e não deixa nada pela metade', async ({ 
 
 test('A cópia saiu do servidor: o app percebe e volta a oferecer Ligar', async ({ n, novo }) => {
   const c = await novo(); await dono(c); await c.muda('X'); await c.liga(); await [...n.env.COPIA.l.values()][0].alarm();
-  await c.faz(() => localStorage.removeItem('plano-de-chao:dono')); await c.caixa(); await c.toca('cp-agora'); await c.diz('não está mais no servidor');
+  await c.faz(() => localStorage.removeItem('plano-de-chao:dono')); await c.caixa(); await c.toca('cp-agora'); await c.diz('não está no servidor');
   await c.p.locator('[data-action="cp-liga"]').waitFor(); assert.equal(await c.faz(() => cpLe()), null);
+});
+
+test('Servidor ainda na versão antiga não desliga nem estraga a cópia', async ({ n, k, novo }) => {
+  const c = await novo(); await dono(c); await c.muda('W'); await c.liga(); const antes = JSON.stringify(noServidor(n)), elo = await c.faz(() => cpLe().mestre); c.antigo = true;
+  await c.toca('cp-agora'); await c.diz('Não consegui guardar agora'); await c.toca('cp-desliga'); await c.toca('ask-yes'); await c.diz('não respondeu direito');
+  assert.equal(await c.faz(() => cpLe().mestre), elo, 'Continua ligada'); assert.equal(k.chaves.length, 1, 'E a chave continua no celular'); assert.equal(JSON.stringify(noServidor(n)), antes);
 });
 
 test('Apagar os dados do celular deixa a cópia no servidor, e a janela diz isso', async ({ n, novo }) => {

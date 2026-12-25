@@ -35,8 +35,8 @@ async function cpDigital(id) {
 function cpTiraChave(id) { window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: location.hostname, credentialId: id })?.catch(() => {}) }
 function cpMotivo(e) {
   if (e.name === 'NotAllowedError' || e.name === 'AbortError') return 'A digital não foi confirmada. Nada mudou.';
-  const n = cpCod(e), t = { 'sem prf': 'O cofre de senhas deste celular não serve para a cópia.', 'sem espaço': 'Este celular está sem espaço. Nada mudou.', 'sem internet': 'Não consegui falar com o servidor. Confira a internet.' }[e.message];
-  if (t || n) return t || { 404: 'Nenhuma cópia guardada com esta digital.', 429: 'O servidor chegou ao limite de hoje. Tente amanhã.' }[n] || 'O servidor não respondeu direito. Tente mais tarde.';
+  const n = cpCod(e), t = { 'sem prf': 'O gerenciador de senhas deste celular não serve para a cópia. Use o ' + (iOS ? 'da Apple.' : 'do Google.'), 'sem espaço': 'Este celular está sem espaço. Nada mudou.', 'sem internet': 'Não consegui falar com o servidor. Confira a internet.' }[e.message];
+  if (t || n) return t || { 410: 'Nenhuma cópia guardada com esta digital.', 429: 'O servidor chegou ao limite de hoje. Tente amanhã.' }[n] || 'O servidor não respondeu direito. Tente mais tarde.';
   logError('cópia: ' + e.message); return 'Não deu certo. Tente de novo.';
 }
 
@@ -58,15 +58,17 @@ async function cpGuarda(ja, saindo) {
   cpMexeu = false;
   const marca = await ligResumo(JSON.stringify({ ...state, photos: 0, photoTrash: 0 }));
   if (!ja && marca === c.marca) return false;
+  const { nova, ...resto } = c, x = { celular: c.celular, vez };
   try {
-    const k = await cpChaves(c), x = { celular: c.celular, vez };
+    const k = await cpChaves(c);
     const rotulo = await ligFecha(k.dados, JSON.stringify({ nome: await cpCelular(), plantoes: state.shifts.length, tarefas: state.tasks.filter(i => !i.archived).length }), cpLacre('rotulo', x));
     const corpo = await ligFecha(k.dados, new Uint8Array(await cpPassa(textoBackup(), new CompressionStream('gzip')).arrayBuffer()), cpLacre('corpo', x));
-    await cpFala('guardar', k, { ...x, rotulo, corpo }, chaveDono() ? cabecaDono() : {});
-    cpErro = ''; cpPoe({ ...c, em: vez, marca, peso: corpo.length }); return true;
+    await cpFala('guardar', k, { ...x, rotulo, corpo, nova }, chaveDono() ? cabecaDono() : {});
+    cpErro = ''; cpPoe({ ...resto, em: vez, marca, peso: corpo.length }); return true;
   } catch (e) {
     const n = cpCod(e); cpMexeu = true; cpTentou = vez; cpErro = n === 413 ? 'grande' : e.message === 'sem internet' ? 'internet' : 'servidor';
-    if (n === 404) { cpErro = 'sumiu'; cpPoe(null); if (c.em) toast('A cópia não está mais no servidor. Para voltar a guardar, ligue de novo.') }
+    // Saiu do servidor: a chave daqui não abre mais nada. Voltar a guardar com ela faria uma cópia que ninguém abre.
+    if (n === 410) { cpErro = 'sumiu'; cpPoe(null); cpTiraChave(c.cred); if (!ja || !nova) toast('Cópia desligada: ela não está no servidor. Para voltar a guardar, ligue de novo.') }
     else if (!n && cpErro === 'servidor') logError('cópia: ' + e.message);
     return false;
   } finally { cpDesenha() }
@@ -84,28 +86,35 @@ async function cpLiga() {
     if (nova.getClientExtensionResults().prf?.enabled === false) throw new Error('sem prf');
     // A segunda vez prova que a chave abre mesmo. Tem cofre de senhas que cria e depois não abre, e aí a cópia seria inútil.
     toast('Mais uma vez, para conferir que ela abre');
-    cpPoe(await cpDigital(nova.rawId)); if (!cpLe()) throw new Error('sem espaço');
+    cpPoe({ ...await cpDigital(nova.rawId), nova: true }); if (!cpLe()) throw new Error('sem espaço');
   } catch (e) { if (id) cpTiraChave(id); return toast(cpMotivo(e)) }
   cpErro = ''; const foi = await cpManda(true);
-  if (cpErro === 'sumiu') { cpErro = ''; cpTiraChave(id); toast('A senha do dono mudou. Entre de novo em Quem usa o app.') }
+  if (cpErro === 'sumiu') { cpErro = ''; toast('A senha do dono mudou. Entre de novo em Quem usa o app.') }
   else toast(foi ? 'Cópia ligada' : 'Cópia ligada, mas a primeira ainda não foi. O app tenta de novo sozinho.');
   render();
 }
-// Apaga só o que é deste celular. A chave continua no cofre enquanto abrir a cópia de outro.
-async function cpDesliga() {
-  await cpOcupado; const c = cpLe(); if (!c) return render();
-  try { if ((await cpFala('apagar', await cpChaves(c), { celular: c.celular })).vazia) cpTiraChave(c.cred) }
-  catch (e) { if (cpCod(e) !== 404) return toast(cpMotivo(e)); cpTiraChave(c.cred) }
-  cpPoe(null); cpErro = ''; render(); toast('Cópia apagada do servidor');
+async function cpAgora() {
+  if (semUso()) return toast('Este celular está sem dados para guardar. Para ter os seus, toque em Trazer de volta.');
+  if (await cpManda(true)) toast('Cópia guardada'); else if (cpLe()) toast('Não consegui guardar agora. O app tenta de novo sozinho.');
 }
-async function cpTraz() {
-  let c = cpLe();
+// Apaga o que é deste celular. Se sobrou cópia de outro, pergunta: a chave continua no gerenciador de senhas enquanto abrir alguma.
+async function cpDesliga() {
+  if (!await perguntar('Desligar a cópia?', 'O que este celular guardou no servidor é apagado agora. Seus dados continuam aqui.', 'Desligar')) return;
+  await cpOcupado; const c = cpLe(); if (!c) return render();
+  const k = await cpChaves(c), apaga = async mais => { const { vazia } = await cpFala('apagar', k, mais).catch(e => { if (cpCod(e) === 410) return { vazia: true }; throw e }); if (vazia) cpTiraChave(c.cred); return vazia };
   try {
-    if (!c) { if (!await cpPode()) return; c = await cpDigital() }
-    const k = await cpChaves(c), l = [], conta = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
-    for (const x of (await cpFala('listar', k)).copias) l.push({ ...JSON.parse(await ligAbreTexto(k.dados, x.rotulo, cpLacre('rotulo', x))), id: x.id, vez: x.vez });
+    const vazia = await apaga({ celular: c.celular }); cpPoe(null); cpErro = ''; render(); toast('Cópia apagada do servidor');
+    if (!vazia && await perguntar('Apagar também as do outro celular?', 'O servidor ainda tem cópias que outro celular seu guardou com a mesma digital.', 'Apagar')) { await apaga({ tudo: true }); toast('Tudo apagado do servidor') }
+  } catch (e) { toast(cpMotivo(e)) }
+}
+// Pede sempre a digital, mesmo com a cópia ligada: a conta pode ter a chave de outro celular, e quem escolhe é a pessoa.
+async function cpTraz() {
+  if (!await cpPode()) return;
+  try {
+    const c = await cpDigital(), k = await cpChaves(c), l = [], conta = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+    for (const x of (await cpFala('listar', k)).copias) l.push({ ...JSON.parse(await ligAbreTexto(k.dados, x.rotulo, cpLacre('rotulo', x))), id: x.id, em: x.em });
     cpAberta = { c, k };
-    modal('Cópias no servidor', l.map(x => '<div class="uso-row"><span><b>' + esc(x.nome) + ' · ' + dateTimeBR(x.vez) + '</b><small>' + [conta(x.plantoes, 'plantão', 'plantões'), conta(x.tarefas, 'tarefa', 'tarefas')].join(' · ') + '</small></span>' + btn('Trazer', 'cp-escolhe', 'data-id="' + x.id + '"', 'small') + '</div>').join('') + '<p class="mini muted">' + (semUso() ? 'Este celular ainda está sem uso: ele fica igual ao da cópia, com as configurações.' : 'Junta com os dados deste celular. Não apaga nada.') + '</p>');
+    modal('Cópias no servidor', l.map(x => '<div class="uso-row"><span><b>' + esc(x.nome) + ' · ' + dateTimeBR(x.em) + '</b><small>' + [conta(x.plantoes, 'plantão', 'plantões'), conta(x.tarefas, 'tarefa', 'tarefas')].join(' · ') + '</small></span>' + btn('Trazer', 'cp-escolhe', 'data-id="' + x.id + '"', 'small') + '</div>').join('') + '<p class="mini muted">' + (semUso() ? 'Este celular ainda está sem uso: ele fica igual ao da cópia, com as configurações.' : 'Junta com os dados deste celular. Não apaga nada.') + '</p>');
   } catch (e) { toast(cpMotivo(e)) }
 }
 async function cpEscolhe(id) {
@@ -133,8 +142,8 @@ function cpAction(a, el) {
   if (a === 'cp-liga') vai(cpLiga);
   if (a === 'cp-traz') vai(cpTraz);
   if (a === 'cp-escolhe') vai(() => cpEscolhe(+el.dataset.id));
-  if (a === 'cp-agora') vai(async () => { if (await cpManda(true)) toast('Cópia guardada'); else if (cpLe()) toast('Não consegui guardar agora. O app tenta de novo sozinho.') });
-  if (a === 'cp-desliga') perguntar('Desligar a cópia?', 'O que este celular guardou no servidor é apagado agora. Seus dados continuam aqui.', 'Desligar').then(ok => { if (ok) vai(cpDesliga) });
+  if (a === 'cp-agora') vai(cpAgora);
+  if (a === 'cp-desliga') cpDesliga();
   return true;
 }
 setInterval(() => { if (document.visibilityState === 'visible') cpManda() }, 6e4);

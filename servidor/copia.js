@@ -15,15 +15,17 @@ async function abre(req, max) {
   return nome && senha ? { d, nome, senha: await resumo(senha) } : null;
 }
 const copia = (env, nome) => env.COPIA.getByName(nome);
-const naoTem = diz => diz({ erro: 'cópia' }, 404), torto = diz => diz({ erro: 'formato' }, 400);
+// 410 é só para cópia que não existe (ou senha errada). Assim o app não confunde com um servidor que ainda não tem estas rotas, que responde 404.
+const naoTem = diz => diz({ erro: 'cópia' }, 410), torto = diz => diz({ erro: 'formato' }, 400);
 
 export const ROTAS_COPIA = {
-  // Em teste: cópia nova só nasce com a chave do dono. Depois disso vale a senha da cópia, porque o celular novo ainda não tem a do dono.
+  // Cópia nova só nasce quando o celular diz que acabou de ligar, e com a chave do dono enquanto está em teste. A que foi apagada não volta sozinha:
+  // a chave da digital também já saiu do celular, e ninguém abriria. Depois de nascer, vale só a senha da cópia.
   'POST /copia/guardar': async (req, env, diz) => {
     const p = await abre(req, MAX_COPIA), d = p?.d;
     if (!p || !texto(d.celular, CELULAR) || !Number.isSafeInteger(d.vez) || !texto(d.rotulo, ROTULO) || !texto(d.corpo, TRANCADO) || d.corpo.length > MAX_CORPO) return torto(diz);
     if (await gastaLugar(env, req, 'copia', POR_LUGAR, POR_DIA)) return diz({ erro: 'limite do dia' }, 429);
-    return await copia(env, p.nome).guardar(p.senha, d, await ehDono(req, env)) ? diz({ ok: true }) : naoTem(diz);
+    return await copia(env, p.nome).guardar(p.senha, d, d.nova === true && await ehDono(req, env)) ? diz({ ok: true }) : naoTem(diz);
   },
   'POST /copia/listar': async (req, env, diz) => {
     const p = await abre(req);
@@ -39,8 +41,8 @@ export const ROTAS_COPIA = {
   },
   'POST /copia/apagar': async (req, env, diz) => {
     const p = await abre(req);
-    if (!p || !texto(p.d.celular, CELULAR)) return torto(diz);
-    const r = await copia(env, p.nome).apagar(p.senha, p.d.celular);
+    if (!p || p.d.tudo !== true && !texto(p.d.celular, CELULAR)) return torto(diz);
+    const r = await copia(env, p.nome).apagar(p.senha, p.d.tudo === true ? null : p.d.celular);
     return r ? diz(r) : naoTem(diz);
   },
 };
@@ -51,9 +53,9 @@ export class Copia extends DurableObject {
 
   async minha(senha) { return (await this.ctx.storage.get('s'))?.senha === senha; }
 
-  async guardar(senha, { celular, vez, rotulo, corpo }, dono) {
+  async guardar(senha, { celular, vez, rotulo, corpo }, nova) {
     if (!await this.minha(senha)) {
-      if (!dono || await this.ctx.storage.get('s')) return false;
+      if (!nova || await this.ctx.storage.get('s')) return false;
       this.sql('CREATE TABLE IF NOT EXISTS copias (id INTEGER PRIMARY KEY, celular TEXT, dia TEXT, em INTEGER, vez INTEGER, rotulo TEXT, corpo TEXT, UNIQUE (celular, dia))');
       await this.ctx.storage.put('s', { senha });
     }
@@ -70,10 +72,10 @@ export class Copia extends DurableObject {
 
   async trazer(senha, id) { return await this.minha(senha) && this.sql('SELECT celular, vez, corpo FROM copias WHERE id = ?', id)[0] || null; }
 
-  // Tira as deste celular. Sem nenhuma, não sobra nada: `vazia` avisa o app de que a chave da digital não serve mais.
+  // Tira as deste celular, ou todas. Sem nenhuma, não sobra nada: `vazia` avisa o app de que a chave da digital não serve mais.
   async apagar(senha, celular) {
     if (!await this.minha(senha)) return null;
-    this.sql('DELETE FROM copias WHERE celular = ?', celular);
+    this.sql(celular ? 'DELETE FROM copias WHERE celular = ?' : 'DELETE FROM copias', ...(celular ? [celular] : []));
     const vazia = !this.sql('SELECT COUNT(*) AS n FROM copias')[0].n;
     if (vazia) await this.alarm();
     return { vazia };
