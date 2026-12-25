@@ -69,6 +69,8 @@ if(a==='open-shift-id'){state.currentShiftId=el.dataset.id;taskFilter='';save();
 if(a==='undo'){if(undoSnap&&undoAfter&&undoKey()!==undoAfter){undoSnap=null;undoAfter=null;toast('Não deu para desfazer: você mudou outra coisa depois. Desfaça à mão.');return}if(undoSnap){const keep=state.photos;state=JSON.parse(undoSnap);const ids=new Set(state.photos.map(p=>p.id));keep.forEach(p=>{if(!ids.has(p.id))state.photos.push(p)});undoSnap=null;undoVolta?.();undoVolta=null;save();render();toast('Desfeito')}return}
 if(a==='check-update'){checkUpdate(true);return}
 if(a==='apply-update'){aplicaUpdate(el);return}
+// Volta para a tela de onde a pessoa veio. Aberta direto (atalho do ícone, aviso), não há de onde: vai para a tela de cima.
+if(a==='voltar'){if(history.state?.de)history.back();else go({quadro:'dupla',duplavoz:'desenvolvedor'}[view]||'mais');return}
 if(a==='go'){if(el.dataset.view==='rotas'&&el.dataset.filter)routeFilter=el.dataset.filter;if(el.dataset.view==='tarefas'&&el.dataset.filter)taskFilter=el.dataset.filter;if(el.dataset.view==='dupla'&&el.dataset.filter)checkFilter=el.dataset.filter;go(el.dataset.view);return}
 if(a==='ask-yes'||a==='ask-no'){const r=askRes;askRes=null;document.querySelector('#modal-root').innerHTML='';r?.(a==='ask-yes');return}
 if(a==='close'){askRes?.(false);askRes=null;stopCam();document.querySelector('#modal-root').innerHTML='';render();return}

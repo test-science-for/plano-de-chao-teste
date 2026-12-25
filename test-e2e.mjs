@@ -346,7 +346,70 @@ await test('Arquivo particular: validade ao lado do item, check-list curto no lu
   assert.match(await row.locator('.vt').textContent(), /^2h\?$/);
   assert.notEqual(await row.evaluate(e => getComputedStyle(e).backgroundColor), await row.evaluate(e => { const d = document.createElement('div'); d.style.background = 'var(--accent)'; e.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c }), 'validade curta não pinta a linha de limão');
   await more(page, 'validades');
-  assert.match(await page.locator('.v-row').first().textContent(), /Produto teste.*30 min/);
+  assert.equal(await page.locator('.vd').first().locator('.vd-t').textContent(), '30 min');
+  assert.equal(await page.locator('.vd').first().locator('.v-row').textContent(), 'Produto teste');
+});
+
+await test('Validades: cada tempo aparece uma vez, com os produtos dele ao lado', async page => {
+  const muitos = [...'ABCDEFGHIJKLMNOPQRSTU'].map(l => ({ nome: 'Produto ' + l, horas: 4 }));
+  await page.evaluate(m => applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }, { nome: 'Alface', horas: 2, confirmar: 'x' }, { nome: 'Queijo', horas: 12 }, { nome: 'Ovo', horas: 1 / 3 }, { nome: 'Nuggets', horas: 0.333 }, { nome: 'Pão', horas: 1.5 }, ...m] } }, 'Teste'), muitos);
+  await more(page, 'validades');
+  const grupos = () => page.locator('.vd').evaluateAll(l => l.map(g => [g.querySelector('.vd-t').textContent, [...g.querySelectorAll('.v-row')].map(r => r.querySelector('span').textContent)]));
+  assert.deepEqual(await grupos(), [['20 min', ['Nuggets', 'Ovo']], ['1,5h', ['Pão']], ['2h', ['Alface', 'Tomate']], ['4h', muitos.map(p => p.nome)], ['12h', ['Queijo']]], 'do menor tempo para o maior, em ordem alfabética');
+  const linha = nome => page.locator('.v-row', { hasText: nome });
+  assert.equal(await linha('Alface').textContent(), 'Alfacea confirmar', 'escrito, e não um ? solto');
+  assert.equal(await linha('Alface').getAttribute('aria-label'), 'Alface, 2h, a confirmar', 'quem ouve a tela ouve o tempo junto do nome');
+  assert.equal(await linha('Tomate').getAttribute('aria-label'), 'Tomate, 2h');
+  // Rolando um tempo com muitos produtos, o tempo continua à vista, logo abaixo do topo.
+  const m = await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); // a tela entra deslizando
+    const g = [...document.querySelectorAll('.vd')].find(x => x.querySelector('.vd-t').textContent === '4h'), t = g.querySelector('.vd-t span');
+    scrollTo(0, g.getBoundingClientRect().top + scrollY + 300); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const topo = document.querySelector('.topbar').getBoundingClientRect().bottom, a = t.getBoundingClientRect(), cx = g.closest('.item-box').getBoundingClientRect();
+    return { rolou: scrollY > 300, abaixo: a.top - topo, dentro: a.left >= cx.left && a.right <= g.querySelector('.v-row').getBoundingClientRect().left + 1, alturas: Math.min(...[...document.querySelectorAll('.v-row')].map(r => r.offsetHeight)) };
+  });
+  assert.equal(m.rolou, true); assert.ok(m.abaixo >= 0 && m.abaixo < 12, 'tempo preso logo abaixo do topo: ' + m.abaixo); assert.equal(m.dentro, true, 'o tempo cabe na coluna dele'); assert.ok(m.alturas >= 40, 'toque de 40 px: ' + m.alturas);
+  // Mudou o tempo, o produto muda de lugar.
+  await linha('Tomate').click();
+  await page.locator('#modal-root input[name=validade]').fill('20 min');
+  await page.locator('[data-action="save-vprod"]').click();
+  assert.deepEqual((await grupos())[0], ['20 min', ['Nuggets', 'Ovo', 'Tomate']]);
+});
+
+await test('Seta de voltar: nas telas que abrem pelo Menu, e volta para onde a pessoa estava', async page => {
+  const seta = page.locator('.topbar [data-action="voltar"]'), em = v => page.waitForFunction(x => view === x && !!document.querySelector('#app h1'), v);
+  await page.evaluate(() => { state.settings.dev = true; applyPrivate({ format: 'plano-de-chao-particular', versao: 1, validades: { itens: [], produtos: [{ nome: 'Tomate', horas: 2 }] } }, 'Teste') });
+  for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais']) { await nav(page, v); assert.equal(await seta.isVisible(), false, v + ' já está na barra de baixo'); }
+  const telas = await page.locator('.quick[data-view]').evaluateAll(l => l.map(x => x.dataset.view));
+  assert.ok(telas.length >= 7, telas.join());
+  for (const v of telas) {
+    await more(page, v);
+    assert.equal(await seta.isVisible(), true, 'seta em ' + v);
+    await seta.click(); await em('mais');
+    assert.equal(await seta.isVisible(), false);
+  }
+  // Mesma linha e mesmo tamanho do botão do outro lado, sem tirar o nome do meio.
+  await more(page, 'validades');
+  const p = await page.evaluate(() => ['.voltar', '#theme-btn', '.brand'].map(s => { const r = document.querySelector('.topbar ' + s).getBoundingClientRect(); return [r.left, innerWidth - r.right, r.top, r.width, r.height].map(Math.round) }));
+  assert.equal(p[0][0], p[1][1], 'mesma distância da borda'); assert.deepEqual(p[0].slice(2), p[1].slice(2)); assert.ok(Math.abs(p[2][0] - p[2][1]) <= 1, 'nome no meio: ' + p[2]);
+  assert.equal(await seta.getAttribute('aria-label'), 'Voltar');
+  // De onde abriu é para onde volta, com a tela na mesma altura.
+  await nav(page, 'plantao');
+  await page.evaluate(() => { document.querySelector('#app').insertAdjacentHTML('beforeend', '<button data-action="go" data-view="historico" id="t-ir">ir</button>') });
+  await page.locator('#t-ir').click(); await em('historico'); await seta.click(); await em('plantao');
+  await page.setViewportSize({ width: 360, height: 420 });
+  await nav(page, 'mais');
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.locator('.quick[data-view="historico"]').click(); await em('historico');
+  assert.equal(await page.evaluate(() => scrollY), 0, 'tela nova abre no começo');
+  await seta.click(); await em('mais');
+  await page.waitForFunction(() => Math.abs(scrollY - 150) < 3);
+  // Dentro da Dupla, volta para a Dupla.
+  await more(page, 'dupla'); await page.evaluate(() => go('quadro'));
+  await seta.click(); await em('dupla'); await seta.click(); await em('mais');
+  // Aberta direto pelo atalho do ícone ou por um aviso, não há para onde voltar: vai ao Menu.
+  await page.goto(url + '?go=dupla'); await em('dupla');
+  await seta.click(); await em('mais');
 });
 
 await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e um padrão novo não apaga', async page => {
@@ -389,7 +452,7 @@ await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e 
   assert.match(await page.locator('#modal-root .modal').textContent(), /UHC/);
   await page.locator('#modal-root input[name=validade]').fill('45 min');
   await page.locator('[data-action="save-vprod"]').click();
-  assert.match(await page.locator('.v-row', { hasText: 'Produto teste' }).textContent(), /45 min$/, 'tempo novo, sem o ?');
+  assert.equal(await page.locator('.v-row', { hasText: 'Produto teste' }).getAttribute('aria-label'), 'Produto teste, 45 min', 'tempo novo, já confirmado');
   // No celular novo, o backup traz os tempos dele.
   const m = await page.evaluate(() => mergeData({ ...state, validadesMinhas: { itens: {}, produtos: {} } }, JSON.parse(JSON.stringify(state))).validadesMinhas);
   assert.equal(m.itens['rota hora a hora|molho cheddar novo'], '');
@@ -1916,7 +1979,7 @@ await test('Validades: número sozinho segue a unidade que já estava', async pa
     state.validadesMinhas = { itens: { 'rota teste|queijo': '10 min', 'rota teste|bacon': '3 dias', 'rota teste|molho': '2h' }, produtos: {} }; save();
   });
   await more(page, 'validades');
-  const produto = async (nome, v) => { await page.locator('.v-row', { hasText: nome }).click(); await page.locator('#modal-root [name=validade]').click(); await page.keyboard.type(v); await page.locator('[data-action="save-vprod"]').click(); return page.locator('.v-row', { hasText: nome }).locator('.vt').textContent(); };
+  const produto = async (nome, v) => { await page.locator('.v-row', { hasText: nome }).click(); await page.locator('#modal-root [name=validade]').click(); await page.keyboard.type(v); await page.locator('[data-action="save-vprod"]').click(); return page.locator('.vd', { has: page.locator('.v-row', { hasText: nome }) }).locator('.vd-t').textContent(); };
   assert.equal(await produto('Pão na chapa', '15'), '15 min', 'era 10 min: 15 é 15 min, não 15 horas');
   assert.equal(await lastToast(page), 'Validade: 15 min');
   assert.equal(await produto('Alface aberta', '3'), '3h'); assert.equal(await produto('Alface aberta', '30 min'), '30 min', 'com a unidade escrita, vale a escrita');

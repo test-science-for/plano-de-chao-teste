@@ -210,9 +210,26 @@ await test('Trocar a data tira o aviso de plantão repetido', async page => {
   await data.fill('2026-01-02');
   assert.equal(await page.locator('.dup-note').count(), 0);
 }, true);
-await test('Sobre o app tem Voltar no app instalado, e ele leva ao Menu', async page => {
-  await page.goto(url + 'sobre.html');
-  const v = page.locator('.voltar');
+await test('Seta de voltar: a tela de antes volta na mesma altura', async page => {
+  await fecha(page);
+  await page.setViewportSize({ width: 390, height: 460 });
+  await page.evaluate(() => { go('mais'); rolagem().scrollTo(0, 140); });
+  await page.locator('.quick[data-view="historico"]').click();
+  assert.equal(await page.evaluate(() => rolou()), 0);
+  await page.locator('.topbar .voltar').click();
+  await page.waitForFunction(() => view === 'mais' && Math.abs(rolou() - 140) < 3);
+  assert.equal(await page.locator('.topbar .voltar').isVisible(), false);
+}, true);
+await test('Sobre o app tem Voltar no app instalado, igual ao das outras telas, e ele leva ao Menu', async page => {
+  // Mesmo lugar, tamanho, borda, canto e cor da seta do app, em cada tema e canto.
+  const v = page.locator('.voltar'), cara = () => v.evaluate(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), s = getComputedStyle(e.querySelector('svg')); return [r.left, r.top, r.width, r.height, c.borderTopWidth, c.borderTopColor, c.borderTopLeftRadius, c.backgroundColor, c.color, c.boxShadow, s.width, s.strokeWidth].join(' ') });
+  for (const [theme, radius] of [['light', 'medio'], ['dark', 'reto'], ['light', 'redondo']]) {
+    await page.goto(url);
+    await page.evaluate(o => { document.querySelector('#modal-root').innerHTML = ''; Object.assign(state.settings, o); save(); applyTheme(); go('config'); }, { theme, radius });
+    const app = await cara();
+    await page.goto(url + 'sobre.html');
+    assert.equal(await cara(), app, theme + ' ' + radius);
+  }
   assert.equal(await v.isVisible(), true);
   const c = await v.boundingBox();
   assert.ok(c.width >= 44 && c.height >= 44);

@@ -18,7 +18,11 @@ function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(tit
 const rolagem=()=>iOS?document.querySelector('.app-shell'):window,rolou=()=>iOS?rolagem().scrollTop:scrollY;
 // O teclado do iPhone empurra a página para cima e às vezes não devolve.
 if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},120));
-function go(v){const nv=v!==view;if(nv){somAviso();history.pushState({v},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
+// Telas que não estão na barra de baixo: têm a seta de voltar no topo, e a barra marca o Menu.
+const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'];
+// Voltar deixa a tela na altura em que ela estava. O Android faz isso com a página; no iPhone quem rola é a caixa do app.
+const paradaEm={};
+function go(v){const nv=v!==view;if(nv){somAviso();paradaEm[view]=rolou();history.pushState({v,de:view},'');ordering=false}view=v;render();if(nv){const a=document.querySelector('#app');a.classList.remove('view-enter');void a.offsetWidth;a.classList.add('view-enter')}rolagem().scrollTo(0,0)}
 function btn(label,action,attrs='',kind=''){return '<button type="button" class="button '+kind+'" data-action="'+action+'" '+attrs+'>'+label+'</button>'}
 function icon(label,action,attrs=''){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(/^Edit/.test(label)?ic('edit'):/^(Excluir|Remover)/.test(label)?ic('trash'):/^Arquivar/.test(label)?ic('arch'):label)+'</button>'}
 function head(title,desc='',action=''){return '<div class="page-head"><div><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'}
@@ -43,7 +47,8 @@ const map={novidades,plantao,rotas,tarefas,lancamentos,relatorios,mais,historico
 if(drawnView===view&&app.firstChild){const t=document.createElement('div');t.innerHTML=html;morphKids(app,t)}else app.innerHTML=html;
 if(drawnView!==view)setTimeout(wakeSync,0);
 drawnView=view;
-document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'].includes(view)?'mais':view)));
+document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('is-active',x.dataset.view===(DO_MENU.includes(view)?'mais':view)));
+{const s=document.querySelector('.topbar .voltar');if(s)s.hidden=!DO_MENU.includes(view)}
 paintUpdate();
 hydratePhotos();
 if(view==='fotos'||view==='backup')updateStorage();
