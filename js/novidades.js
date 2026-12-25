@@ -3,7 +3,7 @@
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
 ['26/12/2026',
-['Tarefas','Repetir toda semana ou todo mês']],
+['Tarefas','A que repete mostra a última vez']],
 ['25/12/2026',
 ['Validades','Uma caixa para cada faixa de tempo'],
 ['Todas as telas','Seta de voltar no canto de cima','Seta e Voltar levam para a tela certa','A caixa que você abriu não fecha sozinha','Excluir na esquerda, Salvar na direita'],
@@ -12,7 +12,7 @@ const NOVIDADES=[
 ['Plantão','Avisos mais baixos, todos da mesma largura'],
 ['Lançar','Nome comprido do tipo aparece inteiro'],
 ['Leitor de tela','Cada botão diz o que é e de qual item'],
-['Tarefas','Sem plantão, avisa e oferece abrir um'],
+['Tarefas','Repetir toda semana ou todo mês','Sem plantão, avisa e oferece abrir um'],
 ['Dupla checagem','Item vencido não mostra mais o ✓'],
 ['Fotos','Compartilhar manda só as novas'],
 ['Lembretes','Produto perto de vencer'],

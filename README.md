@@ -152,6 +152,10 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.32 (PR 132)
+
+- **Última vez**: a tarefa que repete mostra embaixo o dia em que foi feita pela última vez ("última vez: terça, 22/12"), na lista e em Editar tarefa. Sai das marcações que já estavam guardadas (`ultimaVez`, no `js/tarefas.js`).
+
 ## v1.31 (PR 131)
 
 - **Tarefa que repete**: em Editar tarefas, cada uma pode ser de todo plantão (como antes), de um ou mais dias da semana, ou de um dia do mês. Mês sem aquele dia usa o último.
