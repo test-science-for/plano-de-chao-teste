@@ -164,6 +164,10 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.111 (PR 111)
+
+- iPhone: a barra de baixo não solta mais. A página fica parada e quem rola é `.app-shell` (`iphone.css`), porque o iOS deixava arrastar a tela inteira, com o topo e a barra. Para rolar pelo código, use `rolagem()` e `rolou()`, de `js/tela.js`, e não `scrollTo` ou `scrollY`. Android e computador não mudam.
+
 ## v0.110 (PR 110)
 
 Cinco consertos da avaliação da v0.109, escolhidos pelo dono.
