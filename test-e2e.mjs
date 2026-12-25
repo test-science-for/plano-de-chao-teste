@@ -251,6 +251,22 @@ await test('Restaurar backup com itens quebrados não trava o app', async page =
   await nav(page, 'plantao');
 });
 
+await test('Falha de espaço ao restaurar não anuncia sucesso nem troca os dados', async page => {
+  const r = await page.evaluate(() => {
+    state.routes.push({ id: 'local', name: 'Rota local', categories: ['Cozinha'], checkedBy: [] });
+    state.settings.inicio = '';
+    save();
+    const antes = JSON.stringify(state), backup = JSON.stringify({ format: 'plano-de-chao-backup', createdAt: now(), data: { ...state, routes: [...state.routes, { id: 'importada', name: 'Rota importada', categories: ['Cozinha'] }] } });
+    const particular = JSON.stringify({ format: 'plano-de-chao-particular', validades: { itens: [{ rota: 'Cozinha', item: 'Batata', validade: '24h' }] } });
+    const proto = Object.getPrototypeOf(localStorage), original = proto.setItem;
+    proto.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
+    let normal, privado;
+    try { normal = restoreBackup(backup); const aposNormal = JSON.stringify(state); privado = restoreBackup(particular); return { normal, privado, mesmoAposNormal: antes === aposNormal, mesmoAposPrivado: antes === JSON.stringify(state), aviso: document.querySelector('#toast').textContent }; }
+    finally { proto.setItem = original; }
+  });
+  assert.deepEqual(r, { normal: false, privado: false, mesmoAposNormal: true, mesmoAposPrivado: true, aviso: 'Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.' });
+});
+
 await test('Restaurar backup em celular novo traz as datas da Dupla checagem', async page => {
   await more(page, 'backup');
   const local = (await data(page)).checks;
@@ -1632,8 +1648,18 @@ await test('Voz: sem reconhecimento no navegador ou sem internet, usa o microfon
   await page.locator('[data-action="voz-para"]').click();
   assert.equal(await page.locator('.voz-bar').count(), 0);
   await comVoz(page);
+  assert.equal(await page.locator('#voz-texto').getAttribute('role'), 'status', 'estado anunciado para leitor de tela');
+  assert.equal(await page.locator('#voz-texto').getAttribute('aria-live'), 'polite');
   await page.evaluate(() => window.__voz.onerror({ error: 'network' }));
   assert.match(await page.locator('.voz-campo').textContent(), /Sem internet/);
+  await page.locator('[data-action="voz-para"]').click();
+  await page.locator('[data-action="voz-liga"]').click();
+  await page.evaluate(() => window.__voz.onerror({ error: 'not-allowed' }));
+  assert.match(await page.locator('.voz-campo').textContent(), /microfone está bloqueado/);
+  await page.locator('[data-action="voz-para"]').click();
+  await page.locator('[data-action="voz-liga"]').click();
+  await page.evaluate(() => window.__voz.onerror({ error: 'audio-capture' }));
+  assert.match(await page.locator('.voz-campo').textContent(), /Não encontrei um microfone/);
 });
 
 // iPhone instalado: sem reconhecimento no navegador, grava e o servidor devolve o texto. O microfone e o servidor são de mentira.
