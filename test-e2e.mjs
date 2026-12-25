@@ -631,6 +631,33 @@ await test('Mudar tempo de validade: em Editar rotas e em Validades, o ? some e 
   assert.equal(m.produtos['produto teste'], 0.75);
 });
 
+await test('Próximo trabalho (em teste): um cartão no lugar dos amarelos, com o mais atrasado primeiro', async page => {
+  await page.evaluate(() => {
+    const cat = periodList(shift()), x = new Date(Date.now() + 5 * 864e5), z = n => String(n).padStart(2, '0');
+    state.checks[state.checkCats[0]][0].date = z(x.getDate()) + '/' + z(x.getMonth() + 1) + '/' + String(x.getFullYear()).slice(2);
+    state.tasks = state.tasks.filter(t => !t.categories.includes(cat));
+    ['Ambientar pães', 'Lançar desperdício', 'Relatório de tempos'].forEach((name, i) => state.tasks.push({ id: 'px-' + i, name, categories: [cat], notes: '', archived: false, doneBy: [], doneAt: {}, times: [] }));
+    shift().createdAt = new Date(Date.now() - 185 * 6e4).toISOString(); state.reportSentAt = new Date(Date.now() - 65 * 6e4).toISOString();
+    state.settings.proximo = true; save(); go('plantao');
+  });
+  const card = page.locator('.prox'), amarelos = page.locator('#avisos-slot > section > .av-row:not(.is-red)');
+  assert.equal(await card.count(), 0, 'Sem o modo Desenvolvedor, a chave não vale'); assert.equal(await amarelos.count(), 2);
+  await page.evaluate(() => { state.settings.dev = true; state.settings.proximo = false; save(); go('desenvolvedor') });
+  await page.locator('[data-action="prox-liga"]').click(); assert.equal((await data(page)).settings.proximo, true);
+  await page.evaluate(() => go('plantao'));
+  assert.equal(await amarelos.count(), 0, 'O cartão entra no lugar dos amarelos'); assert.equal(await page.locator('#avisos-slot .av-row.is-red').count(), 1, 'O vermelho continua');
+  assert.equal(await page.evaluate(() => !!(document.querySelector('.now-tiles').compareDocumentPosition(document.querySelector('.prox')) & 4)), true, 'Fica embaixo dos três quadros');
+  assert.equal(await card.locator('h2').textContent(), 'Lançar desperdício'); assert.match(await card.locator('.prox-tag').textContent(), /^Atrasado 1 h 5 min$/);
+  await card.locator('summary').click(); assert.deepEqual(await card.locator('.av-row b').allTextContents(), ['Relatório de tempos', 'Ambientar pães']);
+  await card.locator('.button.primary').click(); assert.equal(await page.evaluate(() => view), 'lancamentos', 'Começar abre a tela do trabalho');
+  await page.evaluate(() => go('plantao')); await card.locator('.button', { hasText: 'Já fiz' }).click();
+  assert.equal(await card.locator('h2').textContent(), 'Relatório de tempos'); assert.equal(await card.locator('.prox-tag').textContent(), 'Atrasado 5 min'); assert.match(await card.locator('p').textContent(), /^Última às \d\d:\d\d$/);
+  await page.locator('[data-action="undo"]').click(); assert.equal(await card.locator('h2').textContent(), 'Lançar desperdício', 'Desfazer traz de volta');
+  await page.evaluate(() => { state.tasks.forEach(t => { if (/^px-[12]/.test(t.id)) { (t.doneBy = [shift().id]); t.doneAt = { [shift().id]: new Date().toISOString() } } }); save(); render() });
+  assert.equal(await card.locator('h2').textContent(), 'Ambientar pães'); assert.equal(await card.locator('.prox-tag').textContent(), 'Próximo trabalho');
+  await card.locator('.button', { hasText: 'Já fiz' }).click(); assert.equal(await card.count(), 0, 'Tudo feito: o cartão some');
+});
+
 await test('Avisos por turno: Diurno e Noturno têm listas próprias, sem misturar', async page => {
   const d = await data(page);
   const list = c => d.tasks.filter(t => t.categories.includes(c)).map(t => t.name);

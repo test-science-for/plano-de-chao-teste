@@ -126,7 +126,7 @@ function desenvolvedor() {
   if (!apDados) apAtualiza();
   if (!painelDados && !painelErro) lePainel();
   return head('Desenvolvedor') +
-    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Horário de pico com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + '</section>' +
+    '<section class="card"><h2>Em teste</h2><p class="mini muted">Só aparece aqui, para você testar antes de ir para todos.</p>' + btn(ic('mic') + '<span>Dupla com voz</span>', 'go', 'data-view="duplavoz"', 'primary wide voz-btn') + (SERVIDOR_AVISOS ? qdBotao() + btn(ic('cam') + '<span>Horário de pico com IA</span>', 'ri-abre', '', 'wide voz-btn') : '') + chaveRow('Próximo trabalho no Plantão', 'Um cartão no lugar dos avisos amarelos.', proxLigado(), 'prox-liga') + '</section>' +
     (SERVIDOR_AVISOS && chaveDono() ? caixa('dev-relatos', 'Relatos' + (painelDados?.relatos?.length ? ' · ' + painelDados.relatos.length : ''), relatosBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
@@ -168,6 +168,7 @@ function usoAction(a, el) {
     if (devTaps === 7) { devTaps = 0; state.settings.dev = true; save(); render(); toast('Tela Desenvolvedor liberada no Menu') }
     return true;
   }
+  if (a === 'prox-liga') { state.settings.proximo = !state.settings.proximo; save(); render(); toast(state.settings.proximo ? 'Ligado: veja no Plantão' : 'Os avisos amarelos voltaram'); return true }
   if (a === 'dev-off') { state.settings.dev = false; save(); go('mais'); toast('Tela Desenvolvedor escondida'); return true }
   if (a === 'uso-ver') { usoVer = el.dataset.filter; render(); return true }
   if (a === 'uso-aba') { usoAba = el.dataset.filter; render(); return true }
