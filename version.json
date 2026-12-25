@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.109.0-beta",
-  "build": "pwa-v118-android",
+  "version": "0.110.0-beta",
+  "build": "pwa-v119-android",
   "language": "pt-BR",
-  "notes": ["O app fica só na vertical."]
+  "notes": ["Tocar num número já deixa digitar por cima, e mais consertos em Relatórios, Lançar, Validades, Dupla e Plantão."]
 }

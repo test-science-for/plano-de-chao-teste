@@ -3,8 +3,8 @@
 if(!state.settings.semChecklist){state.tasks.forEach(t=>{if(/^check.?list$/.test(fold(t.name)))t.archived=true});state.settings.semChecklist=true;save()}
 // Avisos por turno: cada turno tem a sua lista em Tarefas, na ordem da rotina dele. Só cria a lista que falta.
 if(!state.settings.turnoListsV78){const T={Diurno:['Rota de validades','Estocagem'],Noturno:['Rota de validades','Estocagem','Ambientar pães (se necessário)','Atualizar Tabela Chart','Relatório de tempos']};for(const [c,l] of Object.entries(T))if(!state.taskCats.some(x=>fold(x)===fold(c))){state.taskCats.push(c);l.forEach(n=>state.tasks.push({id:uid(),name:n,categories:[c],notes:'',archived:false,doneBy:[],doneAt:{},times:[]}))}state.settings.turnoListsV78=true;save()}
-setInterval(()=>{remindTick();paintAvisos();paintPico();syncFechado()},20000);setTimeout(syncFechado,4000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){paintAvisos();paintPico();perguntaVelho();enviaNumeros()}});
+setInterval(()=>{remindTick();paintAvisos();paintPico();paintAgora();syncFechado()},20000);setTimeout(syncFechado,4000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){paintAvisos();paintPico();paintAgora();perguntaVelho();enviaNumeros()}});
 window.addEventListener('appinstalled',()=>{installEvent=null;appInstalled=true;if(matchMedia('(display-mode: standalone)').matches)return;modal('App instalado ✓','<p>O Plano de Chão já está na tela inicial do celular.</p><p class="muted">Feche esta aba do Chrome e abra pelo ícone do app. Seus dados vão junto.</p><div class="button-row modal-actions">'+btn('Entendi','close','','primary')+'</div>');if(view==='config')render()});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(!localStorage.getItem('plano-install-dismissed')&&!matchMedia('(display-mode: standalone)').matches)setTimeout(()=>modal('Instalar app','<p>Instale o Plano de Chão para abrir mais rápido.</p><div class="button-row">'+btn('Instalar','install-app','','primary')+btn('Agora não','dismiss-install')+'</div>'),700)});
 let appInstalled=false;

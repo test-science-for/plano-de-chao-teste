@@ -169,6 +169,19 @@ await test('A barra de baixo some enquanto o teclado está aberto', async page =
   await page.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; });
   assert.equal(await barra(), 'visible', 'janela fechada com o campo ainda em uso');
 }, true);
+await test('Tocar num número já deixa digitar por cima; o segundo toque só põe o cursor', async page => {
+  await fecha(page);
+  await page.evaluate(() => { state.shifts = [{ id: 'a', date: today(), period: 'dia', areas: {}, tempos: { last: { MFY: '49' } } }]; state.currentShiftId = 'a'; state.checks['Estoque seco'][0].date = '10/01/27'; go('relatorios'); });
+  const mfy = page.locator('.rb-last [data-report-key="MFY"]');
+  await mfy.tap(); await page.waitForTimeout(100); await page.keyboard.type('52');
+  assert.equal(await mfy.inputValue(), '52');
+  await mfy.tap(); await page.waitForTimeout(100);
+  assert.equal(await mfy.evaluate(x => x.selectionStart === x.selectionEnd), true, 'segundo toque não escolhe tudo de novo');
+  await page.evaluate(() => go('dupla'));
+  const data = page.locator('[data-check-date]').first();
+  await data.tap(); await page.waitForTimeout(100); await page.keyboard.type('15032027');
+  assert.equal(await data.inputValue(), '15/03/27');
+}, true);
 await test('Trocar a data tira o aviso de plantão repetido', async page => {
   await fecha(page);
   await page.evaluate(() => { state.shifts = [{ id: 'a', date: today(), period: 'dia', areas: {} }]; state.currentShiftId = null; go('plantao'); });

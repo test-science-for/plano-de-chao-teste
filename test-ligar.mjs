@@ -119,6 +119,25 @@ await test('Excluir, restaurar, ordenar, rodada, categoria e desmarcar passam pa
   await marca(b, 0); await b.faz(() => closeRound()); await troca(b, a); assert.equal((await a.dados()).rounds.length, 1); assert.equal(await marcados(a), 0); await iguais(a, b);
 });
 
+await test('Relatório: o número e o que entra no relatório passam para o outro, e plantão novo começa em branco nos dois', async (a, b) => {
+  await plantao(a); await liga(a, b);
+  await a.faz(() => go('relatorios')); await a.p.locator('.rb-last [data-report-key="MFY"]').fill('49'); await a.p.waitForFunction(k => localStorage.getItem(k).includes('"MFY":"49"'), KEY); await a.faz(() => document.activeElement.blur()); await troca(a, b);
+  await b.faz(() => go('relatorios')); assert.match(await b.faz(() => reportText()), /última hora\*\nMFY: 49✅/); assert.equal(await b.p.locator('.rb-last .pill').count(), 1);
+  await b.p.locator('.rb-last [data-report-section]').uncheck(); await troca(b, a);
+  assert.doesNotMatch(await a.faz(() => reportText()), /MFY/, 'Tirou do relatório num, saiu no outro'); await iguais(a, b);
+  const velho = await a.faz(() => state.currentShiftId); await plantao(b, '2026-12-24', 'noite'); await troca(b, a);
+  for (const c of [a, b]) { await c.faz(() => go('relatorios')); assert.notEqual(await c.faz(() => state.currentShiftId), velho); assert.equal(await c.p.locator('.rb-last [data-report-key="MFY"]').inputValue(), '', 'Em branco no ' + c.nome) }
+  assert.equal((await b.dados()).shifts.find(s => s.id === velho).tempos.last.MFY, '49', 'O plantão antigo guarda o dele'); await iguais(a, b);
+});
+
+await test('Renomear rota num leva os tempos de validade para o outro', async (a, b) => {
+  await plantao(a); await liga(a, b);
+  const item = await a.faz(() => { const c = state.routeCats[0], r = roundItems(c)[0]; vPoe(c, r.name, '10 min'); save(); return [c, r.name] }); await troca(a, b);
+  assert.equal(await b.faz(([c, n]) => vTempo(c, n), item), '10 min');
+  await b.faz(([c]) => { renomeiaCat('route', c, 'Rota nova'); save() }, item); await troca(b, a);
+  assert.equal(await a.faz(([, n]) => vTempo('Rota nova', n), item), '10 min'); assert.ok(!(await a.dados()).routeCats.includes(item[0])); await iguais(a, b);
+});
+
 await test('Desfazer desfaz só o que a pessoa fez, não o que veio do outro', async (a, b) => {
   await plantao(a); await liga(a, b); await marca(b, 3);
   await a.faz(() => { keepUndo(); state.tasks[0].notes = 'erro'; save(); undoToast('Mudou') }); await b.sync(); await a.sync();

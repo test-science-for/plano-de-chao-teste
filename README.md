@@ -164,6 +164,17 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.110 (PR 110)
+
+Cinco consertos da avaliação da v0.109, escolhidos pelo dono.
+
+- Regra comum: tocar num campo de número deixa o valor escolhido, e digitar troca (`escolheNum`, em `js/tela.js`). O segundo toque só põe o cursor. Vale também para validade e para as datas da Dupla.
+- Relatórios: os tempos são do plantão (`shift.tempos`, ou `state.avulso.tempos` sem plantão). Plantão novo começa em branco e o antigo guarda os dele. Digitou, o bloco entra no relatório (`noRel`); a caixinha tira e põe. A última hora já nasce aberta. A migração `temposV110` passa os tempos que estavam guardados para o plantão aberto e não apaga os campos antigos.
+- Lançar: "Lote salvo" tem Desfazer, que devolve também o que estava digitado (`undoVolta`). O total do Resumo é um campo: `corrigeTotal` mexe só na diferença, tira primeiro do que falta lançar e deixa faltando o que aumentou.
+- Validades: número sem unidade segue a que já estava (`vNorm(texto, antes)`). `renomeiaCat` leva tudo o que é guardado pelo nome da categoria: tempos, rodadas, lotes, datas, fotos, mensagem das fotos e lixeira.
+- Dupla: ano com 2 ou 4 números, digitar por cima sem desmarcar, Limpar pergunta antes e mantém o Desfazer, e "Data de hoje" mudada vale só naquele dia da loja (`settings.refDia`).
+- Plantão: Tarefas conta e abre a lista do turno (`listaTurno`); atrasada vale de qualquer lista, mas só no turno dela. Rotas mostra "Feito 20:03" até a hora seguinte (`valeNaHora`), mesmo depois de salvar a rodada. Rodada salva com item faltando mostra "16/17" e a hora. "Rota de validades" e "Estocagem" fecham sozinhas quando as rotas delas foram feitas (`fechaSozinha`), sem gravar nada na tarefa.
+
 ## v0.109 (PR 109)
 
 - O app fica só na vertical. No Android instalado, quem trava é o `orientation: portrait` do manifest. O iPhone ignora esse campo e não deixa o site travar a tela: com o celular deitado, `em-pe.js` cobre o app com "Vire o celular em pé" e sai sozinho ao virar. Vale no app e no Sobre, só em celular; computador e tablet não mudam. O teclado aberto não conta como deitado.
