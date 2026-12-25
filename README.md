@@ -1,6 +1,6 @@
 # Plano de Chão
 
-**Versão atual do código: v1.18.0-beta (APP_BUILD 126).** PWA mobile-first em português brasileiro para organizar plantões de cozinha.
+**Versão atual do código: v1.21.0-beta (APP_BUILD 127).** PWA mobile-first em português brasileiro para organizar plantões de cozinha.
 
 ## O que o app faz
 
