@@ -155,6 +155,7 @@ npm run test:velocidade
 ## v1.35 (PR 135)
 
 - Em teste, só com a chave ligada na tela Desenvolvedor: no Plantão, um cartão com o próximo trabalho (Já fiz e Começar) no lugar dos avisos amarelos. O mais atrasado vem primeiro, e o resto fica em "Depois". Os avisos vermelhos de validade não mudam.
+- A senha do dono não some mais da caixa quando a tela Desenvolvedor se redesenha sozinha no meio da digitação.
 
 ## v1.34 (PR 134)
 

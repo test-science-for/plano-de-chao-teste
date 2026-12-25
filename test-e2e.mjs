@@ -3059,7 +3059,7 @@ await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pess
   await page.evaluate(async () => { guardaNumeros({ ...numeros(), dia: '' }); numTentou = 0; await enviaNumeros() }); assert.deepEqual(mandou[2][1].erros, [], 'o mesmo erro não vai duas vezes');
   await page.evaluate(() => { state.settings.dev = true; openEdits.add('dev-painel'); save(); go('desenvolvedor') });
   const cx = page.locator('[data-edit="dev-painel"]');
-  await cx.locator('[name=senha]').fill('errada'); await cx.locator('[data-action="dono-entrar"]').click(); await page.locator('.toast', { hasText: 'Senha errada' }).waitFor();
+  await cx.locator('[name=senha]').fill('errada'); await page.evaluate(() => render()); assert.equal(await cx.locator('[name=senha]').inputValue(), 'errada', 'redesenhar a tela não apaga a senha que está sendo digitada'); await cx.locator('[data-action="dono-entrar"]').click(); await page.locator('.toast', { hasText: 'Senha errada' }).waitFor();
   await cx.locator('[name=senha]').fill('certa'); await cx.locator('[name=senha]').press('Enter'); await cx.getByText('9 celulares').first().waitFor();
   assert.equal(mandou.at(-1)[2], 'Bearer K'); assert.ok((await cx.textContent()).includes('<b>oi')); assert.ok(!(await page.evaluate(() => JSON.stringify(state))).includes('Bearer'), 'a chave fica fora do backup');
   senhaOk = false; await cx.locator('[data-action="painel-ler"]').click(); await cx.locator('[name=senha]').waitFor();
