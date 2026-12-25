@@ -60,3 +60,47 @@ jobs:
         env:
           HOME: /root
           IPHONE: webkit
+  atualizacao:
+    name: Atualização
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # as versões antigas do app vêm do histórico
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Celular numa versão antiga atualiza sem perder nada
+        run: npm run test:atualiza
+  acaso:
+    name: Toques ao acaso
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Milhares de toques sem ordem, com o Voltar no meio
+        run: npm run test:acaso
+  velocidade:
+    name: Velocidade
+    if: github.event_name == 'pull_request' # compara a PR com o main; depois de mesclada não há o que comparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # o main vem junto, como pai do commit testado
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: O app ficou mais pesado para abrir?
+        run: npm run test:velocidade

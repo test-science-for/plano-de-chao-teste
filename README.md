@@ -28,7 +28,14 @@ npm run lint
 npm run juiz
 npm run test:e2e
 npm run test:iphone
+npm run test:atualiza
+npm run test:acaso
+npm run test:velocidade
 ```
+
+- `test:atualiza`: celular parado em versões antigas (da v0.48 à anterior) atualiza sem perder dados, fotos nem o backup. Tira as versões antigas do histórico do git.
+- `test:acaso`: 4 mil toques sem ordem, com o Voltar no meio. Cada caminho tem um número; `SEMENTE=3` refaz só ele.
+- `test:velocidade`: compara com o main o que o celular baixa e o tempo para abrir. Avisa com 10% a mais para baixar, ou 25% e 0,1 s a mais para abrir.
 
 `npm test` também executa os testes do servidor, da ligação entre aparelhos e da cópia. O CI executa os testes de iPhone/WebKit na imagem Playwright indicada em `.github/workflows/testes.yml`. Testes simulados não substituem a validação de câmera, notificações ou autenticação biométrica em aparelhos físicos.
 

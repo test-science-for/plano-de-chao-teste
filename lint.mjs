@@ -10,6 +10,6 @@ const pasta = await mkdtemp(join(root, '.lint-')), soma = join(pasta, 'app-intei
 let status = 1;
 try {
   await writeFile(soma, (await Promise.all(partes.map(async f => '// ===== ' + f + '\n' + await readFile(join(root, f), 'utf8')))).join('\n'));
-  status = spawnSync('npx', ['biome', 'lint', soma, 'app.js', 'ocr.js', 'sw.js', 'sobre.js', 'juiz.mjs', 'lint.mjs', 'test-iphone.mjs'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' }).status ?? 1;
+  status = spawnSync('npx', ['biome', 'lint', soma, 'app.js', 'ocr.js', 'sw.js', 'sobre.js', 'juiz.mjs', 'lint.mjs', 'test-iphone.mjs', 'test-servidor.mjs', 'test-atualiza.mjs', 'test-acaso.mjs', 'test-velocidade.mjs'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' }).status ?? 1;
 } finally { await rm(pasta, { recursive: true, force: true }); }
 process.exit(status);
