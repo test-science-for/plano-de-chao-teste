@@ -1,7 +1,7 @@
 // Fala em texto, para o iPhone: o app instalado lá não tem reconhecimento de voz do navegador.
 // O áudio chega, vira texto e some junto com o pedido: nada é guardado nem escrito em registro.
-import { gasta } from './porta.js';
-const MODELO = '@cf/openai/whisper-large-v3-turbo', POR_DIA = 1500;
+import { gastaLugar } from './porta.js';
+const MODELO = '@cf/openai/whisper-large-v3-turbo', POR_DIA = 1500, POR_CELULAR = 400;
 export const MAX_VOZ = 520000; // 16 segundos em WAV de 16 kHz
 
 function base64(b) { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }
@@ -15,7 +15,8 @@ export async function voz(req, env, diz) {
   const b = new Uint8Array(await req.arrayBuffer());
   if (b.length > MAX_VOZ) return diz({ erro: 'grande demais' }, 413);
   if (b.length < 3000 || letras(b, 0) !== 'RIFF' || letras(b, 8) !== 'WAVE') return diz({ erro: 'formato' }, 400);
-  if (!await gasta(env, 'voz', POR_DIA)) return diz({ erro: 'limite do dia' }, 429);
+  const acabou = await gastaLugar(env, req, 'voz', POR_CELULAR, POR_DIA);
+  if (acabou) return diz({ erro: acabou === 'lugar' ? 'limite deste celular' : 'limite do dia' }, 429);
   try {
     const r = await env.AI.run(MODELO, { audio: base64(b), task: 'transcribe', language: 'pt', vad_filter: true, condition_on_previous_text: false, initial_prompt: dica(new Date(Date.now()).getUTCFullYear()) });
     const texto = String(r?.text || '').trim().slice(0, 600);

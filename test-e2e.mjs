@@ -34,6 +34,7 @@ let failed = 0;
 async function fresh({ shift = true, padrao = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
+  if (process.env.ESPERA) page.setDefaultTimeout(+process.env.ESPERA); // ESPERA=5000 desiste mais cedo, para quando o teste ainda está sendo escrito
   // O padrão da loja entra sozinho no app de verdade; nos testes ele fica de fora, menos no teste dele.
   if (!padrao) await page.route('**/padrao-loja.json*', r => r.fulfill({ status: 404 }));
   const errors = [];
@@ -98,6 +99,26 @@ await test('Abrir o plantão mostra a data, o Agora e o Resumo', async page => {
   assert.equal(await page.locator('.now-tile').count(), 3, 'sem atalho do Check-list (em teste)');
   assert.ok(await page.locator('text=Resumo da operação').isVisible());
 });
+
+{
+  const t = async page => {
+    await nav(page, 'tarefas');
+    const c = page.locator('.check[data-action="toggle-task"]').first();
+    await page.evaluate(() => { window.vibrou = 0; navigator.vibrate = () => { window.vibrou++; return true; }; });
+    await c.click();
+    assert.equal(await c.isChecked(), false, 'o que não é guardado não fica marcado');
+    assert.match(await page.locator('.modal').textContent(), /Nenhum plantão aberto/);
+    assert.equal(await page.evaluate(() => window.vibrou), 0);
+    assert.ok((await data(page)).tasks.every(x => !x.doneBy.length));
+    await page.locator('.modal [data-action="open-shift"]').click();
+    await page.locator('.modal [data-action="start-shift"]').click();
+    assert.equal(await page.evaluate(() => view), 'tarefas', 'continua em Tarefas');
+    await c.click(); assert.equal(await c.isChecked(), true);
+    assert.equal((await data(page)).tasks.filter(x => x.doneBy.length).length, 1);
+  };
+  t.options = { shift: false };
+  await test('Tarefas sem plantão aberto: avisa em vez de marcar, e abre o plantão ali mesmo', t);
+}
 
 await test('Marcar um item de rota avança a barra e fica salvo', async page => {
   await nav(page, 'rotas');
@@ -736,6 +757,79 @@ await test('Backup restaurado num celular novo traz rotas, tarefas e ordem', asy
   } finally { await other.ctx.close(); }
 });
 
+// Arquivo de backup igual ao que o app cria, a partir do celular `page`.
+const fazBackup = async page => { const t = await page.evaluate(() => JSON.stringify({ format: 'plano-de-chao-backup', createdAt: now(), data: { ...state, photos: [], photoTrash: [] } })); return { name: 'backup.txt', mimeType: 'text/plain', buffer: Buffer.from(t) } };
+const restaura = async (page, file) => { await more(page, 'backup'); await page.locator('#import-file').setInputFiles(file); await page.waitForFunction(() => /restaurado/.test(document.querySelector('#toast')?.textContent || '')); };
+
+await test('Backup em celular sem uso: fica igual ao do arquivo, com configurações, textos e lojas', async page => {
+  await page.evaluate(() => {
+    Object.assign(state.settings, { theme: 'dark', warnDays: 12, labor: { Cozinha: [[10, 1], [null, 2]] }, remindHourlyMin: 20 });
+    state.shareMsgs = { 'Rotas|Cozinha': 'Texto dele' }; lojaDe().atual = 'Loja A'; state.duplaLojas.outras['Loja B'] = { cats: ['Seco'], checks: { Seco: [{ id: 'b1', name: 'ARROZ', date: '01/02/28', done: true }] }, fora: {} };
+    state.routes = state.routes.slice(3); state.routes[0].name = 'Nome trocado por ele'; state.routes[0].checkedBy = [shift().id]; state.tasks[0].times = ['10:00'];
+    state.checks[state.checkCats[0]][0].date = '05/06/28'; save();
+  });
+  const antes = await data(page), file = await fazBackup(page);
+  // O padrão da loja entra sozinho, e um plantão vazio também não é uso.
+  const outro = await fresh({ padrao: true });
+  try {
+    await outro.page.waitForFunction(() => state.settings.padraoLoja);
+    await more(outro.page, 'backup');
+    assert.match(await outro.page.locator('#app').textContent(), /ainda está sem uso/);
+    await restaura(outro.page, file);
+    const depois = await data(outro.page);
+    for (const k of Object.keys(antes)) if (!['settings', 'shifts', 'validades', 'photos'].includes(k)) assert.deepEqual(depois[k], antes[k], k + ' voltou igual');
+    assert.ok(depois.shifts.some(s => s.id === antes.currentShiftId));
+    for (const k of ['theme', 'warnDays', 'labor', 'remindHourlyMin']) assert.deepEqual(depois.settings[k], antes.settings[k], k);
+    assert.equal(await outro.page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.className).then(t => /dark/.test(t)), true, 'a aparência também');
+    assert.ok(await outro.page.evaluate(k => JSON.parse(localStorage.getItem(k + ':antes-restaurar')).routes.length, KEY), 'guarda uma cópia do que havia');
+    // Agora está em uso: restaurar de novo junta, sem trocar o que ele mudou aqui.
+    await outro.page.evaluate(() => { state.settings.theme = 'light'; state.routes[0].name = 'Mudou depois'; save(); });
+    await restaura(outro.page, file);
+    const fim = await data(outro.page);
+    assert.equal(fim.settings.theme, 'light'); assert.equal(fim.routes[0].name, 'Mudou depois');
+    assert.deepEqual(outro.errors, []);
+  } finally { await outro.ctx.close(); }
+});
+
+await test('Backup em celular já usado: junta textos, lojas e marcações, sem repetir tarefa', async page => {
+  const velho = await page.evaluate(() => {
+    const s = shift(); state.shareMsgs = { 'Rotas|Cozinha': 'Do backup', 'Tarefas|SMP': 'Só no backup' };
+    lojaDe().outras['Loja B'] = { cats: [], checks: {}, fora: {} };
+    state.routes[0].checkedBy = [s.id]; state.routes[0].checkedAt = { [s.id]: now() };
+    const t = state.tasks.find(x => x.name === 'Estocagem' && x.categories[0] === 'Diurno'); t.doneBy = [s.id]; t.times = ['09:00']; save(); return s.id;
+  });
+  const file = await fazBackup(page), outro = await fresh();
+  try {
+    const meu = await outro.page.evaluate(() => { const s = shift(); state.shareMsgs = { 'Rotas|Cozinha': 'Deste celular' }; state.settings.theme = 'dark'; state.routes[1].checkedBy = [s.id]; state.logs.push({ id: 'l1', shiftId: s.id, type: 'Breaks', items: [], at: now() }); save(); return s.id; });
+    const n = (await data(outro.page)).tasks.length;
+    await restaura(outro.page, file);
+    const d = await data(outro.page), est = d.tasks.filter(t => t.name === 'Estocagem' && t.categories[0] === 'Diurno');
+    assert.equal(d.tasks.length, n, 'nenhuma tarefa em dobro'); assert.equal(est.length, 1);
+    assert.deepEqual(est[0].doneBy, [velho]); assert.deepEqual(est[0].times, ['09:00'], 'o que estava em branco vem do backup');
+    assert.deepEqual(d.routes[0].checkedBy, [velho], 'as marcações do plantão que voltou vêm junto'); assert.ok(d.routes[0].checkedAt[velho]);
+    assert.deepEqual(d.routes[1].checkedBy, [meu]); assert.equal(d.currentShiftId, meu);
+    assert.deepEqual(d.shareMsgs, { 'Rotas|Cozinha': 'Deste celular', 'Tarefas|SMP': 'Só no backup' });
+    assert.ok(d.duplaLojas.outras['Loja B']); assert.equal(d.settings.theme, 'dark'); assert.equal(d.logs.length, 1);
+    // Rodada salva zera as marcações: o mesmo backup, restaurado de novo, não marca o plantão que já está aqui.
+    await outro.page.evaluate(id => { state.routes[0].checkedBy = []; save(); }, velho);
+    await restaura(outro.page, file);
+    assert.deepEqual((await data(outro.page)).routes[0].checkedBy, []);
+  } finally { await outro.ctx.close(); }
+});
+
+await test('Backup com lembrete ligado: no celular novo, pede a permissão que falta', async page => {
+  await page.evaluate(() => { state.settings.remindPeak = true; save(); });
+  const file = await fazBackup(page), outro = await fresh({ shift: false });
+  try {
+    await outro.page.addInitScript(() => { window.pediu = 0; Object.defineProperty(Notification, 'permission', { get: () => window.pediu ? 'granted' : 'default' }); Notification.requestPermission = async () => { window.pediu++; return 'granted'; }; });
+    await outro.page.reload();
+    await restaura(outro.page, file);
+    await outro.page.locator('[data-action="permite-avisos"]').click();
+    await outro.page.waitForFunction(() => window.pediu === 1 && !document.querySelector('#modal-root').innerHTML);
+    assert.deepEqual(outro.errors, []);
+  } finally { await outro.ctx.close(); }
+});
+
 await test('Fotos recebidas da galeria vão para o lugar escolhido', async page => {
   await page.evaluate(async b64 => { const c = await caches.open('plano-share'); const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)); await c.put('./shared/1-0', new Response(new Blob([bin], { type: 'image/jpeg' }), { headers: { 'content-type': 'image/jpeg', 'x-name': 'galeria.jpg' } })); }, JPEG.toString('base64'));
   await page.goto(url + '?share=1');
@@ -785,6 +879,28 @@ await test('Pico escolhido pela hora vira a faixa do Resumo', async page => {
   await page.locator('.hour-btn.is-on').click();
   await page.locator('[data-action="save-shift"]').click();
   assert.equal((await data(page)).shifts[0].areas.Cozinha.peak || '', '', 'tocar de novo na hora marcada apaga');
+});
+
+await test('Compartilhar manda só as fotos novas; se todas já foram, oferece enviar de novo', async page => {
+  await nav(page, 'rotas');
+  await page.evaluate(() => { navigator.canShare = () => true; window.foi = []; navigator.share = async d => { window.foi.push(d.files.length); }; });
+  const poe = async n => { const ha = (await data(page)).photos.length; await page.locator('input.photo-capture').setInputFiles(Array.from({ length: n }, (_, i) => ({ name: `f${i}.jpg`, mimeType: 'image/jpeg', buffer: JPEG }))); await page.waitForFunction(([k, q]) => JSON.parse(localStorage.getItem(k)).photos.length === q, [KEY, ha + n]); };
+  const manda = async (alvo, foi) => { await page.locator(alvo).click(); await page.waitForFunction(f => JSON.stringify(window.foi) === JSON.stringify(f) && !document.querySelector('#modal-root').innerHTML, foi); };
+  const bar = '.photo-bar [data-action="share-photos"]';
+  await poe(2); await manda(bar, [2]);
+  await poe(1); await manda(bar, [2, 1]);
+  await page.locator(bar).click();
+  assert.match(await page.locator('.modal').textContent(), /3 fotos daqui já foram enviadas/);
+  await manda('.modal [data-action="reenvia"][data-q="ult"]', [2, 1, 1]);
+  await page.locator(bar).click();
+  await manda('.modal [data-action="reenvia"][data-q="todas"]', [2, 1, 1, 3]);
+  // Em Fotos, o grupo do plantão segue a mesma regra e diz quantas já foram.
+  await poe(2); await more(page, 'fotos');
+  assert.match(await page.locator('.foto-grupo summary').first().textContent(), /5 fotos · 3 enviadas/);
+  await manda('[data-action="fotos-share"]', [2, 1, 1, 3, 2]);
+  await page.locator('[data-action="fotos-share"]').click();
+  await page.locator('.modal [data-action="close"]').first().click();
+  assert.equal(await page.evaluate(() => window.foi.length), 5, 'fechar não envia nada');
 });
 
 await test('Reenviar o mesmo lote soma no histórico em vez de duplicar', async page => {
@@ -990,7 +1106,7 @@ await test('Backup aberto pelo Compartilhar (WhatsApp): pergunta, restaura e lim
   await putShared(p2, 'plano-de-chao-backup-2026-12-18.txt', 'text/plain', bk);
   await p2.goto(url + '?share=1');
   await p2.locator('[data-action="shared-backup-ok"]').waitFor();
-  assert.match(await p2.locator('.modal').textContent(), /Backup recebido[\s\S]*Não apaga nada/);
+  assert.match(await p2.locator('.modal').textContent(), /Backup recebido[\s\S]*fica igual ao do arquivo/, 'celular sem uso: diz o que vai acontecer');
   assert.ok(!(await data(p2)).routes.some(r => r.id === 'zap'), 'não restaura antes do toque');
   await p2.locator('[data-action="shared-backup-ok"]').click();
   await p2.waitForFunction(() => /restaurado/.test(document.querySelector('#toast').textContent));
@@ -2359,7 +2475,48 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
   await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.some(x => x[0] === '/avisos') && fechado()?.lista);
   await lem.locator('[data-action="toggle-remind-hourly"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[0] === '/apagar' && !fechado());
   await lem.locator('[data-action="test-notify"]').click(); await page.waitForFunction(() => window.pediu.at(-1)[1]?.lista?.some(x => x[1] === 'teste'));
+  // Servidor de uma versão atrás não conhece a validade: os outros lembretes vão do mesmo jeito.
+  const semValidade = await page.evaluate(async () => {
+    testeAt = 0; await sincronizando; const [y, m, d] = shift().date.split('-').map(Number); Date.now = () => new Date(y, m - 1, d, 18, 0, 30).getTime(); shift().createdAt = new Date(y, m - 1, d, 17).toISOString();
+    state.checks[state.checkCats[0]] = [{ id: 'v', name: 'Queijo', date: [d, m, y % 100].map(x => String(x).padStart(2, '0')).join('/') }]; Object.assign(state.settings, { remindDue: true, remindHourly: true }); window.pediu = []; guardaFechado({});
+    const antes = falaServidor; falaServidor = async (c, x) => { await antes(c, x); if (c === '/avisos' && x.lista.some(i => i[1] === 'validade')) throw new Error('servidor de avisos 400'); return { ok: true } };
+    const ok = await syncFechado(true); falaServidor = antes; state.settings.remindDue = false; return { ok, l: window.pediu.filter(x => x[0] === '/avisos').map(x => [x[1].lista.some(i => i[1] === 'validade'), x[1].lista.length]) };
+  });
+  assert.equal(semValidade.ok, true); assert.equal(semValidade.l.length, 2); assert.ok(semValidade.l[0][0] && !semValidade.l[1][0] && semValidade.l[1][1] === semValidade.l[0][1] - 1);
+  await page.evaluate(() => { state.settings.remindHourly = false; });
   assert.equal(await page.evaluate(async () => { testeAt = 0; await sincronizando; await syncFechado(); state.settings.remindPeak = true; falaServidor = async () => { window.falhas = (window.falhas || 0) + 1; throw new Error('fora') }; await syncFechado(); await syncFechado(); return window.falhas }), 1, 'falhou: não insiste a cada volta');
+});
+
+// Datas contadas a partir do dia do plantão, no formato da Dupla.
+const naDupla = (page, itens, abriu = '17:40') => page.evaluate(([itens, abriu]) => {
+  const sh = shift(), [y, m, d] = sh.date.split('-').map(Number), [h, mi] = abriu.split(':').map(Number); sh.period = 'noite'; sh.createdAt = new Date(y, m - 1, d, h, mi, 20).toISOString();
+  const br = n => { const t = new Date(y, m - 1, d + n); return [t.getDate(), t.getMonth() + 1, t.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') }, c = state.checkCats[0];
+  state.checkCats.forEach(k => { state.checks[k] = [] }); state.checks[c] = itens.map(([name, n], i) => ({ id: 'v' + i, name, date: n === null ? '' : br(n), done: false }));
+  Object.assign(state.settings, { remindPeak: false, remindHourly: false, remindReport: false, remindTasks: false, remindDue: true }); save();
+  return { c, l: agenda(new Date(y, m - 1, d, 18).getTime()).map(x => [x.tipo, timeBR(new Date(x.at)), x.title, x.body, x.go]) };
+}, [itens, abriu]);
+await test('Lembrete de validade: uma vez por plantão, com o que vence até amanhã', async page => {
+  let r = await naDupla(page, [['MOLHO TASTY', 0], ['Sal', 2], ['Sem data', null], ['Parado', -9]]);
+  assert.deepEqual(r.l, [['validade', '19:00', 'Molho tasty vence hoje', r.c, 'dupla']]);
+  r = await naDupla(page, [['Bacon', 1], ['Queijo', 0], ['Pão', -1], ['Alface', 1]]);
+  assert.deepEqual(r.l, [['validade', '19:00', '4 produtos perto de vencer', 'Pão venceu · Queijo hoje · Bacon amanhã e mais 1', 'dupla']]);
+  assert.equal((await naDupla(page, [['Queijo', -1]])).l[0][2], 'Queijo venceu ontem'); assert.equal((await naDupla(page, [['Queijo', -3]])).l[0][2], 'Queijo venceu há 3 dias'); assert.equal((await naDupla(page, [['Queijo', 1]])).l[0][2], 'Queijo vence amanhã');
+  assert.deepEqual((await naDupla(page, [['Sal', 2]])).l, [], 'nada perto: não toca');
+  assert.equal((await naDupla(page, [['Queijo', 0]], '20:15')).l[0][1], '21:15', 'abriu tarde: uma hora depois de abrir');
+  // Com o app aberto toca uma vez só, sem precisar de outro lembrete ligado.
+  const vezes = await page.evaluate(() => { const at = avisoValidade(shift()).at, l = []; notify = (...x) => l.push(x); for (const s of [-20, 5, 25, 70]) { Date.now = () => at + s * 1000; remindTick() } state.settings.remindDue = false; return { l, at, desligado: agenda(at - 6e5).length } });
+  assert.equal(vezes.desligado, 0); assert.deepEqual(vezes.l, [['Queijo vence hoje', (await data(page)).checkCats[0], 'validade', 'dupla', vezes.at]]);
+});
+await test('Lembrete de validade: chave em Configurações, e quem já usa lembrete recebe ligado', async page => {
+  await page.evaluate(() => { openEdits.add('cfg-nt'); go('config') }); const chave = page.locator('[data-action="toggle-remind-due"]');
+  assert.equal(await chave.getAttribute('aria-checked'), 'false', 'sem nenhum lembrete, fica desligado'); await chave.click();
+  assert.equal((await data(page)).settings.remindDue, true); await page.locator('[data-action="toggle-remind-due"][aria-checked="true"]').waitFor();
+  const abre = async (muda, q = '') => { await page.evaluate(muda); await page.goto(url + q); await page.waitForFunction(() => typeof uso === 'object' && document.querySelector('#app h1, main h1, h1')); return (await data(page)).settings.remindDue };
+  assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = true; save() }), true); assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = false; save() }), false);
+  assert.equal(await abre(() => { state.settings.remindPeak = true; save() }), false, 'desligou: não liga de novo');
+  // Tocar no aviso abre a Dupla checagem. A tela Desenvolvedor só abre para quem já a tem.
+  await abre(() => {}, '?go=dupla'); assert.equal(await page.evaluate(() => view), 'dupla'); await abre(() => {}, '?go=desenvolvedor'); assert.notEqual(await page.evaluate(() => view), 'desenvolvedor');
+  await abre(() => { state.settings.dev = true; save() }, '?go=desenvolvedor'); assert.equal(await page.evaluate(() => view), 'desenvolvedor'); assert.ok(await page.locator('[data-edit="dev-painel"][open]').count(), 'já aberta em Quem usa o app');
 });
 
 await test('Números de uso: nada sai antes do aviso, erro vai sem texto da pessoa, e desligar apaga', async page => {

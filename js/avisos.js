@@ -11,9 +11,10 @@ const rotaEstoque=()=>state.routeCats.find(c=>/estocag/i.test(c)&&!isCk(c));
 // Tarefa da lista do turno que fecha sozinha: a hora em que as rotas dela ficaram prontas, ou 0. As de hora em hora não fecham.
 function fechaSozinha(t,sh){const n=fold(t.name);if(!sh||t.times?.length||!(t.categories||[]).includes(periodList(sh))||/relatorio|desperdicio/.test(n)||/validade/.test(n)&&/hora/.test(n))return 0;if(/rota.*validade/.test(n))return rotasGerais(sh).at;const ec=/estocag/.test(n)&&rotaEstoque();return ec?rotaFeitaAt(sh,ec):0}
 function remindTick(){const st=state.settings,sh=shift();
-if(!sh||(!st.remindHourly&&!st.remindPeak&&!st.remindReport&&!st.remindTasks))return;
+if(!sh||!temLembrete())return;
 const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=today(),rm=+(st.remindReportMin||0);
 if(st.remindTasks&&sh.date===diaLoja()){const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');taskRows(state.tasks.filter(t=>!t.archived),sh).forEach(x=>{if(x.time!==hm||rowDone(x))return;const k=day+'t'+x.t.id+x.time;if(!remindSent.has(k)){remindSent.add(k);notify('Tarefa agora · '+x.time,x.t.name,'tarefa','tarefas')}})}
+if(st.remindDue){const v=avisoValidade(sh),k='v'+sh.id;if(v&&Math.floor(Date.now()/6e4)*6e4===v.at&&!remindSent.has(k)){remindSent.add(k);notify(v.title,v.body,'validade','dupla',v.at)}}
 const recent=v=>v&&Date.now()-new Date(v).getTime()<50*6e4;
 if(st.remindReport&&m===rm&&!recent(state.reportSentAt)){const k=day+'r'+h;if(!remindSent.has(k)){remindSent.add(k);notify('Relatório da hora · '+String(h).padStart(2,'0')+':'+String(rm).padStart(2,'0'),'Hora de enviar o relatório para o grupo','relatorio','relatorios')}}
 if(st.remindHourly&&m===+(st.remindHourlyMin??1)&&!recent(hourDoneAt(sh))){const k=day+'h'+h;if(!remindSent.has(k)){remindSent.add(k);const hc=hourCat(),rs=hc?roundItems(hc):[],left=rs.filter(r=>!r.checkedBy?.includes(sh.id)).length;notify('Rota da hora · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'),left?left+(left===1?' item falta':' itens faltam')+(hc?' em '+hc:''):'Hora de passar a rota','rota')}}
