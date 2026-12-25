@@ -137,7 +137,7 @@ async function cpEscolhe(id) {
 // ---- Caixa na tela Desenvolvedor ----
 function cpBox() {
   const c = cpLe(), falha = { internet: 'Sem internet na última tentativa. O app tenta de novo sozinho.', servidor: 'Não deu certo na última tentativa. O app tenta de novo sozinho.', grande: 'A cópia ficou grande demais para o servidor. Use o backup em arquivo.' }[cpErro];
-  if (!c) return '<p class="mini muted">O app guarda tudo sozinho, menos as fotos. Só ' + (iOS ? 'o seu Face ID' : 'a sua digital') + ' abre, neste ou em outro ' + (iOS ? 'iPhone' : 'Android') + ' seu. Some quando você desligar, ou depois de 6 meses sem uso.</p><div class="btn-stack">' + btn('Ligar com ' + (iOS ? 'o Face ID' : 'a digital'), 'cp-liga', '', 'primary') + btn('Trazer de volta', 'cp-traz') + '</div>';
+  if (!c) return '<p class="mini muted">O app guarda tudo sozinho, menos as fotos. Só abre com ' + (iOS ? 'o seu Face ID ou o código do iPhone' : 'a sua digital ou a senha da tela') + ', neste ou em outro ' + (iOS ? 'iPhone' : 'Android') + ' seu. Some quando você desligar, ou depois de 6 meses sem uso.</p><div class="btn-stack">' + btn('Ligar com ' + (iOS ? 'o Face ID' : 'a digital'), 'cp-liga', '', 'primary') + btn('Trazer de volta', 'cp-traz') + '</div>';
   return '<div class="uso-row"><span><b>Última cópia</b><small>' + (c.peso ? Math.ceil(c.peso / 1024) + ' KB, sem as fotos' : 'Sem as fotos') + '</small></span><b>' + (c.peso ? dateTimeBR(c.em) : 'Ainda não foi') + '</b></div>' + (falha ? '<p class="mini">' + falha + '</p>' : '') + '<div class="button-row">' + btn('Desligar', 'cp-desliga') + btn('Guardar agora', 'cp-agora') + '</div>' + btn('Trazer de volta', 'cp-traz', '', 'wide uso-fim');
 }
 // Devolve true quando o toque era daqui.
