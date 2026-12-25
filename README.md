@@ -164,6 +164,12 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v0.113 (PR 113)
+
+- iPhone: ao deitar, o app não aparece mais girando. O iOS gira a janela sozinho (uns 0,3 s) e só avisa o app no fim. Agora o CSS percebe a mudança de formato no começo e deixa a tela preta até o app se acertar (`vira-app` e `virando`, em `em-pe.css`).
+- Letras do mesmo tamanho depois de deitar (`text-size-adjust`), barra de baixo no mesmo ponto e sem a barra de rolagem de lado. No CSS, use `var(--pe)` no lugar de `env(safe-area-inset-bottom)`.
+- Travar o giro de verdade no iPhone, só pelo bloqueio de orientação do próprio celular.
+
 ## v0.112 (PR 112)
 
 - O app não gira mais, em nenhum celular, e o aviso "Vire o celular em pé" saiu (pedido do dono). O iPhone, e o Android fora do app instalado, não deixam o site travar a tela: quando ela deita, `em-pe.js` gira o app ao contrário e ele fica no mesmo lugar do aparelho. Computador e tablet não mudam.
