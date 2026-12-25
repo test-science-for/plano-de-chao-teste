@@ -20,8 +20,8 @@ history.replaceState({v:view},'',location.pathname);
 lerAgora();
 // Guarda onde a pessoa parou depois de cada toque ou número digitado, e ao sair do app.
 for(const t of ['click','input','change'])document.addEventListener(t,()=>setTimeout(guardaAgora,250));
-window.addEventListener('pagehide',guardaAgora);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){guardaAgora();syncFechado()}});
+window.addEventListener('pagehide',()=>{guardaAgora();saveRel()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){guardaAgora();saveRel();syncFechado()}});
 applyTheme();
 render();
 // Tempo para abrir: conta até a primeira tela estar pronta.

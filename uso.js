@@ -130,7 +130,7 @@ function desenvolvedor() {
     (SERVIDOR_AVISOS && chaveDono() ? caixa('dev-relatos', 'Relatos' + (painelDados?.relatos?.length ? ' · ' + painelDados.relatos.length : ''), relatosBox()) : '') +
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
-    (SERVIDOR_AVISOS ? caixa('dev-copia', 'Cópia no servidor', cpBox()) + caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
+    (SERVIDOR_AVISOS ? caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
     laborBox() +
     caixa('dev-erros', 'Erros recentes · ' + erros.length, erros.length ? erros.map(x => '<div class="uso-row"><span><b>' + esc(x.msg) + '</b><small>' + esc([TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')) + '</small></span></div>').join('') : '<p class="muted mini">Nenhum erro guardado.</p>') +
     caixa('dev-voz', 'Voz da Dupla · ' + vozFrases().length, '<p class="mini muted">O que o app ouviu e o item que achou. Só sai se você tocar em Enviar.</p>' + vozFrases().slice(-10).reverse().map(([a, b, c]) => '<div class="uso-row"><span><b>' + esc(a || '?') + '</b><small>' + esc(b) + '</small></span><b>' + esc(nice(c)) + '</b></div>').join('') + (vozFrases().length ? btn(ic('share') + '<span>Enviar o que a voz ouviu</span>', 'voz-enviar', '', 'wide') : '')) +

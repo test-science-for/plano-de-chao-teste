@@ -1,4 +1,4 @@
-// Cópia no servidor (em teste, na tela Desenvolvedor): o app guarda sozinho uma cópia dos dados, trancada aqui no celular.
+// Cópia no servidor, um dos tipos de backup: o app guarda sozinho uma cópia dos dados, trancada aqui no celular.
 // A chave nasce da digital da pessoa e não passa pelo servidor. Em outro celular da mesma conta, a digital abre a cópia. Fotos não vão.
 const COPIA_KEY = 'plano-de-chao:copia', CP_SAL = ligEnc.encode('plano-de-chao:copia:1'), CP_USANDO = 3 * 36e5, CP_SAINDO = 18e5, CP_INSISTE = 6e5;
 let cpOcupado = null, cpErro = '', cpTentou = 0, cpMexeu = true, cpAberta = null, cpVez = false;
@@ -7,12 +7,13 @@ function cpLe() { try { return JSON.parse(localStorage.getItem(COPIA_KEY)) } cat
 function cpPoe(c) { try { if (c) localStorage.setItem(COPIA_KEY, JSON.stringify(c)); else localStorage.removeItem(COPIA_KEY) } catch { /* celular cheio: quem chama confere com cpLe */ } }
 const cpSorteia = n => crypto.getRandomValues(new Uint8Array(n)), cpChaves = c => ligDeriva(ligDe64(c.mestre), 'copia');
 const cpCod = e => +(/ (\d{3})$/.exec(e.message) || [])[1] || 0;
-const cpFala = (caminho, k, mais, cab) => falaServidor('/copia/' + caminho, { copia: k.sala, senha: k.senha, ...mais }, cab).catch(e => { throw cpCod(e) ? e : new Error('sem internet') });
+const cpFala = (caminho, k, mais) => falaServidor('/copia/' + caminho, { copia: k.sala, senha: k.senha, ...mais }).catch(e => { throw cpCod(e) ? e : new Error('sem internet') });
 
 // ---- A digital ----
 async function cpPode() {
   const P = window.PublicKeyCredential;
-  if (!P || !window.CompressionStream) { toast('Este navegador ainda não tem chave por digital. Atualize o ' + (iOS ? 'iPhone.' : 'Chrome.')); return false }
+  // Antes do iOS 18 a chave nasce, mas não abre nada: pediria a digital duas vezes à toa e deixaria uma chave sem uso no iPhone.
+  if (!P || !window.CompressionStream || iOS && +(/ OS (\d+)_/.exec(navigator.userAgent) || [])[1] < 18) { toast(iOS ? 'A cópia precisa do iOS 18 ou mais novo. Atualize o iPhone.' : 'Este navegador ainda não tem chave por digital. Atualize o Chrome.'); return false }
   if (!await P.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => true)) { toast('Ligue o bloqueio de tela do celular, com digital ou senha, e tente de novo.'); return false }
   return true;
 }
@@ -31,6 +32,8 @@ async function cpDigital(id) {
   if (!r) throw new Error('sem prf');
   return { mestre: lig64(r), cred: x.id, celular: lig64(cpSorteia(16)), em: 0 };
 }
+// O iPhone recusa na hora o pedido feito enquanto a janela da digital anterior ainda está saindo da frente do app.
+async function cpNaFrente() { for (let i = 0; i < 25 && !document.hasFocus(); i++) await new Promise(r => setTimeout(r, 200)) }
 // Chave que não abre mais nada sai do cofre de senhas do celular, para não aparecer na lista da próxima vez.
 function cpTiraChave(id) { window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: location.hostname, credentialId: id })?.catch(() => {}) }
 function cpMotivo(e) {
@@ -50,12 +53,14 @@ async function cpManda(ja = false, saindo = false) {
   while (cpOcupado) { if (!ja) return false; await cpOcupado }
   return cpFila(() => cpGuarda(ja, saindo));
 }
-// Sozinha, só quando algo mudou: de 3 em 3 horas com o app aberto, e ao sair dele se a última tem mais de meia hora.
+// Quanto espera entre uma e outra: 3 horas com o app aberto, meia hora ao sair dele. Cópia grande espera mais, para não gastar a internet do celular: meia hora a cada 100 KB.
+const cpEspera = (c, saindo) => Math.max(saindo ? CP_SAINDO : CP_USANDO, (c.peso || 0) * 18);
+// Sozinha, só quando algo mudou.
 // Celular que perdeu os dados e voltou ao começo não manda nada, para não pôr uma cópia vazia no lugar da boa.
 async function cpGuarda(ja, saindo) {
   const c = cpLe(), vez = Date.now(), faz = vez - (c?.em || 0);
   if (!c || apagando) return false;
-  if (!ja && (!cpMexeu || faz >= 0 && faz < (saindo ? CP_SAINDO : CP_USANDO) || Math.abs(vez - cpTentou) < CP_INSISTE || navigator.onLine === false || semUso())) return false;
+  if (!ja && (!cpMexeu || faz >= 0 && faz < cpEspera(c, saindo) || Math.abs(vez - cpTentou) < CP_INSISTE || navigator.onLine === false || semUso())) return false;
   cpMexeu = false;
   const marca = await ligResumo(JSON.stringify({ ...state, photos: 0, photoTrash: 0 }));
   if (!ja && marca === c.marca) return false;
@@ -64,7 +69,7 @@ async function cpGuarda(ja, saindo) {
     const k = await cpChaves(c);
     const rotulo = await ligFecha(k.dados, JSON.stringify({ nome: await cpCelular(), plantoes: state.shifts.length, tarefas: state.tasks.filter(i => !i.archived).length }), cpLacre('rotulo', x));
     const corpo = await ligFecha(k.dados, new Uint8Array(await cpPassa(textoBackup(), new CompressionStream('gzip')).arrayBuffer()), cpLacre('corpo', x));
-    await cpFala('guardar', k, { ...x, rotulo, corpo, nova }, chaveDono() ? cabecaDono() : {});
+    await cpFala('guardar', k, { ...x, rotulo, corpo, nova });
     cpErro = ''; cpPoe({ ...resto, em: vez, marca, peso: corpo.length }); return true;
   } catch (e) {
     const n = cpCod(e); cpMexeu = true; cpTentou = vez; cpErro = n === 413 ? 'grande' : e.message === 'sem internet' ? 'internet' : 'servidor';
@@ -75,22 +80,21 @@ async function cpGuarda(ja, saindo) {
   } finally { cpDesenha() }
 }
 // Não redesenha por cima de quem está escrevendo ou com uma janela aberta.
-function cpDesenha() { if (view === 'desenvolvedor' && ligLivre() && !ligEscrito()) render() }
+function cpDesenha() { if (view === 'backup' && ligLivre() && !ligEscrito()) render() }
 
 // ---- Ligar, desligar e trazer de volta ----
 async function cpLiga() {
-  if (!chaveDono()) return toast('Entre com a senha do dono em Quem usa o app');
   if (!await cpPode()) return;
   let id = '';
   try {
     const nova = await cpCria(); id = nova.id;
     if (nova.getClientExtensionResults().prf?.enabled === false) throw new Error('sem prf');
     // A segunda vez prova que a chave abre mesmo. Tem cofre de senhas que cria e depois não abre, e aí a cópia seria inútil.
-    toast('Mais uma vez, para conferir que ela abre'); await new Promise(r => setTimeout(r, 1200));
+    toast('Mais uma vez, para conferir que ela abre'); await new Promise(r => setTimeout(r, 1200)); await cpNaFrente();
     cpPoe({ ...await cpDigital(nova.rawId), nova: true }); if (!cpLe()) throw new Error('sem espaço');
   } catch (e) { if (id) cpTiraChave(id); return toast(cpMotivo(e)) }
   cpErro = ''; const foi = await cpManda(true);
-  if (cpErro === 'sumiu') { cpErro = ''; toast('A senha do dono mudou. Entre de novo em Quem usa o app.') }
+  if (cpErro === 'sumiu') { cpErro = ''; toast('O servidor não aceitou a cópia. Tente de novo em alguns minutos.') }
   else toast(foi ? 'Cópia ligada' : 'Cópia ligada, mas a primeira ainda não foi. O app tenta de novo sozinho.');
   render();
 }
@@ -120,7 +124,7 @@ async function cpTraz() {
     const c = await cpDigital(), k = await cpChaves(c), l = [], conta = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
     for (const x of (await cpFala('listar', k)).copias) l.push({ ...JSON.parse(await ligAbreTexto(k.dados, x.rotulo, cpLacre('rotulo', x))), id: x.id, em: x.em });
     cpAberta = { c, k };
-    modal('Cópias no servidor', l.map(x => '<div class="uso-row"><span><b>' + esc(x.nome) + ' · ' + dateTimeBR(x.em) + '</b><small>' + [conta(x.plantoes, 'plantão', 'plantões'), conta(x.tarefas, 'tarefa', 'tarefas')].join(' · ') + '</small></span>' + btn('Trazer', 'cp-escolhe', 'data-id="' + x.id + '"', 'small') + '</div>').join('') + '<p class="mini muted">' + (semUso() ? 'Este celular ainda está sem uso: ele fica igual ao da cópia, com as configurações.' : 'Junta com os dados deste celular. Não apaga nada.') + '</p>');
+    modal('Cópias no servidor', l.map(x => '<div class="uso-row"><span><b>' + esc(x.nome) + ' · ' + dateTimeBR(x.em) + '</b><small>' + [conta(x.plantoes, 'plantão', 'plantões'), conta(x.tarefas, 'tarefa', 'tarefas')].join(' · ') + '</small></span>' + btn('Trazer', 'cp-escolhe', 'data-id="' + x.id + '"', 'small') + '</div>').join('') + '<p class="mini muted">' + (semUso() ? 'Este celular ainda está sem uso: ele fica igual ao da cópia, com as configurações.' : 'Junta com os dados deste celular. Não apaga nada.') + (cpLe() ? '' : ' Depois, ele também guarda sozinho.') + '</p>');
   } catch (e) {
     // O celular não conta se a chave existe: cancelar e não ter a chave chegam aqui iguais.
     toast(e.name === 'NotAllowedError' ? 'Nada foi trazido. Confira se este celular usa a mesma conta ' + (iOS ? 'da Apple' : 'do Google') + ' que o antigo.' : cpMotivo(e));
@@ -137,11 +141,12 @@ async function cpEscolhe(id) {
   } catch (e) { toast(cpMotivo(e)) }
 }
 
-// ---- Caixa na tela Desenvolvedor ----
+// ---- Caixa na tela Dados e backup ----
 function cpBox() {
   const c = cpLe(), falha = { internet: 'Sem internet na última tentativa. O app tenta de novo sozinho.', servidor: 'Não deu certo na última tentativa. O app tenta de novo sozinho.', grande: 'A cópia ficou grande demais para o servidor. Use o backup em arquivo.' }[cpErro];
-  if (!c) return '<p class="mini muted">O app guarda tudo sozinho, menos as fotos. Só abre com ' + (iOS ? 'o seu Face ID ou o código do iPhone' : 'a sua digital ou a senha da tela') + ', neste ou em outro ' + (iOS ? 'iPhone' : 'Android') + ' seu. Some quando você desligar, ou depois de 6 meses sem uso.</p><div class="btn-stack">' + btn('Ligar com ' + (iOS ? 'o Face ID' : 'a digital'), 'cp-liga') + btn('Trazer de volta', 'cp-traz') + '</div>';
-  return '<div class="uso-row"><span><b>Última cópia</b><small>' + (c.peso ? Math.ceil(c.peso / 1024) + ' KB, sem as fotos' : 'Sem as fotos') + '</small></span><b>' + (c.peso ? dateTimeBR(c.em) : 'Ainda não foi') + '</b></div>' + (falha ? '<p class="mini">' + falha + '</p>' : '') + '<div class="button-row">' + btn('Desligar', 'cp-desliga') + btn('Guardar agora', 'cp-agora') + '</div>' + btn('Trazer de volta', 'cp-traz', '', 'wide uso-fim');
+  const caixa = dentro => '<section class="section card"><p class="kicker">Cópia no servidor</p>' + dentro + '</section>';
+  if (!c) return caixa('<p class="mini muted">O app guarda tudo sozinho, menos as fotos.</p><div class="btn-stack">' + btn(ic('shield') + '<span>Ligar com ' + (iOS ? 'o Face ID' : 'a digital') + '</span>', 'cp-liga', '', 'primary') + '<small class="btn-note">Só abre com ' + (iOS ? 'o seu Face ID ou o código do iPhone' : 'a sua digital ou a senha da tela') + ', neste ou em outro ' + (iOS ? 'iPhone' : 'Android') + ' seu. Some se você desligar, ou depois de 6 meses sem uso.</small>' + btn('Trazer de volta', 'cp-traz') + '</div>');
+  return caixa('<div class="uso-row"><span><b>Última cópia</b><small>' + (c.peso ? Math.ceil(c.peso / 1024) + ' KB, sem as fotos' : 'Sem as fotos') + '</small></span><b>' + (c.peso ? dateTimeBR(c.em) : 'Ainda não foi') + '</b></div>' + (falha ? '<p class="mini">' + falha + '</p>' : '') + '<div class="button-row">' + btn('Desligar', 'cp-desliga') + btn('Guardar agora', 'cp-agora') + '</div>' + btn('Trazer de volta', 'cp-traz', '', 'wide uso-fim'));
 }
 // Devolve true quando o toque era daqui.
 function cpAction(a, el) {

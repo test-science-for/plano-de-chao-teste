@@ -60,11 +60,11 @@ export class Painel extends DurableObject {
     this.tentou = new Map();
   }
 
-  gasta(nome, limite) {
+  gasta(nome, limite, quanto = 1) {
     const d = dia(), n = this.sql('SELECT n FROM cota WHERE dia=? AND nome=?', d, nome)[0]?.n || 0;
-    if (n >= limite) return false;
+    if (n + quanto > limite) return false;
     if (!n) this.limpar();
-    this.sql('INSERT INTO cota VALUES (?,?,1) ON CONFLICT DO UPDATE SET n=n+1', d, nome);
+    this.sql('INSERT INTO cota VALUES (?,?,?) ON CONFLICT DO UPDATE SET n=n+excluded.n', d, nome, quanto);
     return true;
   }
 
@@ -75,13 +75,16 @@ export class Painel extends DurableObject {
     return b64((await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s + lugar))).slice(0, 12));
   }
 
-  async gastaLugar(nome, lugar, porLugar, limite) {
+  async gastaLugar(nome, lugar, porLugar, limite, quanto = 1) {
     const k = nome + ':' + await this.codigo(lugar), d = dia();
-    if ((this.sql('SELECT n FROM cota WHERE dia=? AND nome=?', d, k)[0]?.n || 0) >= porLugar) return 'lugar';
-    if (!this.gasta(nome, limite)) return 'dia';
-    this.sql('INSERT INTO cota VALUES (?,?,1) ON CONFLICT DO UPDATE SET n=n+1', d, k);
+    if ((this.sql('SELECT n FROM cota WHERE dia=? AND nome=?', d, k)[0]?.n || 0) + quanto > porLugar) return 'lugar';
+    if (!this.gasta(nome, limite, quanto)) return 'dia';
+    this.sql('INSERT INTO cota VALUES (?,?,?) ON CONFLICT DO UPDATE SET n=n+excluded.n', d, k, quanto);
     return '';
   }
+
+  // Limite do dia inteiro que acabou: o dono fica sabendo, uma vez por dia.
+  async acabou(texto) { if (this.gasta('acabou: ' + texto, 1)) await this.avisar('erro', [texto]); }
 
   // Senha errada demais vinda do mesmo lugar: espera uma hora. O lugar fica só na memória, nunca guardado.
   podeTentar(lugar) {

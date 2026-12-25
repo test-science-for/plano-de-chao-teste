@@ -13,7 +13,7 @@ PWA mobile-first em português brasileiro para organizar plantões de cozinha. A
 
 - Os dados operacionais ficam no armazenamento do navegador deste aparelho. Fotos ficam no IndexedDB.
 - O backup em arquivo não inclui fotos. Exporte-o para outro local regularmente; fotos podem ser baixadas separadamente.
-- A cópia entre aparelhos com a digital está **em teste** e depende de suporte a WebAuthn PRF no gerenciador de credenciais. Não a use como única cópia: mantenha o backup em arquivo.
+- A cópia no servidor é opcional: depois de ligada com a digital, o app guarda sozinho, sem as fotos. Ela sai trancada do aparelho e só abre com a chave da pessoa. Depende de suporte a WebAuthn PRF no gerenciador de credenciais, e quem perde essa chave perde a cópia: mantenha também o backup em arquivo.
 - Apagar dados do navegador ou perder o aparelho pode apagar os dados locais que não tenham outra cópia.
 
 ## Testes para quem desenvolve
@@ -144,6 +144,16 @@ npm run test:iphone
 - Prévia removida das Configurações.
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
+
+## v1.24 (PR 124)
+
+- **Cópia no servidor** sai do teste e vira um tipo de backup em Dados e backup, para todos, sem a senha do dono. Aprovada pelo dono em 25/12.
+- A cópia no servidor conta como backup em dia: some o ponto no Menu e o aviso Fazer backup do Plantão. Volta a avisar se passar 7 dias sem conseguir guardar (`ultimoBackup`, em `js/avisos.js`).
+- Cópia grande espera mais entre uma e outra, para não gastar a internet do celular: meia hora a cada 100 KB (`cpEspera`, em `js/copia.js`).
+- No servidor, o limite do dia da cópia passa a ser por tamanho, por lugar e no total. Se o total acabar, o dono recebe um aviso.
+- No iPhone, o segundo pedido de Face ID espera o app voltar para a frente, porque o Safari recusa pedido de página sem foco.
+- No iPhone com iOS antes do 18, que não tem a chave que a cópia usa, o app manda atualizar antes de pedir o rosto.
+- **Relatórios**: Copiar só diz que copiou quando copiou. Se o celular negar, manda usar o Compartilhar, e o relatório não conta como enviado. E quem sai do app logo depois de digitar um número não perde o número (`saveRel`).
 
 ## v1.23 (PR 123)
 
