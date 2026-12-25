@@ -1275,6 +1275,17 @@ await test('Relatórios: sem botão Salvar, o que digita fica salvo', async page
   await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).shifts[0].tempos?.last?.MFY === '45', KEY);
 });
 
+await test('Relatórios: quem sai do app logo depois de digitar não perde o número', async page => {
+  await more(page, 'relatorios');
+  // Tudo de uma vez, antes do meio segundo que o app espera para salvar.
+  const ficou = await page.evaluate(k => {
+    const i = document.querySelector('details.rb-last [data-report-key="MFY"]'); i.value = '45'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState;
+    return JSON.parse(localStorage.getItem(k)).shifts[0].tempos?.last?.MFY;
+  }, KEY);
+  assert.equal(ficou, '45');
+});
+
 await test('Backup: Mandar envia .txt; se o celular recusar, salva e o selo fica certo', async page => {
   await more(page, 'backup');
   await page.evaluate(() => { window.__sh = []; navigator.canShare = d => d.files.every(f => !/\.json$/.test(f.name)); navigator.share = async d => { window.__sh.push(d.files.map(f => f.name + '|' + f.type)); }; });
