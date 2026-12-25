@@ -12,7 +12,7 @@ const NOVIDADES=[
 ['Dupla checagem','Item vencido não mostra mais o ✓'],
 ['Fotos','Compartilhar manda só as novas'],
 ['Lembretes','Produto perto de vencer'],
-['App','Número da versão mais curto'],
+['App','Número da versão mais curto','Sem espaço, não diz mais que guardou'],
 ['iPhone','Girar e voltar não corta mais a barra'],
 ['Desenvolvedor','Relatos de quem usa o app','Aviso quando chega erro ou relato','Telas mais abertas e as que ninguém abriu','Limite de falas por celular na Dupla com voz','Pessoas por área','Novidades no Menu, separadas por dia','Cópia no servidor, aberta com a digital']],
 ['24/12/2026',

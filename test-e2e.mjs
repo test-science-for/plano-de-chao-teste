@@ -267,6 +267,47 @@ await test('Falha de espaço ao restaurar não anuncia sucesso nem troca os dado
   assert.deepEqual(r, { normal: false, privado: false, mesmoAposNormal: true, mesmoAposPrivado: true, aviso: 'Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.' });
 });
 
+await test('Celular cheio: "Lote salvo" não cobre o aviso de que nada foi guardado', async page => {
+  await nav(page, 'lancamentos');
+  await page.evaluate(k => {
+    const proto = Object.getPrototypeOf(localStorage), original = proto.setItem;
+    window.__sobrou = () => { proto.setItem = original; };
+    proto.setItem = function (c, v) { if (c === k) throw new DOMException('cheio', 'QuotaExceededError'); return original.call(this, c, v); };
+  }, KEY);
+  await page.locator('[data-action="pq-plus"]').first().click();
+  await page.locator('[data-action="save-log"]').click();
+  assert.match(await page.locator('#toast').textContent(), /sem espaço/);
+  assert.equal((await data(page)).logs.length, 0);
+  // Sobrou espaço: o próximo lote leva junto o que tinha falhado, e o aviso de sempre volta.
+  await page.evaluate(() => window.__sobrou());
+  await page.waitForTimeout(900);
+  await page.locator('[data-action="pq-plus"]').first().click();
+  await page.locator('[data-action="save-log"]').click();
+  assert.match(await page.locator('#toast').textContent(), /Lote salvo/);
+  assert.equal((await data(page)).logs.length, 2);
+});
+
+{
+  // A versão nova do padrão chega sozinha. Sem espaço, ela não pode ficar marcada como recebida.
+  const t = async page => {
+    await page.waitForFunction(() => state.settings.padraoLoja);
+    await page.route('**/padrao-loja.json*', r => r.fulfill({ json: { format: 'plano-de-chao-particular', versao: 99, validades: { itens: [{ rota: 'Cozinha', item: 'Item novo do padrão', validade: '24h' }] } } }));
+    await page.evaluate(async k => {
+      const proto = Object.getPrototypeOf(localStorage), original = proto.setItem;
+      proto.setItem = function (c, v) { if (c === k) throw new DOMException('cheio', 'QuotaExceededError'); return original.call(this, c, v); };
+      try { await padraoLoja(); } finally { proto.setItem = original; }
+      save(); // sobrou espaço, e outra coisa foi gravada
+    }, KEY);
+    assert.notEqual((await data(page)).settings.padraoLoja, 99, 'o que não entrou não conta como recebido');
+    await page.evaluate(() => padraoLoja());
+    const d = await data(page);
+    assert.equal(d.settings.padraoLoja, 99);
+    assert.deepEqual(d.validades.itens.map(i => i.item), ['Item novo do padrão']);
+  };
+  t.options = { padrao: true };
+  await test('Padrão da loja que chega com o celular cheio entra depois, quando houver espaço', t);
+}
+
 await test('Ligação: falta de espaço ao trazer dados não altera o celular', async page => {
   const r = await page.evaluate(() => {
     state.routes.push({ id: 'local-link', name: 'Rota local', categories: ['Cozinha'] }); save();
@@ -284,25 +325,35 @@ await test('Ligação: falta de espaço ao trazer dados não altera o celular', 
   assert.doesNotMatch(r.aviso, /Itens de volta/);
 });
 
-await test('Ligação: falta de espaço ao voltar para a cópia mantém os dados atuais', async page => {
-  await page.evaluate(() => {
+await test('Ligação: falta de espaço ao voltar para a cópia mantém os dados atuais e a cópia', async page => {
+  await page.evaluate(async () => {
     state.routes.push({ id: 'local-link', name: 'Rota local', categories: ['Cozinha'] }); save();
     window.__estadoAntesDaCopia = JSON.stringify(state);
     ligCopia = { em: Date.now(), dados: JSON.stringify({ ...state, routes: [{ id: 'old-link', name: 'Rota antiga', categories: ['Cozinha'] }] }) };
-    ligCopiar = async () => {};
+    await idbPut('ligar:antes', ligCopia);
+    window.__copia = async () => [ligCopia, await idbGet('ligar:antes')].map(c => JSON.parse(c.dados).routes.map(r => r.id).join());
     const proto = Object.getPrototypeOf(localStorage); window.__setItemOriginal = proto.setItem;
     proto.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
     ligAction('lig-volta');
   });
   await askYes(page);
   await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Nada mudou'));
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     Object.getPrototypeOf(localStorage).setItem = window.__setItemOriginal;
-    return { antes: window.__estadoAntesDaCopia, depois: JSON.stringify(state), aviso: document.querySelector('#toast').textContent };
+    return { antes: window.__estadoAntesDaCopia, depois: JSON.stringify(state), aviso: document.querySelector('#toast').textContent, copia: await window.__copia() };
   });
   assert.equal(r.depois, r.antes);
   assert.match(r.aviso, /Nada mudou/);
   assert.doesNotMatch(r.aviso, /Dados da cópia de volta/);
+  assert.deepEqual(r.copia, ['old-link', 'old-link'], 'a cópia continua lá, para tentar de novo');
+  // Sem espaço nem para guardar os dados de agora: a cópia que o app oferece ainda é a antiga.
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
+    document.querySelector('#toast').textContent = ''; ligAction('lig-volta');
+  });
+  await askYes(page);
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Nada mudou'));
+  assert.deepEqual(await page.evaluate(() => window.__copia()), ['old-link', 'old-link']);
 });
 
 await test('Cópia com digital: cancelamento e chave incompatível não alteram os dados', async page => {
@@ -317,7 +368,7 @@ await test('Cópia com digital: cancelamento e chave incompatível não alteram 
     return { antes, depois: JSON.stringify(state), cancelado, semPrf, copia: cpLe() };
   });
   assert.equal(r.depois, r.antes);
-  assert.match(r.cancelado, /digital não foi confirmada/);
+  assert.match(r.cancelado, /Nada foi trazido.*mesma conta/);
   assert.match(r.semPrf, /gerenciador de senhas deste celular não serve/);
   assert.equal(r.copia, null);
 });

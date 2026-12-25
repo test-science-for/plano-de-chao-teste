@@ -242,7 +242,7 @@ async function ligAbre() { ligCopia = await idbGet('ligar:antes'); const e = awa
 async function ligEsquece() { elo = null; ligChaves = null; ligErro = ''; ligPausa = 0; ligVisto.clear(); ligNovas = new Set(); clearTimeout(ligT); await idbTx('readwrite', s => { s.delete(ligFaixa()); return s.delete('ligar:elo') }) }
 // Desliga dos dois lados e apaga o que estava no servidor. Os dados ficam nos dois celulares.
 async function ligSolta() { if (!elo) return true; const k = await ligK(); try { await ligFala('sair', { sala: k.sala, senha: k.senha }) } catch { return false } await ligEsquece(); return true }
-async function ligCopiar() { save(); ligCopia = { em: Date.now(), dados: JSON.stringify({ ...state, photos: [], photoTrash: [] }) }; if (!await idbPut('ligar:antes', ligCopia)) throw new Error('sem espaço') }
+async function ligCopiar() { save(); const c = { em: Date.now(), dados: JSON.stringify({ ...state, photos: [], photoTrash: [] }) }; if (!await idbPut('ligar:antes', c)) throw new Error('sem espaço'); ligCopia = c }
 
 async function ligComeca(mestre, nome, primeiro) {
   ligChaves = null; const k = await ligDeriva(mestre);
@@ -358,10 +358,10 @@ function ligAction(a, el) {
   if (a === 'lig-solta') perguntar('Desligar os dois celulares?', 'Cada um fica com os dados que tem agora. O que estava no servidor é apagado.', 'Desligar').then(async ok => { if (!ok) return; const foi = await ligSolta(); render(); toast(foi ? 'Desligados. Nada foi apagado neste celular.' : 'Sem internet para desligar. Tente de novo.') });
   if (a === 'lig-volta') perguntar('Voltar para a cópia?', 'Os dados de agora viram a cópia, então dá para voltar atrás.' + (elo ? ' A ligação é desligada antes.' : ''), 'Voltar').then(async ok => {
     if (!ok) return; if (elo && !await ligSolta()) { toast('Sem internet para desligar. Tente de novo.'); return }
-    const velha = ligCopia.dados, { photos, photoTrash } = state, antes = state, pausa = ligPausa, desfazer = undoSnap;
+    const velha = ligCopia, { photos, photoTrash } = state, antes = state, pausa = ligPausa, desfazer = undoSnap;
     try { await ligCopiar() } catch { toast('Celular sem espaço. Nada mudou.'); return }
-    state = { ...JSON.parse(velha), photos, photoTrash }; undoSnap = null;
-    if (!save()) { ligFalhaSalvar(antes, pausa, desfazer); return }
+    state = { ...JSON.parse(velha.dados), photos, photoTrash }; undoSnap = null;
+    if (!save()) { ligCopia = velha; await idbPut('ligar:antes', velha); ligFalhaSalvar(antes, pausa, desfazer); return }
     render(); toast('Dados da cópia de volta');
   });
   if (a === 'lig-resolve') ligPergunta();
