@@ -1,3 +1,16 @@
+/* --pe: faixa de baixo do iPhone. Deitado ela mede 21 px em vez de 34: a conta devolve o tamanho de quando está em pé, e nada muda de lugar.
+   O ajuste de letra do iPhone aumentava textos ao deitar e não voltava. */
+:root{--pe:env(safe-area-inset-bottom);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root.deitado{--pe:calc(env(safe-area-inset-bottom)*1.62)}
+/* Enquanto o celular vira. O iPhone gira a janela por conta própria (uns 0,3 s) e só avisa o app no fim, então o app aparecia
+   deitado, rodando com ela. A tela muda de formato já no começo: daí até o app se acertar (em-pe.js) fica tudo preto, igual ao fundo
+   do iPhone, e nenhum movimento aparece. A animação tem fim: se o aviso não vier, o app volta sozinho. */
+@keyframes vira-app{0%,99%{opacity:0}}
+@keyframes vira-fundo{0%,99%{background:#000}}
+@media (orientation:landscape) and (min-width:560px){html.celular:not(.deitado){animation:vira-fundo 1.2s!important}html.celular:not(.deitado) body{animation:vira-app 1.2s!important}}
+@media (orientation:portrait){html.deitado{animation:vira-fundo 1.2s!important}html.deitado body{animation:vira-app 1.2s!important}}
+html.virando{background:#000!important}
+html.virando body{opacity:0!important}
 /* Celular deitado (em-pe.js): o app inteiro gira ao contrário e continua em pé no aparelho.
    --larg e --alt são a largura e a altura do app em pé; o lado da câmera do iPhone fica de fora, como acontece em pé. */
 .deitado{--larg:100dvh;--alt:calc(100vw - env(safe-area-inset-left));--volta:90deg;overflow:hidden;background:var(--bg)}
@@ -6,8 +19,8 @@ html.deitado body{position:fixed;top:0;left:0;box-sizing:border-box;width:var(--
 html.deitado-dir body{transform:translate(var(--alt),0) rotate(90deg)}
 /* Dentro do app girado, quem rola é a caixa (o mesmo que iphone.css faz no iPhone). Tem de ser auto nos dois eixos:
    com hidden num deles, o Chrome não rola a caixa girada com o dedo. */
-html.deitado .app-shell{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain}
-.deitado #app{margin-bottom:calc(82px + env(safe-area-inset-bottom))}
+html.deitado .app-shell{position:fixed;inset:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.deitado #app{margin-bottom:calc(82px + var(--pe))}
 .deitado body:has(>.sobre){overflow:auto}
 /* Medidas que seguem a tela: deitada, a altura do app é a largura dela. */
 .deitado .page-head h1{font-size:clamp(2.1rem,calc(var(--larg)*.09),2.7rem)}

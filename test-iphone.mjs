@@ -248,6 +248,7 @@ await test('Celular deitado: o app continua em pé no aparelho, igual em todas a
     assert.equal(await page.evaluate(() => { const c = rolagem(); return c.scrollWidth - c.clientWidth; }), 0, t + ' não rola para os lados');
     d.forEach((x, i) => assert.ok(Math.abs(x[0] - emPe[t][i][0]) <= 1 && Math.abs(x[1] - emPe[t][i][1]) <= 1, `${t}, peça ${i}: ${emPe[t][i]} em pé, ${x} deitado`));
   }
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).opacity), '1', 'a tela preta da virada já saiu');
   // O toque cai no botão que está debaixo do dedo.
   await page.locator('.nav-item[data-view="tarefas"]').click();
   assert.equal(await page.evaluate(() => view), 'tarefas');
@@ -256,6 +257,19 @@ await test('Celular deitado: o app continua em pé no aparelho, igual em todas a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForSelector('html:not(.deitado)', { state: 'attached' });
   assert.deepEqual(await page.evaluate(() => [view, Math.round(rolou())]), ['dupla', 300]);
+}, true);
+
+await test('Enquanto o celular vira, o app não aparece girado, e volta sozinho se o aviso não vier', async page => {
+  await fecha(page);
+  // No iPhone o aviso de que a tela virou chega atrasado. Aqui a página volta ao estado de antes do aviso.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.documentElement.classList.remove('deitado', 'virando'); document.documentElement.classList.add('celular'); });
+  await page.waitForTimeout(150);
+  const ve = () => page.evaluate(() => [getComputedStyle(document.body).opacity, getComputedStyle(document.documentElement).backgroundColor === 'rgb(0, 0, 0)']);
+  assert.deepEqual(await ve(), ['0', true], 'preto enquanto vira');
+  await page.waitForTimeout(1300);
+  assert.deepEqual(await ve(), ['1', false], 'volta sozinho');
 }, true);
 
 await browser.close();

@@ -6,5 +6,5 @@
 /* 1 px a mais que a tela: sem nada para rolar, o arrasto passaria para a página. */
 .ios .modal{position:relative}
 .ios :is(.app-shell,.modal)::after{content:"";position:absolute;top:100%;width:1px;height:1px}
-.ios #app{margin-bottom:calc(82px + env(safe-area-inset-bottom))}
+.ios #app{margin-bottom:calc(82px + var(--pe))}
 .ios .bottom-nav,.ios .topbar,.ios .modal-backdrop{touch-action:none}

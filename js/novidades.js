@@ -1,6 +1,7 @@
 // Tela Novidades. Só entra o que a pessoa pode usar ou sentir no app, no topo da lista. Versão sem isso não ganha cartão.
 // Todo mundo lê: nunca citar a tela Desenvolvedor nem o que está em teste nela.
 const NOVIDADES=[
+['24/12/2026','0.113','home','Tela mais firme ao deitar o iPhone','Ao deitar o iPhone, o app não aparece mais rodando: a tela escurece por um instante e volta no mesmo lugar, com as letras do mesmo tamanho.'],
 ['24/12/2026','0.112','home','A tela não gira mais','Deitou o celular, o app continua parado em pé, no iPhone e no Android. O aviso para virar o celular saiu.'],
 ['24/12/2026','0.111','home','Barra firme no iPhone','No iPhone, a barra de baixo fica presa no fundo da tela. Arrastar a tela não solta mais a barra nem o topo.'],
 ['24/12/2026','0.110','home','Menos toques, números certos','Toque num número e digite: ele troca, sem apagar antes. Em Relatórios, o que você digita já entra, e cada plantão começa em branco. Lote salvo tem Desfazer, e tocar no total do resumo corrige. Validade digitada sem unidade segue a que já estava. Na Dupla, o ano pode ter 4 números, Limpar pergunta antes e a data de hoje mudada vale só naquele dia. No Plantão, Tarefas conta a lista do turno e Rotas mostra a hora em que foi feita.'],

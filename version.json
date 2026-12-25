@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.112.0-beta",
-  "build": "pwa-v121-android",
+  "version": "0.113.0-beta",
+  "build": "pwa-v122-android",
   "language": "pt-BR",
-  "notes": ["A tela não gira mais: o app fica parado em pé."]
+  "notes": ["No iPhone, o app não aparece mais rodando ao deitar o celular."]
 }

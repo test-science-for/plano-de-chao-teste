@@ -13,7 +13,9 @@ const emPe = (() => {
   let giro = 0;
   const quadro = () => document.body.getBoundingClientRect();
   const rolador = () => document.querySelector('.app-shell') || document.body;
+  let fim = 0;
   const confere = () => {
+    raiz.classList.toggle('celular', celular());
     const novo = angulo();
     if (novo === giro) return;
     // Quem rola muda da página para a caixa do app, e volta: a pessoa continua no mesmo ponto da lista.
@@ -23,6 +25,10 @@ const emPe = (() => {
     raiz.classList.toggle('deitado-dir', giro === -90);
     caixa.scrollTop = y;
     if (!giro) scrollTo(0, y);
+    // O iPhone ainda ajusta as margens por uns quadros: a tela só volta a aparecer com tudo no lugar.
+    raiz.classList.add('virando');
+    clearTimeout(fim);
+    fim = setTimeout(() => raiz.classList.remove('virando'), 100);
   };
   // O dedo é informado na posição da tela deitada. Aqui ele passa para a posição dentro do app, para arrastar e ver fotos.
   const passa = p => {
