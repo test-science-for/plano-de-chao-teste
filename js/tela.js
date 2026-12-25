@@ -102,6 +102,6 @@ raiz.addEventListener('touchend',e=>{if(puxa)solta(puxa.y>110||puxa.y>40&&puxa.y
 raiz.addEventListener('touchcancel',()=>solta(false))}
 function categories(form){return [...form.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)}
 function addBatchInputs(id,name){const box=document.querySelector('#'+id);if(box)box.insertAdjacentHTML('beforeend','<input class="input" name="'+name+'" placeholder="'+esc(box.querySelector('input')?.placeholder||'Nome do item')+'">')}
-const SEG_NOME={theme:'Tema',contrast:'Contraste',radius:'Cantos',density:'Densidade',relato:'O que você quer relatar'};
+const SEG_NOME={theme:'Tema',contrast:'Contraste',radius:'Cantos',density:'Densidade',relato:'O que você quer relatar',ditado:'Ritmo do ditado'};
 function seg(name,opts,cur){return '<div class="seg" role="radiogroup" aria-label="'+(SEG_NOME[name]||name)+'">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" class="seg-btn'+(cur===v?' is-active':'')+'" data-action="pick-'+name+'" data-v="'+v+'">'+l+'</button>').join('')+'</div>'}
 function iconBtn(label,action,attrs,name){return '<button type="button" class="icon-button" data-action="'+action+'" '+attrs+' aria-label="'+esc(label)+'" title="'+esc(label)+'">'+ic(name)+'</button>'}

@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "1.38.0-beta",
-  "build": "pwa-v141-android",
+  "version": "1.39.0-beta",
+  "build": "pwa-v142-android",
   "language": "pt-BR",
   "notes": [
-    "O leitor de relatório continua abrindo sem internet depois de atualizar."
+    "O celular dita o produto e a data para você escrever no quadro da loja. O botão fica no Plantão."
   ]
 }
