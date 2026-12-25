@@ -3,7 +3,7 @@ async function action(e){const el=e.target.closest('[data-action]');
 if(!el)return;
 if(!(el.tagName==='INPUT'&&el.type==='checkbox'))e.preventDefault();
 const a=el.dataset.action;
-if(usoAction(a,el)||vozAcao(a,el)||qdAcao(a)||ligAction(a,el)||cpAction(a,el))return;
+if(usoAction(a,el)||vozAcao(a,el)||ditaAcao(a,el)||qdAcao(a)||ligAction(a,el)||cpAction(a,el))return;
 if(a==='fotos-delete-all'){const list=photosFor(photoContext);if(!list.length)return;if(await perguntar('Apagar '+list.length+(list.length>1?' fotos':' foto')+(photoContext==='Geral'?' de todas as telas':' de '+photoContext)+'?','Ficam 7 dias na lixeira, no fim desta tela.','Apagar')){trashPhotos(list);render();undoToast(list.length+(list.length>1?' fotos apagadas':' foto apagada'))}return}
 if(a==='delete-photo'){const p=state.photos.find(x=>x.id===el.dataset.id);if(!p)return;await fecharFoto();document.querySelector('#modal-root').innerHTML='';trashPhotos([p]);render();undoToast('Foto na lixeira');return}
 if(a==='foto-share'){const p=state.photos.find(x=>x.id===el.dataset.id);if(p)await sharePhotoSet([p],comNotas('',[p]));return}
@@ -59,8 +59,8 @@ if(a==='delete-check'){{keepUndo();state.checks[el.dataset.list]=(state.checks[e
 if(a==='cam-shot'){camShot();return}
 if(a==='save-crew'){el.closest('form').querySelectorAll('[data-person]').forEach(guardaRel);save();toast(shift()?'G.P. e G.A. salvos neste plantão':'G.P. e G.A. salvos');return}
 if(a==='limpo-open'){if(state.checkCats.every(c=>(limpoAt[c]||0)>=(state.checks[c]||[]).length))limpoAt={};go('quadro');return}
-if(a==='limpo-row'){const i=+el.dataset.i;buzz(20);limpoVai(i===(limpoAt[checkFilter]||0)?i+1:i);return}
-if(a==='limpo-next'){checkFilter=el.dataset.category;render();rolagem().scrollTo(0,0);return}
+if(a==='limpo-row'){const i=+el.dataset.i;buzz(20);limpoVai(i===(limpoAt[checkFilter]||0)?i+1:i);ditaMudou();return}
+if(a==='limpo-next'){checkFilter=el.dataset.category;render();rolagem().scrollTo(0,0);ditaMudou(true);return}
 if(a==='board-save'){boardSave();return}
 if(a==='new-loja'||a==='rename-loja'){const nv=a==='new-loja';modal(nv?'Nova loja':'Renomear loja','<form class="form">'+(nv?'<p class="muted">A loja nova começa com as listas vazias. As listas e datas de '+esc(lojaDe().atual)+' ficam guardadas.</p>':'')+'<input class="input" name="loja" placeholder="Nome da loja" maxlength="40" required value="'+(nv?'':esc(lojaDe().atual))+'">'+btn('Salvar','save-loja','data-nova="'+(nv?1:0)+'"','primary wide-btn')+'</form>');return}
 if(a==='save-loja'){const n=(read(el.closest('form')).loja||'').trim().replace(/\s+/g,' ');if(!n)return;if(BAD_KEYS.has(n)){toast('Escolha outro nome');return}const L=lojaDe();if(el.dataset.nova==='1'){if(lojaNomes().some(x=>fold(x)===fold(n))){toast('Já existe uma loja com esse nome');return}keepUndo();lojaGuarda();const ck={};state.checkCats.forEach(c=>ck[c]=[]);state.checks=ck;state.duplaFora={};L.atual=n}else{if(n!==L.atual&&lojaNomes().some(x=>fold(x)===fold(n)&&x!==L.atual)){toast('Já existe uma loja com esse nome');return}keepUndo();L.atual=n}save();history.back();setTimeout(()=>{render();undoToast('Loja: '+n)},60);return}
@@ -94,7 +94,7 @@ if(a==='order-toggle'){ordering=!ordering;orderTab='itens';orderOpening=ordering
 if(a==='order-tab'){orderTab=el.dataset.v;render();return}
 if(a==='route-filter'){routeFilter=el.dataset.filter;render();return}
 if(a==='task-filter'){taskFilter=el.dataset.filter;render();return}
-if(a==='check-filter'){checkFilter=el.dataset.filter;checkQ='';render();return}
+if(a==='check-filter'){checkFilter=el.dataset.filter;checkQ='';render();ditaMudou(true);return}
 if(a==='add-route-batch'){const f=el.closest('form'),cats=categories(f);[...f.querySelectorAll('[name=routeName]')].map(x=>x.value.trim()).filter(Boolean).forEach(name=>state.routes.push({id:uid(),name,categories:cats.length?cats:[routeFilter||state.routeCats[0]],checkedBy:[]}));save();render();return}
 if(a==='add-task-batch'){const f=el.closest('form'),cats=categories(f);[...f.querySelectorAll('[name=taskName]')].map(x=>x.value.trim()).filter(Boolean).forEach(name=>state.tasks.push({id:uid(),name,categories:cats.length?cats:[taskFilter||state.taskCats[0]],notes:f.notes?.value||'',archived:false,doneBy:[]}));save();render();return}
 if(a==='add-check-batch'){const f=el.closest('form'),names=[...f.querySelectorAll('[name=checkName]')],cat=checkFilter;state.checks[cat]??=[];for(const field of names){const name=field.value.trim();if(name)state.checks[cat].push({id:uid(),name,date:'',done:false})}checkFilter=cat;save();render();return}

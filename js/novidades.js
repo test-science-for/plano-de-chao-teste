@@ -4,7 +4,7 @@
 const NOVIDADES=[
 ['26/12/2026',
 ['Todas as telas','O nome da tela fica no topo ao rolar','Puxar a janela para baixo fecha','No escuro, o exemplo dos campos aparece bem','Textos e botões não encostam um no outro'],
-['Dupla checagem','Data posta sem caixa, um toque corrige'],
+['Dupla checagem','Data posta sem caixa, um toque corrige','O celular dita as datas para o quadro'],
 ['Configurações','Tudo numa lista só, como no Menu'],
 ['Relatórios','Uma lista só, com campos mais largos'],
 ['Menu','Passar o app para alguém com QR code'],

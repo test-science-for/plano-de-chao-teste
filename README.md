@@ -152,6 +152,10 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.39 (PR 139)
+
+- **Ditar datas para o quadro:** botão no Plantão. O celular fala o produto e a data na ordem da lista (`js/ditado.js`), com Repetir, Pausar, Próximo e três ritmos. Usa a linha da vez do Passar a limpo e a voz do próprio celular (`speechSynthesis`); nada é enviado.
+
 ## v1.38 (PR 138)
 
 Consertos da vistoria de 25/12:

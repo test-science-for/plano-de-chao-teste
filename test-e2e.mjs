@@ -729,6 +729,76 @@ await test('Dupla: Passar a limpo na ordem do quadro, vermelho no prazo escolhid
   assert.match(await page.locator('.cat-pick summary').textContent(), /resfriados/);
 });
 
+// Voz de mentira: guarda o que o celular falaria. `muda` é o celular sem voz, que nunca começa a falar.
+const comDitado = async (page, muda = false) => {
+  await page.addInitScript(muda => {
+    window.__ditas = [];
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    let atual = null;
+    const s = { speaking: false, pending: false, cancel() { this.speaking = false; const u = atual; atual = null; setTimeout(() => u?.onerror?.({ error: 'canceled' }), 5); }, speak(u) { this.speaking = true; if (muda) return; atual = u; window.__ditas.push(u.text); setTimeout(() => { if (atual === u) u.onstart?.(); }, 5); setTimeout(() => { if (atual === u) { atual = null; this.speaking = false; u.onend?.(); } }, 40); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: s, configurable: true });
+  }, muda);
+  await page.reload();
+  await page.evaluate(() => {
+    const d = n => { const x = new Date(refToday() + 'T12:00:00'); x.setDate(x.getDate() + n); return dateBR(iso(x)); };
+    state.checkCats.forEach(c => { state.checks[c] = []; });
+    state.checks['Estoque seco'] = [['a', 'MOLHO TASTY', d(200)], ['b', 'Picles', d(5)], ['c', 'Biju', '']].map(([id, name, date]) => ({ id, name, date, done: false }));
+    state.checks['Câmara de resfriados'] = [{ id: 'd', name: 'Leite', date: d(-2), done: false }];
+    state.settings.ditado = 'normal';
+    DITA_RITMO.normal.espera = 150;
+    save(); go('plantao');
+  });
+};
+const ditas = page => page.evaluate(() => window.__ditas);
+const frase = (page, id) => page.evaluate(id => { const x = Object.values(state.checks).flat().find(y => y.id === id), [d, m, a] = x.date.split('/').map(Number); return d + ' do ' + m + ' de ' + a; }, id);
+
+await test('Ditado: o Plantão dita produto e data duas vezes, na ordem, e segue para a próxima lista', async page => {
+  await comDitado(page);
+  await page.locator('[data-action="dita-abre"]').click();
+  await page.locator('.dita-vez', { hasText: 'Fim de Estoque seco' }).waitFor();
+  const a = 'Molho tasty, ' + await frase(page, 'a'), b = 'Picles, ' + await frase(page, 'b') + ', vermelho';
+  assert.deepEqual(await ditas(page), ['Estoque seco. ' + a, a, b, b, 'Biju, sem data', 'Fim de Estoque seco']);
+  await page.locator('.dita-bar [data-action="limpo-next"]').click();
+  await page.locator('.dita-vez', { hasText: 'Fim de Câmara de resfriados' }).waitFor();
+  assert.ok((await ditas(page)).includes('Câmara de resfriados. Leite, ' + await frase(page, 'd') + ', vencido'));
+  await page.locator('[data-action="dita-para"]').click();
+  assert.equal(await page.evaluate(() => dita), null);
+});
+
+await test('Ditado: Pausar segura, Próximo e Repetir falam uma vez, e sair da tela cala', async page => {
+  await comDitado(page);
+  await page.evaluate(() => { DITA_RITMO.normal.espera = 400; });
+  await page.locator('[data-action="dita-abre"]').click();
+  await page.locator('[data-action="dita-pausa"]').click();
+  await page.waitForTimeout(700);
+  const n = (await ditas(page)).length;
+  assert.equal(n, 1, 'pausado não segue');
+  await page.locator('[data-action="dita-proximo"]').click();
+  await page.waitForTimeout(700);
+  assert.match((await ditas(page)).at(-1), /^Picles/);
+  await page.locator('[data-action="dita-repete"]').click();
+  await page.waitForTimeout(700);
+  assert.equal((await ditas(page)).length, n + 2, 'uma fala por toque');
+  await page.locator('.limpo-row').nth(0).click();
+  await page.waitForTimeout(300);
+  assert.match((await ditas(page)).at(-1), /^Molho tasty/, 'tocar na linha dita aquela linha');
+  await page.locator('[data-action="dita-pausa"]').click();
+  await page.evaluate(() => go('plantao'));
+  await page.waitForTimeout(100);
+  const m = (await ditas(page)).length;
+  await page.waitForTimeout(900);
+  assert.equal((await ditas(page)).length, m, 'fora da tela não fala');
+  assert.equal(await page.evaluate(() => dita), null);
+});
+
+await test('Ditado: celular sem voz avisa em vez de andar calado', async page => {
+  await comDitado(page, true);
+  await page.locator('[data-action="dita-abre"]').click();
+  await page.locator('#toast.show', { hasText: 'O celular não falou' }).waitFor({ timeout: 9000 });
+  assert.equal(await page.evaluate(() => dita), null);
+  assert.equal(await page.locator('.limpo-row.is-now span').textContent(), 'Molho tasty', 'não pulou item');
+});
+
 await test('Pergunta do app: Cancelar não apaga nada', async page => {
   const r = page.evaluate(() => perguntar('Apagar?', 'Teste', 'Apagar'));
   await page.locator('.modal [data-action="ask-no"]').click();
