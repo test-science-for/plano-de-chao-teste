@@ -35,7 +35,8 @@ async function celular(nav, n, nome) {
   c.dados = () => c.faz(() => JSON.parse(localStorage.getItem('plano-de-chao:data:v6')));
   return c;
 }
-const plantao = (c, data = '2026-12-24', period = 'dia') => c.faz(([date, period]) => { const s = { id: uid(), date, period, areas: {}, createdAt: now(), projection: {} }; state.shifts.push(s); state.currentShiftId = s.id; save(); render(); return s.id }, [data, period]);
+// Sempre a partir do dia de hoje da loja: num plantão de outro dia o app pergunta se continua nele, e uma janela aberta segura a troca.
+const plantao = (c, dias = 0, period = 'dia') => c.faz(([dias, period]) => { const d = new Date(diaLoja() + 'T12:00'); d.setDate(d.getDate() + dias); const s = { id: uid(), date: iso(d), period, areas: {}, createdAt: now(), projection: {} }; state.shifts.push(s); state.currentShiftId = s.id; save(); render(); return s.id }, [dias, period]);
 async function liga(a, b) {
   for (const c of [a, b]) { await c.faz(() => go('desenvolvedor')); await c.p.locator('[data-edit="dev-ligar"] > summary').click() }
   await a.p.locator('[data-action="lig-mostra"]').click();
@@ -79,7 +80,7 @@ await test('Liga por código, junta os dois e o toque de um aparece no outro sem
   await b.p.waitForFunction(() => document.querySelectorAll('#app [data-action="toggle-route"]')[3].checked, null, { timeout: 15000 });
   // O servidor não lê nada.
   const tudo = [...a.pedidos, ...b.pedidos].join('') + JSON.stringify([...n.env.SALA.l.values()].map(s => s.ctx.storage.sql.exec('SELECT * FROM linhas').toArray()));
-  for (const t of ['Só no iPhone', 'Estoque', '2026-12-24', 'checkedBy', await a.faz(() => elo.mestre)]) assert.ok(!tudo.includes(t), 'O servidor não vê: ' + t);
+  for (const t of ['Só no iPhone', 'Estoque', await a.faz(() => shift().date), 'checkedBy', await a.faz(() => elo.mestre)]) assert.ok(!tudo.includes(t), 'O servidor não vê: ' + t);
   assert.ok(!JSON.stringify(await a.dados()).includes(await a.faz(() => elo.mestre)), 'A chave não entra no backup');
 });
 
@@ -125,7 +126,7 @@ await test('Relatório: o número e o que entra no relatório passam para o outr
   await b.faz(() => go('relatorios')); assert.match(await b.faz(() => reportText()), /última hora\*\nMFY: 49✅/); assert.equal(await b.p.locator('.rb-last .pill').count(), 1);
   await b.p.locator('.rb-last [data-report-section]').uncheck(); await troca(b, a);
   assert.doesNotMatch(await a.faz(() => reportText()), /MFY/, 'Tirou do relatório num, saiu no outro'); await iguais(a, b);
-  const velho = await a.faz(() => state.currentShiftId); await plantao(b, '2026-12-24', 'noite'); await troca(b, a);
+  const velho = await a.faz(() => state.currentShiftId); await plantao(b, 0, 'noite'); await troca(b, a);
   for (const c of [a, b]) { await c.faz(() => go('relatorios')); assert.notEqual(await c.faz(() => state.currentShiftId), velho); assert.equal(await c.p.locator('.rb-last [data-report-key="MFY"]').inputValue(), '', 'Em branco no ' + c.nome) }
   assert.equal((await b.dados()).shifts.find(s => s.id === velho).tempos.last.MFY, '49', 'O plantão antigo guarda o dele'); await iguais(a, b);
 });
@@ -168,7 +169,7 @@ await test('Apagar os dados de um celular não apaga os do outro', async (a, b, 
 });
 
 await test('Desligar mantém os dados, e a cópia de antes volta e vai', async (a, b) => {
-  await plantao(b, '2026-12-20'); await plantao(a); await liga(a, b); await marca(a, 0); await troca(a, b);
+  await plantao(b, -4); await plantao(a); await liga(a, b); await marca(a, 0); await troca(a, b);
   await b.faz(() => go('desenvolvedor')); await b.p.locator('[data-action="lig-solta"]').click(); await b.p.locator('[data-action="ask-yes"]').click(); await b.p.locator('[data-action="lig-mostra"]').waitFor();
   assert.equal(await marcados(b), 1); assert.equal((await b.dados()).shifts.length, 2); await a.sync(); assert.equal(await a.faz(() => elo), null);
   const volta = async () => { await b.p.locator('[data-action="lig-volta"]').click(); await b.p.locator('[data-action="ask-yes"]').click(); await b.p.waitForTimeout(400) };
