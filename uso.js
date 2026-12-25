@@ -110,7 +110,7 @@ async function apLer() {
     ['Dados protegidos', prot === null ? 'não informado' : prot ? 'sim' : 'não'],
     ['Câmera', await perm('camera')],
     ['Notificações', 'Notification' in window ? { granted: 'liberadas', denied: 'bloqueadas' }[Notification.permission] || 'ainda não pedidas' : 'não existem aqui'],
-    ['Aparência', [st.skin === 'capsula' ? 'Cápsula' : 'Carimbo', { dark: 'Escuro', system: 'Automático' }[st.theme] || 'Claro', st.density === 'normal' ? 'Confortável' : 'Compacta'].join(', ')],
+    ['Aparência', [{ dark: 'Escuro', system: 'Automático' }[st.theme] || 'Claro', { reto: 'cantos Retos', redondo: 'cantos Redondos' }[st.radius] || 'cantos Médios', st.density === 'normal' ? 'Confortável' : 'Compacta'].join(', ')],
     ['Erros guardados', String(recentErrors().length)]
   ];
 }
@@ -131,6 +131,7 @@ function desenvolvedor() {
     (SERVIDOR_AVISOS ? caixa('dev-painel', 'Quem usa o app', painelBox()) : '') +
     caixa('cfg-uso', 'Uso do app', usoBox()) +
     (SERVIDOR_AVISOS ? caixa('dev-ligar', 'Ligar outro celular', ligBox()) : '') +
+    laborBox() +
     caixa('dev-erros', 'Erros recentes · ' + erros.length, erros.length ? erros.map(x => '<div class="uso-row"><span><b>' + esc(x.msg) + '</b><small>' + esc([TELAS[x.view] || x.view, x.v, dateTimeBR(x.at)].filter(Boolean).join(' · ')) + '</small></span></div>').join('') : '<p class="muted mini">Nenhum erro guardado.</p>') +
     caixa('dev-voz', 'Voz da Dupla · ' + vozFrases().length, '<p class="mini muted">O que o app ouviu e o item que achou. Só sai se você tocar em Enviar.</p>' + vozFrases().slice(-10).reverse().map(([a, b, c]) => '<div class="uso-row"><span><b>' + esc(a || '?') + '</b><small>' + esc(b) + '</small></span><b>' + esc(nice(c)) + '</b></div>').join('') + (vozFrases().length ? btn(ic('share') + '<span>Enviar o que a voz ouviu</span>', 'voz-enviar', '', 'wide') : '')) +
     caixa('dev-ap', 'Este aparelho', (apDados ? apDados.map(([k, v]) => '<div class="uso-row"><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('') : '<p class="muted mini">Lendo o celular…</p>') + '<p class="mini muted">Só dados do celular e do app. Nenhum nome, foto ou texto seu. Só sai se você tocar em Enviar.</p>' + btn(ic('share') + '<span>Enviar dados do aparelho</span>', 'ap-enviar', '', 'wide')) +

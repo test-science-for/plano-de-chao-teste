@@ -49,7 +49,7 @@ if(a==='open-feedback'){feedback();return}
 if(a==='fb-envia'){await enviaRelato(el);return}
 if(a==='pick-relato'){pickRelato(el);return}
 if(a==='download-all-photos'){downloadPhotos(state.photos);return}
-if(a==='pick-radius'||a==='pick-density'||a==='pick-skin'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
+if(a==='pick-radius'||a==='pick-density'){state.settings[a.slice(5)]=el.dataset.v;save();applyTheme();render();return}
 if(a==='toggle-stamp'){state.settings.stamp=state.settings.stamp===false;save();render();return}
 if(a==='pick-contrast'){state.settings.contrast=el.dataset.v;save();render();return}
 if(a==='pq-plus'||a==='pq-minus'){buzz(30);const k=el.dataset.key,n=(presetQty[k]||0)+(a==='pq-plus'?1:-1);presetQty[k]=Math.max(0,n);const q=el.parentElement.querySelector('input');if(q)q.value=presetQty[k];el.closest('.preset-row').classList.toggle('has-q',presetQty[k]>0);lotPaint();later();return}

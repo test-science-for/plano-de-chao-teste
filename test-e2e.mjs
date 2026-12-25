@@ -1266,7 +1266,7 @@ await test('Papel suave é o padrão: fundo, cantos de 22 px e sombra só no que
   assert.equal(await page.locator('details[data-edit="cfg-ap2"]').getAttribute('open'), '', 'Mais ajustes continua aberto');
 });
 
-await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda redonda', async page => {
+await test('Aparência sem Estilo: tudo no Carimbo, e a caixinha marcada afunda', async page => {
   await page.evaluate(() => { state.settings.theme = 'light'; save(); });
   await nav(page, 'rotas');
   const id = await page.locator('.compact-row:not(.is-done) .check').first().getAttribute('data-id');
@@ -1283,25 +1283,15 @@ await test('Dois estilos: Carimbo (padrão) afunda o escolhido, Cápsula é toda
   assert.equal(c.tf, '2px 2px', 'marcada afunda');
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
-  const opts = await page.locator('[data-action="pick-skin"]').allTextContents();
-  assert.deepEqual(opts, ['Carimbo', 'Cápsula'], 'dois estilos, o Clássico saiu');
-  const seg = () => page.locator('[data-action="pick-skin"].is-active').evaluate(e => { const c = getComputedStyle(e), t = getComputedStyle(e.parentElement); return { bg: c.backgroundColor, tf: c.transform, track: t.borderRadius }; });
-  let sg = await seg();
-  assert.equal(sg.bg, 'rgb(26, 26, 24)', 'Carimbo: escolhido em tinta');
-  assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'Carimbo: escolhido afunda');
-  await page.locator('[data-action="pick-skin"][data-v="capsula"]').click();
-  assert.equal((await data(page)).settings.skin, 'capsula', 'fica salvo');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'capsula');
-  sg = await seg();
-  assert.equal(sg.track, '20px', 'Cápsula: seletor num trilho');
-  assert.equal(await page.locator('[data-action="pick-theme"][data-v="dark"]').evaluate(e => getComputedStyle(e).borderRadius), '16px', 'Cápsula continua redonda com os cantos suaves');
-  await nav(page, 'rotas');
-  c = await look();
-  assert.equal(c.r, '50%', 'Cápsula: caixinha redonda');
-  assert.equal(c.tf, 'none', 'Cápsula: marcada não afunda');
+  const caixa = page.locator('details[data-edit="cfg-ap"]');
+  assert.deepEqual(await caixa.locator('.set-label:visible').allTextContents(), ['Tema'], 'à vista fica só o Tema');
+  assert.doesNotMatch(await caixa.textContent(), /Estilo|Cápsula|Carimbo/, 'a escolha de estilo saiu');
+  const sg = await caixa.locator('[data-action="pick-theme"].is-active').evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, tf: c.transform }; });
+  assert.equal(sg.bg, 'rgb(26, 26, 24)', 'escolhido em tinta');
+  assert.equal(sg.tf, 'matrix(1, 0, 0, 1, 2, 2)', 'escolhido afunda');
 });
 
-await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
+await test('Sobre o app segue o Tema escolhido', async page => {
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const cta = () => page.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor);
   const sobre = async () => { await page.goto(url + 'sobre.html'); await page.waitForLoadState(); };
@@ -1311,7 +1301,7 @@ await test('Sobre o app segue o Estilo e o Tema escolhidos', async page => {
   assert.equal(await cta(), 'rgb(200, 245, 96)', 'botão limão do Papel');
   await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.settings.skin = 'capsula'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await sobre();
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '999px', 'Sobre no Cápsula: botão em cápsula');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cta')).borderRadius), '14px', 'quem usava o Cápsula vê o mesmo Sobre que todos');
   await page.goto(url);
   await more(page, 'config');
   await page.locator('details[data-edit="cfg-ap"] > summary').click();
@@ -1329,12 +1319,17 @@ await test('O app e o Sobre não dão zoom de pinça nem de dois toques', async 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
 });
 
-await test('Quem usava Atual ou Clássico passa para o Carimbo', async page => {
-  for (const v of ['atual', 'classico']) {
-    await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem(k)); s.settings.skin = v; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, v]);
+await test('Quem usava Cápsula, Clássico ou Atual fica no Carimbo, com os outros ajustes iguais', async page => {
+  const jeito = () => page.locator('.compact-row .check').first().evaluate(e => { const b = getComputedStyle(document.querySelector('.photo-bar .button')); return [getComputedStyle(e).borderRadius, b.borderRadius, b.boxShadow] });
+  await nav(page, 'rotas');
+  const carimbo = await jeito();
+  assert.match(carimbo[2], /2px 2px 0px/, 'botão do Carimbo tem sombra');
+  for (const v of ['capsula', 'classico', 'atual']) {
+    await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.settings, { skin: v, density: 'normal' }); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, v]);
     await page.reload();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'papel');
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.kit), 'carimbo');
+    await nav(page, 'rotas');
+    assert.deepEqual(await jeito(), carimbo, v + ' vira Carimbo');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.density), 'normal', 'a densidade escolhida continua');
   }
 });
 
@@ -2449,8 +2444,11 @@ await test('Leitura do relatório: o leitor novo lê a foto sozinho quando tudo 
   assert.equal(r.paper, null, 'papel do Delivery lido no Delivery');
 });
 
-await test('Configurações › Pessoas por área: mudar a tabela muda a conta', async page => {
+await test('Pessoas por área: fora de Configurações, a conta segue o padrão e a tabela fica no Desenvolvedor', async page => {
   await more(page, 'config');
+  assert.equal(await page.locator('details[data-edit="cfg-lb"]').count(), 0, 'não aparece em Configurações');
+  assert.equal(await page.evaluate(() => laborFor('Delivery', 53)), '6', 'a conta segue o padrão sem ninguém mexer');
+  await page.evaluate(() => { state.settings.dev = true; save(); go('desenvolvedor') });
   // Abre a caixa (e confere que abriu: um toque durante a animação pode fechar de novo).
   const open = async sel => { for (let k = 0; k < 4 && !(await page.locator(sel).evaluate(d => d.open)); k++) { await page.locator(sel + ' > summary').click(); await page.waitForTimeout(400) } };
   await open('details[data-edit="cfg-lb"]');
