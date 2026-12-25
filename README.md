@@ -152,6 +152,14 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.37 (PR 137)
+
+- Revisão do design: no escuro, o exemplo dentro dos campos vazios passa a ter o contraste mínimo de leitura (era 3,6; o mínimo é 4,5).
+- Linhas dobradas entre as caixas seguidas (Configurações, Dados e backup, Novidades, Desenvolvedor) e antes de "De hora em hora" viram uma só.
+- Campos, textos e botões que encostavam no de cima ganham respiro: Relatórios, Testar vibração, tour, Dados e backup, Instalar app.
+- Dados e backup, Configurações e Novidades começam na mesma altura das outras telas na densidade Compacta. "Ver tour rápido" fica centralizado e "Excluir" do Histórico fica em vermelho, como nos outros lugares. Rotas sem plantão perde o aviso repetido.
+- O juiz passa a medir isso: exemplo de campo apagado, peça encostada na de cima e linha dupla entre caixas.
+
 ## v1.36 (PR 136)
 
 - **Tela de abertura no iPhone:** o logo no fundo do Papel enquanto o app carrega, no lugar da tela vazia. São 11 imagens em `icons/abertura/`, uma para cada tamanho de tela, porque o iPhone só usa a que tem o tamanho exato. iPhone de tamanho novo: acrescentar a imagem e a linha no `index.html`. No Android nada muda: ele monta a dele pelo manifest.

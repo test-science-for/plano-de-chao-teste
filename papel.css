@@ -230,7 +230,7 @@ summary>.upd-row{flex:1;min-width:0}
 .com-nome .topo-tela{display:block}
 .com-nome .brand{display:none}
 .com-nome #app .page-head{min-height:0;margin:0}
-.com-nome .page-head+*{margin-top:0}
+.com-nome #app .page-head+*{margin-top:0}
 .com-nome .page-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Data já posta: sem caixa, com o risco embaixo de que dá para tocar e corrigir. No toque a caixa volta. */
 .item-box .date-cell:not(:placeholder-shown,:focus){border-color:transparent!important;background:linear-gradient(var(--muted),var(--muted)) 50% calc(100% - 7px)/4rem 1.5px no-repeat;font-weight:700}
@@ -239,8 +239,13 @@ summary>.upd-row{flex:1;min-width:0}
 /* Caixas que abrem, uma atrás da outra, são uma lista só */
 [data-radius][data-skin=papel] :is(.set-box:has(+.set-box),.set-box+.set-box):not([open]){padding-block:2px}
 [data-radius][data-skin=papel] .set-box:has(+.set-box){margin-bottom:0;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
-[data-radius][data-skin=papel] .set-box+.set-box{margin-top:0;border-top:0;border-top-left-radius:0!important;border-top-right-radius:0!important}
+[data-radius][data-skin=papel] .set-box+.set-box{margin-top:0;border-top-width:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
 .card:has(>#report-form){padding:0;overflow:clip}
 #report-form{gap:0}
 [data-radius][data-skin=papel] #report-form>.report-block{border-width:0 0 1px;border-radius:0!important}
 #report-form>.report-clear{padding:12px 14px 14px}
+/* Respiro: o que vem logo abaixo ou acima de um botão ou campo não encosta nele */
+#app :is(.button,.setting)+.mini,#app .mini+:is(.button,.button-row,.seg),.report-grid+.report-grid,.report-block label+.form-row{margin-top:10px}
+.modal .tour-dots{margin:14px 0}
+/* Exemplo dentro do campo vazio: no escuro a cor do navegador era apagada demais */
+::placeholder{color:light-dark(#757575,#918F86);opacity:1}

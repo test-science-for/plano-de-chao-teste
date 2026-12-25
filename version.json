@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "1.36.0-beta",
-  "build": "pwa-v139-android",
+  "version": "1.37.0-beta",
+  "build": "pwa-v140-android",
   "language": "pt-BR",
-  "notes": []
+  "notes": ["No tema escuro, o exemplo dentro dos campos vazios ficou mais fácil de ler, e textos e botões não encostam mais um no outro."]
 }
