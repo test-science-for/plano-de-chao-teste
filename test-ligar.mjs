@@ -22,6 +22,8 @@ async function celular(nav, n, nome) {
   const c = { ctx, nome, rede: true, pedidos: [], erros: [] };
   await ctx.route('**/ligar/*', async r => {
     if (!c.rede) return r.abort();
+    if (c.trava) { c.travados = (c.travados || 0) + 1; return } // sinal travado: o pedido sai e a resposta nunca chega
+    if (c.defeito) return r.fulfill({ status: c.defeito, contentType: 'text/html', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<h1>Not found</h1>' });
     const q = r.request(), corpo = q.postData(); c.pedidos.push(corpo);
     const x = await n.pede(new URL(q.url()).pathname, corpo, ORIGEM, nome + falaDe), t = await x.text();
     if (c.perde) { c.perde = false; return r.abort() }
@@ -106,6 +108,25 @@ await test('Mais nova vale mesmo se quem mudou antes chegar depois ao servidor',
 await test('Resposta perdida no caminho não perde nem repete', async (a, b) => {
   await plantao(a); await liga(a, b); a.perde = true; await marca(a, 0); assert.equal(await a.sync(), false); await marca(b, 1); await b.sync(); await troca(a, b);
   await iguais(a, b); assert.equal(await marcados(b), 2);
+});
+
+await test('Sinal travado: desiste sozinho, avisa e volta a trocar quando o sinal volta', async (a, b) => {
+  await plantao(a); await liga(a, b);
+  // Encurta só o relógio do limite, para o teste não esperar 20 segundos.
+  await a.faz(() => { const o = AbortSignal.timeout.bind(AbortSignal); window.prazos = []; AbortSignal.timeout = ms => { prazos.push(ms); return o(ms / 100) } });
+  a.trava = true; await marca(a, 0);
+  const r = await a.faz(() => Promise.race([(async () => { while (ligOcupado) await ligOcupado; return ligSync() })(), new Promise(r => setTimeout(r, 5000, 'preso'))]));
+  assert.equal(r, false, 'não fica esperando para sempre'); assert.equal(await a.faz(() => ligErro), 'internet'); assert.ok(a.travados > 0);
+  await a.sync(); const p = await a.faz(() => prazos); assert.ok(p[0] >= 20000 && p.at(-1) > p[0], 'cada tentativa espera mais, para o sinal lento conseguir: ' + p); assert.ok(Math.max(...p) <= 160000);
+  assert.equal(await a.faz(() => recentErrors().filter(e => /ligar/.test(e.msg)).length), 0, 'sinal ruim não é erro do app');
+  a.trava = false; await troca(a, b); await iguais(a, b); assert.equal(await marcados(b), 1);
+});
+
+await test('Falha do servidor não desfaz a ligação', async (a, b) => {
+  await plantao(a); await liga(a, b);
+  for (const s of [404, 410, 500]) { a.defeito = s; await marca(a, 0); await a.sync(); assert.ok(await a.faz(() => !!elo), 'continua ligado com ' + s); assert.equal(await a.faz(() => ligErro), 'servidor') }
+  await a.p.reload(); await a.p.waitForFunction(() => elo, null, { timeout: 3000 });
+  a.defeito = 0; await troca(a, b); await iguais(a, b); assert.equal(await marcados(b), 1, 'o que foi marcado durante a falha chega');
 });
 
 await test('Excluir, restaurar, ordenar, rodada, categoria e desmarcar passam para o outro', async (a, b) => {
