@@ -160,6 +160,7 @@ Consertos da vistoria de 25/12:
 - **Convite de instalar:** espera a janela aberta fechar e a pessoa parar de digitar, em vez de entrar no lugar dela.
 - **Compartilhar com o celular cheio:** o app diz quantos arquivos não chegaram.
 - **Lembrete tocado com a tela Sobre aberta:** leva à tela do lembrete.
+- **Novidades:** saiu a linha do logo na abertura do iPhone, porque no iPhone 11 ele não apareceu. As imagens continuam no app.
 
 ## v1.37 (PR 137)
 

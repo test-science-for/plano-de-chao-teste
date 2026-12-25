@@ -8,7 +8,6 @@ const NOVIDADES=[
 ['Configurações','Tudo numa lista só, como no Menu'],
 ['Relatórios','Uma lista só, com campos mais largos'],
 ['Menu','Passar o app para alguém com QR code'],
-['iPhone','O logo aparece enquanto o app abre'],
 ['Tarefas','A que repete mostra a última vez'],
 ['Leitura do relatório','Abre sem internet mesmo após atualizar'],
 ['Lembretes','Toque leva à tela certa, até do Sobre'],
