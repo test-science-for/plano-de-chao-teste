@@ -158,6 +158,10 @@ npm run test:velocidade
 - O reconhecedor é o TinyASR, em `tinyasr/`: peça separada, num Worker próprio, com a licença dela (GPL-3.0). O app só manda o som e recebe o texto. Origem e licenças em `tinyasr/LEIA-ME.md`.
 - Os arquivos grandes ficam no cache `plano-tinyasr`, que continua quando o app atualiza e sai em Apagar a voz baixada.
 
+## v1.40 (PR 140)
+
+- **Ditar datas** saiu do Plantão e foi para a Dupla checagem, ao lado de Passar a limpo. Dita a lista que está na tela.
+
 ## v1.39 (PR 139)
 
 - **Ditar datas para o quadro:** botão no Plantão. O celular fala o produto e a data na ordem da lista (`js/ditado.js`), com Repetir, Pausar, Próximo e três ritmos. Usa a linha da vez do Passar a limpo e a voz do próprio celular (`speechSynthesis`); nada é enviado.

@@ -3,5 +3,7 @@
   "version": "1.41.0-beta",
   "build": "pwa-v144-android",
   "language": "pt-BR",
-  "notes": []
+  "notes": [
+    "O botão Ditar datas agora fica na Dupla checagem."
+  ]
 }

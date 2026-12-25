@@ -746,14 +746,17 @@ const comDitado = async (page, muda = false) => {
     state.checks['Câmara de resfriados'] = [{ id: 'd', name: 'Leite', date: d(-2), done: false }];
     state.settings.ditado = 'normal';
     DITA_RITMO.normal.espera = 150;
-    save(); go('plantao');
+    checkFilter = 'Estoque seco'; save(); go('dupla');
   });
 };
 const ditas = page => page.evaluate(() => window.__ditas);
 const frase = (page, id) => page.evaluate(id => { const x = Object.values(state.checks).flat().find(y => y.id === id), [d, m, a] = x.date.split('/').map(Number); return d + ' do ' + m + ' de ' + a; }, id);
 
-await test('Ditado: o Plantão dita produto e data duas vezes, na ordem, e segue para a próxima lista', async page => {
+await test('Ditado: a Dupla dita produto e data duas vezes, na ordem, e segue para a próxima lista', async page => {
   await comDitado(page);
+  await page.evaluate(() => go('plantao'));
+  assert.equal(await page.locator('[data-action="dita-abre"]').count(), 0, 'o botão não fica no Plantão');
+  await page.evaluate(() => go('dupla'));
   await page.locator('[data-action="dita-abre"]').click();
   await page.locator('.dita-vez', { hasText: 'Fim de Estoque seco' }).waitFor();
   const a = 'Molho tasty, ' + await frase(page, 'a'), b = 'Picles, ' + await frase(page, 'b') + ', vermelho';

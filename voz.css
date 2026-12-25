@@ -38,8 +38,8 @@
 .qd-linha .input{min-width:0;min-height:46px;margin:0;padding-inline:8px;text-align:center}
 .qd-linha.is-duvida .input{border-color:var(--red)}
 /* Ditado: o celular fala as datas e a pessoa escreve no quadro. */
-.dita-entra .button,.dita-bar>.button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0}
-.dita-entra svg,.dita-bar>.button svg{width:20px;height:20px}
+.dita-bar>.button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0}
+.dita-bar>.button svg{width:20px;height:20px}
 .dita-topo{display:flex;align-items:center;gap:10px}
 .dita-vez{flex:1;min-width:0}
 .dita-vez small{display:block;color:var(--muted);font-size:.8125rem}
