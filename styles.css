@@ -685,8 +685,8 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 .setting{cursor:pointer}
 .hist-acts{display:grid;gap:10px;margin-top:14px}
 /* v0.79: uma seta só para tudo que abre */
-:is(.edit-box,.sub-adj,.sum-type,.edit-list,.ref-box,.cat-pick,details.report-block,.upd-details,.photo-names)>summary::after,.hist-open::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 3px 10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 160ms var(--ease-out)}
-:is(.edit-box,.sub-adj,.sum-type,.edit-list,.ref-box,.cat-pick,details.report-block,.upd-details,.photo-names)[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+:is(.prox .av-more,.edit-box,.sub-adj,.sum-type,.edit-list,.ref-box,.cat-pick,details.report-block,.upd-details,.photo-names)>summary::after,.hist-open::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 3px 10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 160ms var(--ease-out)}
+:is(.prox .av-more,.edit-box,.sub-adj,.sum-type,.edit-list,.ref-box,.cat-pick,details.report-block,.upd-details,.photo-names)[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 .hist-open::after{transform:rotate(-45deg);margin-bottom:0}
 /* Desenvolvedor e uso */
 .app-version{user-select:none}
@@ -695,3 +695,14 @@ button.hist-open.hist-open{width:100%;min-height:58px!important;padding-block:8p
 .toast{left:16px}
 .board-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin:8px 0 12px}.board-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.board-row .check-input{width:24px;height:24px;accent-color:var(--text)}.board-cam{margin:10px 0}
 #toast.leve{padding:4px 10px;border:0;background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--muted);box-shadow:none;font-size:.8125rem}
+/* Próximo trabalho (em teste): um cartão no lugar dos avisos amarelos */
+.prox{display:grid;gap:3px}
+.prox-tag{font-size:.875rem;font-weight:800;color:var(--muted)}
+.prox-tag.is-late{color:var(--red)}
+.prox h2{margin:0;font-size:1.375rem;line-height:1.2;overflow-wrap:anywhere}
+.prox p{margin:0;font-size:.9375rem}
+.prox .button-row{margin-top:6px}
+.prox .av-more>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.9375rem;font-weight:400}
+.prox summary b{color:var(--text)}
+[data-skin=papel] .prox .av-row{padding:0;border:0;border-top:1px solid var(--line);border-radius:0!important;background:none!important}
+.prox .av-more>.av-row+.av-row{margin:0}

@@ -90,7 +90,7 @@ await Promise.all(APARENCIAS.map(async ap => {
   await page.goto(url); await page.locator('.modal [data-action="close"]').click(); await page.locator('[data-action="start-shift"]').click();
   // Dados de um turno no meio: datas longe, perto e vencidas, itens marcados, lançamento e plantão antigo
   await page.evaluate(([k, a, dts]) => {
-    const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.settings, a, { dev: true });
+    const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.settings, a, { dev: true, proximo: a.w < 400 });
     Object.values(s.checks).forEach(l => l.forEach((x, i) => { if (i % 7 !== 3) { x.date = i === 1 ? dts[1] : i === 5 ? dts[2] : dts[0]; x.done = true } }));
     s.routes.slice(0, 40).forEach((r, i) => { if (i % 3 === 0) r.checkedBy = [s.currentShiftId] });
     s.shifts.push({ ...s.shifts[0], id: 'antigo', date: '2026-01-05', createdAt: '2026-01-05T08:00:00.000Z' }); s.settings.lastBackup = null;
