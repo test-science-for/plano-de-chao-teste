@@ -8,6 +8,9 @@
     "test:ligar": "node test-ligar.mjs",
     "test:copia": "node test-copia.mjs",
     "test:iphone": "node test-iphone.mjs",
+    "test:atualiza": "node test-atualiza.mjs",
+    "test:acaso": "node test-acaso.mjs",
+    "test:velocidade": "node test-velocidade.mjs",
     "juiz": "node juiz.mjs",
     "lint": "node lint.mjs"
   },
