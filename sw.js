@@ -7,7 +7,7 @@ const ISO=/Chrome\//.test(navigator.userAgent),iso=res=>{if(!ISO||!res||!res.sta
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})));
 for(const u of ['./','./index.html'])if(!(await(await c.match(u)).text()).includes('js/inicio.js?v='+CACHE.split('-v')[1]+'"')){await caches.delete(CACHE);throw new Error('página de outra versão')}
 await self.skipWaiting()})()));
-// Até a v1.36 o ocr.js ficava junto dos arquivos grandes, um a mais por versão. Agora ele vem com a versão, e os que sobraram saem.
+// Até a v1.37 o ocr.js ficava junto dos arquivos grandes, um a mais por versão. Agora ele vem com a versão, e os que sobraram saem.
 const soltaOcr=()=>caches.open('plano-ocr').then(async c=>{for(const r of await c.keys())if(new URL(r.url).pathname.endsWith('/ocr.js'))await c.delete(r)}).catch(()=>{});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!=='plano-share'&&x!=='plano-ocr'&&x!=='plano-avisos').map(x=>caches.delete(x)))).then(soltaOcr).then(()=>self.clients.claim()))});
 // Fotos compartilhadas da galeria (Web Share Target): guarda e abre o app para escolher onde salvar.
