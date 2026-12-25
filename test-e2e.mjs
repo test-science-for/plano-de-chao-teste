@@ -267,6 +267,76 @@ await test('Falha de espaço ao restaurar não anuncia sucesso nem troca os dado
   assert.deepEqual(r, { normal: false, privado: false, mesmoAposNormal: true, mesmoAposPrivado: true, aviso: 'Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.' });
 });
 
+await test('Ligação: falta de espaço ao trazer dados não altera o celular', async page => {
+  const r = await page.evaluate(() => {
+    state.routes.push({ id: 'local-link', name: 'Rota local', categories: ['Cozinha'] }); save();
+    const antes = JSON.stringify(state), pausa = 3;
+    elo = { linhas: { ['routes' + SEP + 'remote-link']: { [SEP]: [1, 'o'], [SEP + 'name']: [1, 'Rota remota'], [SEP + 'categories']: [1, ['Cozinha']] } } };
+    ligPausa = pausa;
+    const proto = Object.getPrototypeOf(localStorage), original = proto.setItem;
+    proto.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
+    try { ligAction('lig-traz'); return { antes, depois: JSON.stringify(state), pausa: ligPausa, aviso: document.querySelector('#toast').textContent }; }
+    finally { proto.setItem = original; }
+  });
+  assert.equal(r.depois, r.antes);
+  assert.equal(r.pausa, 3);
+  assert.match(r.aviso, /Nada mudou/);
+  assert.doesNotMatch(r.aviso, /Itens de volta/);
+});
+
+await test('Ligação: falta de espaço ao voltar para a cópia mantém os dados atuais', async page => {
+  await page.evaluate(() => {
+    state.routes.push({ id: 'local-link', name: 'Rota local', categories: ['Cozinha'] }); save();
+    window.__estadoAntesDaCopia = JSON.stringify(state);
+    ligCopia = { em: Date.now(), dados: JSON.stringify({ ...state, routes: [{ id: 'old-link', name: 'Rota antiga', categories: ['Cozinha'] }] }) };
+    ligCopiar = async () => {};
+    const proto = Object.getPrototypeOf(localStorage); window.__setItemOriginal = proto.setItem;
+    proto.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); };
+    ligAction('lig-volta');
+  });
+  await askYes(page);
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Nada mudou'));
+  const r = await page.evaluate(() => {
+    Object.getPrototypeOf(localStorage).setItem = window.__setItemOriginal;
+    return { antes: window.__estadoAntesDaCopia, depois: JSON.stringify(state), aviso: document.querySelector('#toast').textContent };
+  });
+  assert.equal(r.depois, r.antes);
+  assert.match(r.aviso, /Nada mudou/);
+  assert.doesNotMatch(r.aviso, /Dados da cópia de volta/);
+});
+
+await test('Cópia com digital: cancelamento e chave incompatível não alteram os dados', async page => {
+  const r = await page.evaluate(async () => {
+    class Plataforma { static async isUserVerifyingPlatformAuthenticatorAvailable() { return true } }
+    Object.defineProperty(window, 'PublicKeyCredential', { configurable: true, value: Plataforma });
+    const antes = JSON.stringify(state);
+    Object.defineProperty(navigator, 'credentials', { configurable: true, value: { get: async () => { throw new DOMException('Cancelado', 'NotAllowedError'); } } });
+    await cpTraz(); const cancelado = document.querySelector('#toast').textContent;
+    Object.defineProperty(navigator, 'credentials', { configurable: true, value: { get: async () => ({ getClientExtensionResults: () => ({}) }) } });
+    await cpTraz(); const semPrf = document.querySelector('#toast').textContent;
+    return { antes, depois: JSON.stringify(state), cancelado, semPrf, copia: cpLe() };
+  });
+  assert.equal(r.depois, r.antes);
+  assert.match(r.cancelado, /digital não foi confirmada/);
+  assert.match(r.semPrf, /gerenciador de senhas deste celular não serve/);
+  assert.equal(r.copia, null);
+});
+
+await test('Cópia com digital: avisa quando não há cópia guardada', async page => {
+  await page.route('**/copia/listar', route => route.fulfill({ status: 410, headers: { 'Access-Control-Allow-Origin': '*' }, json: {} }));
+  const r = await page.evaluate(async () => {
+    class Plataforma { static async isUserVerifyingPlatformAuthenticatorAvailable() { return true } }
+    Object.defineProperty(window, 'PublicKeyCredential', { configurable: true, value: Plataforma });
+    Object.defineProperty(navigator, 'credentials', { configurable: true, value: { get: async () => ({ id: 'credencial-teste', getClientExtensionResults: () => ({ prf: { results: { first: new Uint8Array(32).buffer } } }) }) } });
+    const antes = JSON.stringify(state);
+    await cpTraz();
+    return { antes, depois: JSON.stringify(state), copia: cpLe(), aviso: document.querySelector('#toast').textContent };
+  });
+  assert.equal(r.depois, r.antes);
+  assert.equal(r.copia, null);
+  assert.match(r.aviso, /Nenhuma cópia guardada com esta digital/);
+});
+
 await test('Restaurar backup em celular novo traz as datas da Dupla checagem', async page => {
   await more(page, 'backup');
   const local = (await data(page)).checks;
@@ -1573,12 +1643,12 @@ await test('Fechar o app não perde as quantidades do Lançar nem a rota aberta'
 });
 
 // Microfone de mentira: o teste diz o que o navegador "ouviu".
-const comVoz = async (page, api = true) => {
-  await page.addInitScript(tem => {
-    const fala = class { start() { window.__voz = this; window.__inicios = (window.__inicios || 0) + 1 } abort() {} };
+const comVoz = async (page, api = true, falhaAoIniciar = false) => {
+  await page.addInitScript(([tem, falha]) => {
+    const fala = class { start() { if (falha) throw new Error('microfone indisponível'); window.__voz = this; window.__inicios = (window.__inicios || 0) + 1 } abort() {} };
     delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
     if (tem) window.webkitSpeechRecognition = fala;
-  }, api);
+  }, [api, falhaAoIniciar]);
   await page.reload();
   await page.evaluate(() => { vozLista = 'Estoque seco'; go('duplavoz') });
   await page.locator('[data-action="voz-liga"]').click();
@@ -1660,6 +1730,24 @@ await test('Voz: sem reconhecimento no navegador ou sem internet, usa o microfon
   await page.locator('[data-action="voz-liga"]').click();
   await page.evaluate(() => window.__voz.onerror({ error: 'audio-capture' }));
   assert.match(await page.locator('.voz-campo').textContent(), /Não encontrei um microfone/);
+});
+
+await test('Voz: explica bloqueio do navegador e idioma não disponível', async page => {
+  await comVoz(page);
+  for (const [erro, mensagem] of [
+    ['service-not-allowed', /reconhecimento de voz está bloqueado/],
+    ['language-not-supported', /português não está disponível/],
+  ]) {
+    await page.evaluate(e => window.__voz.onerror({ error: e }), erro);
+    assert.match(await page.locator('.voz-campo').textContent(), mensagem);
+    await page.locator('[data-action="voz-para"]').click();
+    await page.locator('[data-action="voz-liga"]').click();
+  }
+});
+
+await test('Voz: se o microfone não iniciar, oferece o teclado', async page => {
+  await comVoz(page, true, true);
+  assert.match(await page.locator('.voz-campo').textContent(), /Este navegador não deixa o app ouvir/);
 });
 
 // iPhone instalado: sem reconhecimento no navegador, grava e o servidor devolve o texto. O microfone e o servidor são de mentira.

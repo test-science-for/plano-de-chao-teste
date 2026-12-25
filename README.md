@@ -36,7 +36,8 @@ npm run test:iphone
 
 - `index.html` define a ordem dos scripts: os arquivos de `js/` compartilham escopo e dependem dessa sequência; `js/inicio.js` inicializa o app por último.
 - A lista de arquivos offline também fica em `sw.js`. Ao adicionar um script, atualize as duas listas e rode `npm test` e `npm run lint`; o teste de PWA confere a montagem e a ordem.
-- `npm run lint` combina os scripts para detectar nomes duplicados entre arquivos. No código de voz, o interpretador agora mantém suas tabelas e funções auxiliares privadas e expõe só as operações de leitura e limpeza.
+- `npm run lint` combina os scripts para detectar nomes duplicados entre arquivos. No código de voz, o interpretador mantém tabelas e funções auxiliares privadas e expõe só as operações de leitura e limpeza.
+- `save()` retorna `true` só quando os dados foram gravados no aparelho. Ações que anunciam sucesso devem tratar `false` e preservar o último estado persistido.
 
 ## Histórico de versões
 

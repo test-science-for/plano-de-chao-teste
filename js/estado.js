@@ -24,7 +24,10 @@ if(!state.settings.unarchiveV11){state.tasks.forEach(t=>{if(t.archived)t.archive
 if(!state.settings.temposV110){const sh=shift(),t={};for(const k of ['last','day','shift','month']){const m=state.reportMetrics[k]||{},on=!!state.reportSections[k];if(on||Object.values(m).some(Boolean))t[k]={...m,on}}if(state.reportMonth.end)t.month={...t.month,end:state.reportMonth.end};(sh||(state.avulso??={})).tempos??=t;if(sh&&state.reportPeople.sale)((state.reportPeopleByShift??={})[sh.id]??={gp:'',ga:''}).sale??=state.reportPeople.sale;state.settings.temposV110=true;migrated=true}
 if(migrated){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function shift(){return state.shifts.find(x=>x.id===state.currentShiftId)}
-// Callers that report a successful change must handle false and keep the last persisted data.
+/**
+ * Grava o estado atual antes de avisar os serviços de sincronização.
+ * @returns {boolean} Se o estado foi gravado com sucesso.
+ */
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Celular sem espaço. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');return false}applyTheme();ligMudou();cpMexeu=true;return true}
 let undoSnap=null,undoTimer=null,undoAfter=null,undoVolta=null;
 const undoKey=()=>JSON.stringify({...state,photos:0,settings:0});
