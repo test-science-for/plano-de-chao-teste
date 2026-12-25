@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "1.39.0-beta",
-  "build": "pwa-v142-android",
+  "version": "1.40.0-beta",
+  "build": "pwa-v143-android",
   "language": "pt-BR",
   "notes": [
-    "O celular dita o produto e a data para você escrever no quadro da loja. O botão fica no Plantão."
+    "O botão Ditar datas agora fica na Dupla checagem."
   ]
 }
