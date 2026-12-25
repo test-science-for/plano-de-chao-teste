@@ -21,11 +21,11 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 let falhas = 0;
 
 // As chaves por digital de uma conta: valem em todos os celulares dela, como no Gerenciador de senhas do Google.
-const cofre = () => ({ chaves: [], usos: 0, cancela: [], semPrf: false, semTrava: false, tiradas: [] });
+const cofre = () => ({ chaves: [], usos: 0, quando: [], cancela: [], semPrf: false, semTrava: false, tiradas: [] });
 function usaCofre(k, acao, x) {
   if (acao === 'trava') return !k.semTrava;
   if (acao === 'tira') { k.tiradas.push(x); k.chaves = k.chaves.filter(c => c.id !== x.credentialId); return true }
-  k.usos++;
+  k.usos++; k.quando.push(Date.now());
   if (k.cancela.shift()) return { erro: 'NotAllowedError' };
   if (acao === 'cria') { k.chaves.push({ id: randomBytes(16).toString('base64url'), segredo: randomBytes(32), nome: x.nome }); return { id: k.chaves.at(-1).id, enabled: !k.semPrf } }
   const c = x.ids ? k.chaves.find(c => x.ids.includes(c.id)) : k.chaves.at(-1);
@@ -180,7 +180,8 @@ test('Deu errado no meio: diz o motivo e não deixa nada pela metade', async ({ 
   k.semTrava = true; await tenta('cp-liga', 'bloqueio de tela'); assert.equal(k.usos, 0); k.semTrava = false;
   k.cancela = [1]; await tenta('cp-liga', 'não foi confirmad'); k.cancela = [0, 1]; await tenta('cp-liga', 'não foi confirmad');
   k.semPrf = true; await tenta('cp-liga', 'não serve para a cópia'); k.semPrf = false;
-  await tenta('cp-traz', 'não foi confirmad');
+  // Celular novo sem a chave: diz o que conferir, porque o celular não conta ao app se ela existe.
+  await tenta('cp-traz', 'mesma conta');
   // Chave boa, mas a cópia já não existe. E senha do dono velha não cria nada.
   k.chaves = [{ id: 'abcd', segredo: Buffer.from('x') }]; await c.toca('cp-traz'); await c.diz('Nenhuma cópia'); k.chaves = [];
   await c.faz(() => localStorage.setItem('plano-de-chao:dono', 'z'.repeat(43))); await tenta('cp-liga', 'senha do dono');
@@ -192,6 +193,10 @@ test('A cópia saiu do servidor: o app percebe e volta a oferecer Ligar', async 
   const c = await novo(); await dono(c); await c.muda('X'); await c.liga(); await [...n.env.COPIA.l.values()][0].alarm();
   await c.faz(() => localStorage.removeItem('plano-de-chao:dono')); await c.caixa(); await c.toca('cp-agora'); await c.diz('não está no servidor');
   await c.p.locator('[data-action="cp-liga"]').waitFor(); assert.equal(await c.faz(() => cpLe()), null);
+});
+
+test('Entre a primeira e a segunda digital dá tempo de ler por que ela é pedida de novo', async ({ k, novo }) => {
+  const c = await novo(); await dono(c); await c.muda('V'); await c.liga(); assert.equal(k.quando.length, 2); assert.ok(k.quando[1] - k.quando[0] >= 900, k.quando[1] - k.quando[0] + ' ms');
 });
 
 test('Servidor ainda na versão antiga não desliga nem estraga a cópia', async ({ n, k, novo }) => {

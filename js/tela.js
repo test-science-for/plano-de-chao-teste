@@ -7,13 +7,15 @@ document.addEventListener('change',e=>{const k=e.target?.dataset?.shareMsg;if(k=
 const tocadas=new Map();
 document.addEventListener('click',e=>{const d=e.target.closest?.('summary')?.parentElement;if(d?.dataset.edit)tocadas.set(d.dataset.edit,!d.open)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-edit]')){tocadas.delete(d.dataset.edit);if(d.open){if(!openEdits.has(d.dataset.edit))d.classList.add('opening');openEdits.add(d.dataset.edit)}else openEdits.delete(d.dataset.edit)}},true);
-let avisoEm=0;
+let avisoEm=0,cheioEm=0;
+// Não coube no celular: o "Lote salvo" que viria logo atrás seria mentira, então não entra por cima do aviso.
+const cobreCheio=t=>{if(/sem espaço/i.test(t)){cheioEm=Date.now();return false}return Date.now()-cheioEm<800};
 // Aviso que já estava na tela sai quando a pessoa abre uma janela ou troca de tela. O que nasceu junto com a troca fica.
 function somAviso(){if(Date.now()-avisoEm>400)document.querySelector('#toast')?.classList.remove('show','has-undo')}
-function undoToast(text){avisoEm=Date.now();undoAfter=undoSnap?undoKey():null;const x=document.querySelector('#toast');if(!x)return;clearTimeout(undoTimer);x.innerHTML='<span>'+esc(avisoTxt(text))+'</span>'+(undoSnap?'<button type="button" class="undo-btn" data-action="undo">Desfazer</button>':'');x.classList.remove('leve');x.classList.add('show','has-undo');undoTimer=setTimeout(()=>{x.classList.remove('show','has-undo');undoSnap=null},6000)}
+function undoToast(text){if(cobreCheio(text))return;avisoEm=Date.now();undoAfter=undoSnap?undoKey():null;const x=document.querySelector('#toast');if(!x)return;clearTimeout(undoTimer);x.innerHTML='<span>'+esc(avisoTxt(text))+'</span>'+(undoSnap?'<button type="button" class="undo-btn" data-action="undo">Desfazer</button>':'');x.classList.remove('leve');x.classList.add('show','has-undo');undoTimer=setTimeout(()=>{x.classList.remove('show','has-undo');undoSnap=null},6000)}
 // Todo aviso rápido passa por aqui: uma frase sai sem ponto, duas ou mais saem com ponto, e texto longo fica mais tempo.
 const avisoTxt=t=>{t=String(t||'').trim();return /[.!?…:]\s+\S/.test(t)&&!/^[^.!?…]*:\s[^.!?…]*$/.test(t)?t.replace(/([^.!?…])$/,'$1.'):t.replace(/\.$/,'')},avisoMs=t=>Math.max(2200,Math.min(7000,900+t.length*55));
-function toast(text){avisoEm=Date.now();const x=document.querySelector('#toast');if(!x)return;const t=avisoTxt(text);clearTimeout(undoTimer);x.classList.remove('has-undo','leve');x.textContent=t;x.classList.add('show');undoTimer=setTimeout(()=>x.classList.remove('show'),avisoMs(t))}
+function toast(text){if(cobreCheio(text))return;avisoEm=Date.now();const x=document.querySelector('#toast');if(!x)return;const t=avisoTxt(text);clearTimeout(undoTimer);x.classList.remove('has-undo','leve');x.textContent=t;x.classList.add('show');undoTimer=setTimeout(()=>x.classList.remove('show'),avisoMs(t))}
 // Pergunta antes do que não tem volta (ou leva vários itens junto). O resto não pergunta: tem Desfazer.
 let askRes=null;
 function perguntar(title,text,yes){return new Promise(r=>{askRes=r;modal(esc(title),'<p>'+esc(text)+'</p><div class="button-row modal-actions">'+btn('Cancelar','ask-no')+btn(yes,'ask-yes','','danger')+'</div>')})}

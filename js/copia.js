@@ -86,7 +86,7 @@ async function cpLiga() {
     const nova = await cpCria(); id = nova.id;
     if (nova.getClientExtensionResults().prf?.enabled === false) throw new Error('sem prf');
     // A segunda vez prova que a chave abre mesmo. Tem cofre de senhas que cria e depois não abre, e aí a cópia seria inútil.
-    toast('Mais uma vez, para conferir que ela abre');
+    toast('Mais uma vez, para conferir que ela abre'); await new Promise(r => setTimeout(r, 1200));
     cpPoe({ ...await cpDigital(nova.rawId), nova: true }); if (!cpLe()) throw new Error('sem espaço');
   } catch (e) { if (id) cpTiraChave(id); return toast(cpMotivo(e)) }
   cpErro = ''; const foi = await cpManda(true);
@@ -121,7 +121,10 @@ async function cpTraz() {
     for (const x of (await cpFala('listar', k)).copias) l.push({ ...JSON.parse(await ligAbreTexto(k.dados, x.rotulo, cpLacre('rotulo', x))), id: x.id, em: x.em });
     cpAberta = { c, k };
     modal('Cópias no servidor', l.map(x => '<div class="uso-row"><span><b>' + esc(x.nome) + ' · ' + dateTimeBR(x.em) + '</b><small>' + [conta(x.plantoes, 'plantão', 'plantões'), conta(x.tarefas, 'tarefa', 'tarefas')].join(' · ') + '</small></span>' + btn('Trazer', 'cp-escolhe', 'data-id="' + x.id + '"', 'small') + '</div>').join('') + '<p class="mini muted">' + (semUso() ? 'Este celular ainda está sem uso: ele fica igual ao da cópia, com as configurações.' : 'Junta com os dados deste celular. Não apaga nada.') + '</p>');
-  } catch (e) { toast(cpMotivo(e)) }
+  } catch (e) {
+    // O celular não conta se a chave existe: cancelar e não ter a chave chegam aqui iguais.
+    toast(e.name === 'NotAllowedError' ? 'Nada foi trazido. Confira se este celular usa a mesma conta ' + (iOS ? 'da Apple' : 'do Google') + ' que o antigo.' : cpMotivo(e));
+  }
 }
 async function cpEscolhe(id) {
   const { c, k } = cpAberta; toast('Trazendo a cópia…');
