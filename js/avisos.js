@@ -12,6 +12,8 @@ const rotaEstoque=()=>state.routeCats.find(c=>/estocag/i.test(c)&&!isCk(c));
 function fechaSozinha(t,sh){const n=fold(t.name);if(!sh||t.times?.length||!(t.categories||[]).includes(periodList(sh))||/relatorio|desperdicio/.test(n)||/validade/.test(n)&&/hora/.test(n))return 0;if(/rota.*validade/.test(n))return rotasGerais(sh).at;const ec=/estocag/.test(n)&&rotaEstoque();return ec?rotaFeitaAt(sh,ec):0}
 function remindTick(){const st=state.settings,sh=shift();
 if(!sh||!temLembrete())return;
+// Mesma regra de quando o app está fechado: só no horário do turno, e nunca por um plantão que ficou aberto de outro dia.
+{const [ini,fim]=turnoDe(sh),t=Date.now();if(sh.date<diaLoja()||t<ini-60*MIN_MS||t>=fim)return}
 const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=today(),rm=+(st.remindReportMin||0);
 if(st.remindTasks&&sh.date===diaLoja()){const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');taskRows(tarefasDe(sh),sh).forEach(x=>{if(x.time!==hm||rowDone(x))return;const k=day+'t'+x.t.id+x.time;if(!remindSent.has(k)){remindSent.add(k);notify('Tarefa agora · '+x.time,x.t.name,'tarefa','tarefas')}})}
 if(st.remindDue){const v=avisoValidade(sh),k='v'+sh.id;if(v&&Math.floor(Date.now()/6e4)*6e4===v.at&&!remindSent.has(k)){remindSent.add(k);notify(v.title,v.body,'validade','dupla',v.at)}}

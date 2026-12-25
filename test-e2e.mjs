@@ -1408,7 +1408,7 @@ await test('Lançar: resumo com caixinha por produto, sem lista de lotes; Plant�
   await page.evaluate(() => { state.logs.push({ id: 'L9', shiftId: shift().id, type: 'Breaks', at: new Date().toISOString(), dashboard: false, items: [{ product: 'Coca', qty: 1 }] }); save(); render(); });
   assert.match(await page.locator('[data-action="toggle-dashboard"][data-product="Coca"]').locator('xpath=ancestor::div[contains(@class,"sum-row")]').textContent(), /falta 1/);
   await nav(page, 'plantao');
-  assert.match(await tile(), /Lançar\s*1\s*Faltam/);
+  assert.match(await tile(), /Lançar\s*1\s*Falta$/);
 });
 
 await test('Lançar: Outro produto sempre abre outra linha e salva todos', async page => {
@@ -3406,6 +3406,70 @@ await test('Leitor de tela: trocar de tela vai para o título, e + e − dizem o
 await test('Nome comprido de lista aparece inteiro', async page => {
   await nav(page, 'lancamentos'); await page.setViewportSize({ width: 320, height: 700 });
   assert.equal(await page.locator('.cp-main b').first().evaluate(e => e.scrollWidth <= e.clientWidth && getComputedStyle(e).whiteSpace === 'normal'), true);
+});
+// Estudo de ponta a ponta de 25/12.
+await test('Relatórios: número com vírgula, como o teclado do celular escreve, é aceito e avaliado certo', async page => {
+  await more(page, 'relatorios');
+  await page.locator('details[data-edit="rep-day"] summary').click();
+  await page.locator('[data-report-period="day"][data-report-key="Pronto"]').fill('95,5');
+  await page.locator('[data-report-period="day"][data-report-key="MFY"]').fill('45,5');
+  const t = await page.locator('#report-preview').textContent();
+  assert.match(t, /Pronto: 95,5%✅/); assert.match(t, /MFY: 45,5✅/);
+  assert.equal(await page.evaluate(() => reportValidation()), '');
+  for (const [v, certo] of [['89,9', '❌'], ['90', '✅']]) { await page.locator('[data-report-key="Pronto"]').fill(v); assert.ok((await page.locator('#report-preview').textContent()).includes('Pronto: ' + v + '%' + certo)); }
+  await page.locator('[data-report-key="Pronto"]').fill('100,5'); assert.match(await page.evaluate(() => reportValidation()), /entre 0 e 100/);
+});
+await test('Lembretes com o app aberto: só no horário do turno e nunca por plantão de outro dia', async page => {
+  const toca = await page.evaluate(() => {
+    const s = shift(), real = Date, l = []; notify = t => l.push(t); s.date = '2026-06-10'; s.period = 'dia';
+    s.areas = { Cozinha: { peak: '13 - 14' } }; Object.assign(state.settings, { remindReport: true, remindHourly: true, remindPeak: true, remindReportMin: 0, remindHourlyMin: 0 }); state.reportSentAt = '';
+    const em = (d, h, m = 0) => { const t = new real(2026, 5, d, h, m, 5).getTime(); Date = class extends real { constructor(...a) { a.length ? super(...a) : super(t) } static now() { return t } }; l.length = 0; remindSent.clear(); remindTick(); Date = real; return l.length };
+    return { turno: em(10, 10), pico: em(10, 12, 45), antes: em(10, 5), depois: em(10, 20), outroDia: em(11, 10), picoOutroDia: em(11, 12, 45) };
+  });
+  assert.deepEqual(toca, { turno: 2, pico: 1, antes: 0, depois: 0, outroDia: 0, picoOutroDia: 0 });
+});
+await test('Tarefas: a legenda da tarefa marcada não vai para outra lista, e a mensagem salva vale mais', async page => {
+  await page.evaluate(() => { state.tasks.push({ id: 'a1', name: 'Lavar o piso', categories: ['Cozinha'], notes: '', doneBy: [] }, { id: 'b1', name: 'Repor copos', categories: ['Balcão'], notes: '', doneBy: [] }); save(); taskFilter = 'Cozinha'; go('tarefas') });
+  await page.locator('.check[data-id="a1"]').click();
+  const msg = () => page.evaluate(() => savedMsg('Tarefas'));
+  assert.equal(await msg(), 'Lavar o piso✅');
+  await page.evaluate(() => { taskFilter = 'Balcão'; render() }); assert.equal(await msg(), 'Balcão✅');
+  await page.evaluate(() => { taskFilter = 'Cozinha'; state.shareMsgs = { 'Tarefas|Cozinha': 'Cozinha pronta' }; render() }); assert.equal(await msg(), 'Cozinha pronta');
+});
+await test('Lançar: quantidade não salva fica no plantão dela e volta quando ele é aberto', async page => {
+  await nav(page, 'lancamentos'); const q = () => page.locator('[data-pqi]').first();
+  await page.locator('[data-action="pq-plus"]').first().click(); await page.locator('[data-action="pq-plus"]').first().click();
+  await page.locator('[name="product"]').first().fill('Molho'); await page.waitForTimeout(350);
+  const antigo = await page.evaluate(() => { shift().date = '2026-06-10'; save(); return shift().id });
+  await page.reload(); await page.waitForFunction(() => typeof shift === 'function' && shift()); await page.evaluate(() => { document.querySelector('#modal-root').innerHTML = ''; state.settings.velhoVisto = shift().id + diaLoja() });
+  await nav(page, 'plantao'); await page.locator('.page-head [data-action="open-shift"]').click(); await page.locator('.modal [data-action="start-shift"]').click();
+  await page.locator('#toast', { hasText: 'sem salvar no plantão de 10/06/26' }).waitFor();
+  await nav(page, 'lancamentos'); assert.equal(await q().inputValue(), '0'); assert.equal(await page.locator('[name="product"]').first().inputValue(), '');
+  await page.waitForTimeout(350); await page.reload(); await page.waitForFunction(() => typeof shift === 'function' && shift());
+  await page.evaluate(id => { state.currentShiftId = id; save(); go('lancamentos') }, antigo);
+  assert.equal(await q().inputValue(), '2', 'volta mesmo depois de fechar o app'); assert.equal(await page.locator('[name="product"]').first().inputValue(), 'Molho');
+});
+await test('Editar: diz quando salvou, não repete item e não aceita categoria em branco ou repetida', async page => {
+  const aviso = t => page.locator('#toast', { hasText: t }).waitFor(), conta = () => page.evaluate(() => state.routes.length);
+  await nav(page, 'rotas'); await page.locator('details[data-edit="Editar rotas"] > summary').click();
+  const n = await conta(), campo = page.locator('[name="routeName"]').first(), salva = page.locator('[data-action="add-route-batch"]');
+  await salva.click(); await aviso('Escreva pelo menos um nome');
+  await campo.fill((await page.evaluate(() => roundItems(routeFilter)[0].name)).toUpperCase()); await salva.click(); await aviso('já está na lista'); assert.equal(await conta(), n);
+  await campo.fill('Item novo'); await salva.click(); await aviso('1 item salvo'); assert.equal(await conta(), n + 1);
+  await page.locator('details[data-edit="Editar rotas-cats"] > summary').click(); await page.locator('[data-action="add-route-category"]').click();
+  const cat = page.locator('.modal [name="category"]'), ok = page.locator('.modal [data-action="save-category"]'), antes = await page.evaluate(() => state.routeCats.length);
+  await cat.fill('   '); await ok.click(); await aviso('Escreva um nome');
+  await cat.fill(await page.evaluate(() => routeFilter.toLowerCase())); await ok.click(); await aviso('Já existe'); assert.equal(await page.evaluate(() => state.routeCats.length), antes);
+  await cat.fill(' Terraço '); await ok.click(); assert.equal(await page.evaluate(() => routeFilter + state.routeCats.length), 'Terraço' + (antes + 1), 'a lista nova já abre');
+});
+await test('Lançar: mudar o nome do produto leva o que já foi lançado neste plantão', async page => {
+  await page.evaluate(() => { const i = [{ product: 'Água', qty: 2 }]; state.logs.push({ id: 'l1', shiftId: shift().id, type: 'Breaks', at: now(), items: structuredClone(i) }, { id: 'l2', shiftId: 'outro', type: 'Breaks', at: now(), items: structuredClone(i) }); state.presets.Breaks = ['Água']; presetCategory = 'Breaks'; save(); openEdits.add('Editar lançamentos'); openEdits.add('Editar lançamentos-itens'); go('lancamentos') });
+  await page.locator('[data-action="rename-item"][data-product="Água"]').click(); await page.locator('.modal [name="name"]').fill('Água com gás'); await page.locator('.modal [data-action="save-rename"]').click();
+  assert.deepEqual((await data(page)).logs.map(l => l.items[0].product), ['Água com gás', 'Água'], 'plantão antigo fica como foi');
+});
+await test('Fotos: a hora do nome é a mesma do carimbo', async page => {
+  const [nome, hora] = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 50; const b = await new Promise(r => c.toBlob(r, 'image/jpeg')), em = Date.now() - 3 * 36e5; await addPhotoFiles([new File([b], 'a.jpg', { type: 'image/jpeg', lastModified: em })], 'Geral', ''); return [state.photos[0].name, timeBR(new Date(em))] });
+  assert.ok(nome.endsWith(hora), nome + ' x ' + hora);
 });
 await test('Todas as telas abrem sem erro', async page => {
   for (const v of ['plantao', 'lancamentos', 'rotas', 'tarefas']) await nav(page, v);
