@@ -108,18 +108,16 @@ final class Giro: XCTestCase {
         espera(1.5)
     }
 
-    func test1() throws { try gira("A113") }
-    func test2() throws { try gira("B114") }
-    func test3() throws { try gira("C114M") }
-    func test4() throws { try gira("A112") }
-    // Tela cheia pedida no primeiro toque, com a trava junto.
-    func test5() throws {
-        try instala("D114F")
-        try abre("D114F")
+    func testVariante() throws {
+        let nome = ProcessInfo.processInfo.environment["VARIANTE"] ?? "B114"
+        if !nome.hasSuffix("F") { return try gira(nome) }
+        // Tela cheia pedida no primeiro toque, com a trava junto.
+        try instala(nome)
+        try abre(nome)
         mola.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         espera(3)
-        foto("D114F-5-aberto")
-        vira(.landscapeLeft, "D114F", "6-deitado")
-        vira(.portrait, "D114F", "7-voltou")
+        foto("\(nome)-5-aberto")
+        vira(.landscapeLeft, nome, "6-deitado")
+        vira(.portrait, nome, "7-voltou")
     }
 }

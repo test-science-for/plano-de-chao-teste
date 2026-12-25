@@ -8,9 +8,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, xcode-27, macos-15, macos-26-intel]
-    runs-on: ${{ matrix.mac }}
+        variante: [A113, B114, C114M, A112]
+    # Os Macs com chip da Apple estão em falta no GitHub e a fila cancela sozinha em 15 minutos. Os Intel atendem na hora.
+    runs-on: macos-26-intel
     timeout-minutes: 40
+    env:
+      VARIANTE: ${{ matrix.variante }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -164,17 +164,16 @@ A publicação no GitHub Pages deve ser feita somente depois de validar o reposi
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
-## v0.113 (PR 113)
+## v0.114 (PR 114)
 
-- iPhone: ao deitar, o app não aparece mais girando. O iOS gira a janela sozinho (uns 0,3 s) e só avisa o app no fim. Agora o CSS percebe a mudança de formato no começo e deixa a tela preta até o app se acertar (`vira-app` e `virando`, em `em-pe.css`).
-- Letras do mesmo tamanho depois de deitar (`text-size-adjust`), barra de baixo no mesmo ponto e sem a barra de rolagem de lado. No CSS, use `var(--pe)` no lugar de `env(safe-area-inset-bottom)`.
-- Travar o giro de verdade no iPhone, só pelo bloqueio de orientação do próprio celular.
+- iPhone: depois de deitar e voltar, o app ficava uns 48 pontos para baixo, com a barra cortada, até ser fechado. Vinha da tela preta da v0.113. Saiu tudo o que mexia na tela quando o celular deita (`em-pe.js` e `em-pe.css`, das versões 0.109, 0.112 e 0.113). A tela do iPhone volta a acompanhar o celular.
+- No Android instalado o app continua só na vertical, pelo `orientation: portrait` do manifest. O iPhone ignora esse campo.
+- Decisão do dono (24/12): "se der para travar, trave; se não, não". Não voltar com aviso, giro ao contrário nem tela preta.
+- Fica o conserto das letras que cresciam ao deitar (`text-size-adjust`, em `iphone.css`).
 
-## v0.112 (PR 112)
+## v0.112 e v0.113 (PRs 112 e 113)
 
-- O app não gira mais, em nenhum celular, e o aviso "Vire o celular em pé" saiu (pedido do dono). O iPhone, e o Android fora do app instalado, não deixam o site travar a tela: quando ela deita, `em-pe.js` gira o app ao contrário e ele fica no mesmo lugar do aparelho. Computador e tablet não mudam.
-- Para medir posição de peça ou altura da tela pelo código, use `emPe.caixa(el)` e `emPe.altura()`, e não `getBoundingClientRect` ou `innerHeight`. `clientX` e `clientY` dos toques já chegam na posição dentro do app. Medida nova em `vh` ou `vw` precisa do par em `em-pe.css`.
-- Na câmera, a imagem não gira com o app: foto tirada com o celular deitado sai deitada e direita.
+- O app era girado ao contrário quando a tela deitava, e a virada ficava escondida por uma tela preta. Retirado na v0.114.
 
 ## v0.111 (PR 111)
 
@@ -194,7 +193,7 @@ Cinco consertos da avaliação da v0.109, escolhidos pelo dono.
 
 ## v0.109 (PR 109)
 
-- O app fica só na vertical. No Android instalado, quem trava é o `orientation: portrait` do manifest. O iPhone ignora esse campo e não deixa o site travar a tela: com o celular deitado, `em-pe.js` cobre o app com "Vire o celular em pé" e sai sozinho ao virar. Vale no app e no Sobre, só em celular; computador e tablet não mudam. O teclado aberto não conta como deitado.
+- No Android instalado, o app fica só na vertical (`orientation: portrait` do manifest). O aviso "Vire o celular em pé", que cobria o app no iPhone, saiu na v0.112.
 
 ## v0.108 (PR 108)
 

@@ -1,7 +1,7 @@
 {
   "app": "Plano de Chão",
-  "version": "0.113.0-beta",
-  "build": "pwa-v122-android",
+  "version": "0.114.0-beta",
+  "build": "pwa-v123-android",
   "language": "pt-BR",
-  "notes": ["No iPhone, o app não aparece mais rodando ao deitar o celular."]
+  "notes": ["No iPhone, deitar o celular e voltar não deixa mais a tela fora do lugar."]
 }
