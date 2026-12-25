@@ -12,7 +12,7 @@ const NOVIDADES=[
 ['Leitura do relatório','Abre sem internet mesmo após atualizar'],
 ['Lembretes','Toque leva à tela certa, até do Sobre'],
 ['Fotos','Avisa se a foto recebida não coube'],
-['Desenvolvedor','Ligar outro celular lendo um QR code']],
+['Desenvolvedor','Ligar outro celular lendo um QR code','Dupla com voz sem internet, em teste']],
 ['25/12/2026',
 ['Validades','Uma caixa para cada faixa de tempo'],
 ['Todas as telas','Seta de voltar no canto de cima','Seta e Voltar levam para a tela certa','A caixa que você abriu não fecha sozinha','Excluir na esquerda, Salvar na direita'],

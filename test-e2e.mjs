@@ -2098,6 +2098,46 @@ await test('Voz pelo servidor: cota no fim ou erro cai no microfone do teclado; 
   assert.deepEqual(await page.evaluate(() => [voz, __trilha.readyState]), [null, 'ended'], 'nada fica ouvindo fora da tela');
 });
 
+// Sem internet: o leitor de verdade (tinyasr/) ouve uma gravação feita com voz de computador (test-voz.wav).
+await test('Voz sem internet: baixa no toque, ouve com a internet desligada e apaga', async page => {
+  await page.addInitScript(() => {
+    delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = new AudioContext(), d = c.createMediaStreamDestination(), s = c.createBufferSource();
+      s.buffer = await c.decodeAudioData(window.__som.slice(0)); s.connect(d); await c.resume(); window.__toca = () => s.start(); window.__trilha = d.stream.getTracks()[0]; return d.stream;
+    };
+  });
+  await page.reload();
+  const modo = t => page.locator('.vl-escolha .chip', { hasText: t }).click(), apaga = page.locator('[data-action="voz-apaga"]'), baixa = page.locator('[data-action="voz-baixa"]');
+  await page.evaluate(async () => { window.__som = await (await fetch('test-voz.wav')).arrayBuffer(); go('duplavoz') });
+  assert.equal(await baixa.count(), 0, 'com internet é o padrão');
+  pedidos = [];
+  await modo('Sem internet');
+  assert.equal(await page.locator('[data-action="voz-liga"]').count(), 0, 'antes de baixar não dá para falar');
+  assert.ok(!pedidos.some(u => u.includes('tinyasr/')), 'nada baixa antes do toque');
+  // A internet cai no meio: avisa, não guarda pela metade e deixa tentar de novo.
+  await page.route('**/tinyasr/*.tzf.gz', r => r.abort());
+  await baixa.click(); await page.locator('#toast-root, .toast').filter({ hasText: 'Não baixou' }).first().waitFor();
+  assert.equal(await page.evaluate(() => vlTem), false);
+  await page.unroute('**/tinyasr/*.tzf.gz');
+  await baixa.click(); await page.locator('[data-action="voz-liga"]').waitFor();
+  await page.evaluate(() => fetch('voz-micro.js?v=' + APP_BUILD)); // no app de verdade, o sw.js guarda estes dois
+  await page.route('**/*', r => /voz-micro|ouvinte/.test(r.request().url()) ? r.fallback() : r.abort());
+  await page.locator('[data-action="voz-liga"]').click();
+  await page.waitForFunction(() => document.querySelector('#voz-texto')?.textContent === 'Pode falar.');
+  assert.match(await page.locator('.voz-bar').textContent(), /Nada sai dele/);
+  await page.evaluate(() => __toca());
+  await page.waitForFunction(() => voz.log.length === 2, null, { timeout: 60000 });
+  assert.deepEqual(await dataDe(page, 'FEIJÃO PRETO'), ['11/12/27', true]);
+  assert.deepEqual(await dataDe(page, 'CAFÉ MOÍDO'), ['27/10/26', true]);
+  await page.locator('[data-action="voz-para"]').click(); await page.waitForFunction(() => voz === null);
+  assert.deepEqual(await page.evaluate(() => [vlOuvinte, __trilha.readyState]), [null, 'ended'], 'a peça sai da memória e o microfone desliga');
+  assert.equal(await page.evaluate(() => vlArruma('Mix 7 do 8 D26. Xarope 9 dos 5 de 26. Torta 7 no 6, 26. Pepino 23 do 7 e 27. Molho 20 do 2D27. Bolo 3 do 9 e de 26')), 'Mix 7 do 8 de 26. Xarope 9 do 5 de 26. Torta 7 do 6 de 26. Pepino 23 do 7 de 27. Molho 20 do 2 de 27. Bolo 3 do 9 de 26');
+  await apaga.click(); await page.locator('.modal .button', { hasText: 'Apagar' }).last().click(); await baixa.waitFor();
+  assert.equal(await page.evaluate(() => caches.has('plano-tinyasr')), false);
+  await modo('Com internet'); assert.ok(await page.locator('[data-action="voz-liga"]').isVisible());
+});
+
 await test('Plantão de outro dia: pergunta uma vez, e o da noite vale depois da meia-noite', async page => {
   const abre = async (hora, date) => {
     await page.clock.setFixedTime(new Date(hora));

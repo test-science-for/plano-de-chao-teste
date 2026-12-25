@@ -152,6 +152,12 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.41 (PR 141)
+
+- **Dupla com voz sem internet** (em teste, no Desenvolvedor): a tela ganha a escolha Com internet ou Sem internet. A segunda baixa 35 MB no toque e depois transforma a fala em texto no próprio celular (`js/voz-local.js`). A voz de hoje não muda.
+- O reconhecedor é o TinyASR, em `tinyasr/`: peça separada, num Worker próprio, com a licença dela (GPL-3.0). O app só manda o som e recebe o texto. Origem e licenças em `tinyasr/LEIA-ME.md`.
+- Os arquivos grandes ficam no cache `plano-tinyasr`, que continua quando o app atualiza e sai em Apagar a voz baixada.
+
 ## v1.39 (PR 139)
 
 - **Ditar datas para o quadro:** botão no Plantão. O celular fala o produto e a data na ordem da lista (`js/ditado.js`), com Repetir, Pausar, Próximo e três ritmos. Usa a linha da vez do Passar a limpo e a voz do próprio celular (`speechSynthesis`); nada é enviado.
@@ -970,4 +976,4 @@ Correções pedidas pelos prints de 18/12 (segunda rodada):
 
 ## Licença
 
-Código sob a [PolyForm Noncommercial 1.0.0](LICENSE): pode ver, usar e modificar de graça para fins não comerciais. Uso comercial só com permissão do autor. Os textos tirados de material da rede (validades, check-list) não fazem parte dessa licença.
+Código sob a [PolyForm Noncommercial 1.0.0](LICENSE): pode ver, usar e modificar de graça para fins não comerciais. Uso comercial só com permissão do autor. Os textos tirados de material da rede (validades, check-list) não fazem parte dessa licença. A pasta `tinyasr/` também não: é um programa à parte, sob a [GPL-3.0](tinyasr/LICENSE).

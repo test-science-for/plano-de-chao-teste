@@ -273,6 +273,17 @@ await test('Deitar e voltar: a tela só acompanha o celular, sem giro nem tela p
   }
 }, true);
 
+await test('Voz sem internet: baixa e entende uma gravação', async page => {
+  await fecha(page);
+  const r = await page.evaluate(async () => {
+    if (!vlPode()) return 'o aparelho não tem o que a voz precisa';
+    await vlBaixar();
+    if (!vlTem) return 'não baixou';
+    return vlOuve(await (await fetch('test-voz.wav')).arrayBuffer());
+  });
+  assert.match(r, /Feijão preto.*11 do 12.*Café moído.*27 do 10/i);
+}, true);
+
 await browser.close();
 server.close();
 console.log(falhas ? falhas + ' falha(s) no iPhone.' : 'iPhone: tudo certo.');
