@@ -8,6 +8,8 @@
   const dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const m=document.querySelector('meta[name=theme-color]');
   if(m)m.content=dark?'#111110':'#F2F0E9';
+  // Tocou num lembrete com esta página aberta: vai para a tela dele, como no app.
+  navigator.serviceWorker?.addEventListener('message',e=>{const g=e.data?.go;if(typeof g==='string'&&g)location.href='./?go='+encodeURIComponent(g)});
   // Segurar o botão não abre o menu de link do navegador.
   addEventListener('contextmenu',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()});
   // Fora do app instalado, o botão do fim vira Instalar app (abre a instalação do Chrome ou o passo a passo no app).

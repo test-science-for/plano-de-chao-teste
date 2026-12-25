@@ -1,7 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "1.36.0-beta",
-  "build": "pwa-v139-android",
+  "version": "1.38.0-beta",
+  "build": "pwa-v141-android",
   "language": "pt-BR",
-  "notes": []
+  "notes": [
+    "O leitor de relatório continua abrindo sem internet depois de atualizar."
+  ]
 }
