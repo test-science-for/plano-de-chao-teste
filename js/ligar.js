@@ -156,10 +156,17 @@ let ligChaves = null;
 const ligK = async () => ligChaves ||= await ligDeriva(ligDe64(elo.mestre));
 
 // ---- Conversa com o servidor ----
+// Com o sinal travado, desiste em 20 segundos. A cada desistência espera o dobro, para o sinal lento conseguir passar; quando dá certo, volta aos poucos.
+const LIG_PRAZO = 2e4;
+let ligPrazo = LIG_PRAZO;
+const ligDemorou = e => e.name === 'TimeoutError' || e.name === 'AbortError';
 async function ligFala(caminho, dados, solta = false) {
-  const body = JSON.stringify(dados), r = await fetch(SERVIDOR_AVISOS + '/ligar/' + caminho, { method: 'POST', body, keepalive: solta && body.length < 6e4 });
-  if (r.ok) return r.json();
-  const e = new Error('servidor ' + r.status); e.status = r.status; throw e;
+  const body = JSON.stringify(dados);
+  try {
+    const r = await fetch(SERVIDOR_AVISOS + '/ligar/' + caminho, { method: 'POST', body, keepalive: solta && body.length < 6e4, signal: AbortSignal.timeout?.(ligPrazo) });
+    if (r.ok) { const x = await r.json(); ligPrazo = Math.max(LIG_PRAZO, ligPrazo / 2); return x }
+    const e = new Error('servidor ' + r.status); e.status = r.status; e.motivo = (await r.json().catch(() => null))?.erro; throw e;
+  } catch (e) { if (ligDemorou(e)) ligPrazo = Math.min(LIG_PRAZO * 8, ligPrazo * 2); throw e }
 }
 // Guarda junto, de uma vez só, a ligação e as linhas que mudaram. Se falhar, ficam para a próxima.
 async function ligGuarda() {
@@ -219,8 +226,9 @@ async function ligTroca(solta) {
     ligErro = ''; return true;
   } catch (e) {
     if (elo !== dono) return false;
-    if (e.status === 404) { await ligEsquece(); toast('O outro celular desligou a ligação. Seus dados continuam aqui.'); if (view === 'desenvolvedor') render(); return false }
-    ligErro = e.status ? 'servidor' : 'internet'; if (e.status !== undefined || e.name !== 'TypeError') logError('ligar: ' + e.message); await ligGuarda(); return false;
+    // Só vale como desligado quando o servidor diz que a sala fechou. Um 404 sem isso é defeito dele, e a ligação continua.
+    if (e.status === 404 && e.motivo === 'fechada') { await ligEsquece(); toast('O outro celular desligou a ligação. Seus dados continuam aqui.'); if (view === 'desenvolvedor') render(); return false }
+    ligErro = e.status ? 'servidor' : 'internet'; if (e.status !== undefined || e.name !== 'TypeError' && !ligDemorou(e)) logError('ligar: ' + e.message); await ligGuarda(); return false;
   } finally { if (view === 'desenvolvedor' && ligLivre() && !ligEscrito() && antes !== ligErro + ligPausa + Object.keys(elo?.sujas || {}).length) render() }
 }
 // De 8 em 8 segundos com o app em uso; de 30 em 30 quando ninguém toca. Fechado, não faz nada.

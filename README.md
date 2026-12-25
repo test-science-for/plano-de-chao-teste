@@ -152,6 +152,11 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.30 (PR 130)
+
+- Limite de espera: com o sinal travado, a ligação entre celulares desiste em 20 segundos e tenta de novo (a cada desistência espera o dobro, até 160 s, para o sinal lento conseguir). A senha do dono desiste em 20 s, e cada folha das datas do quadro, em 60 s, com aviso na tela.
+- Falha do servidor não desfaz mais a ligação: o app só se desliga quando o servidor diz que a sala foi fechada (`404` com `fechada`). Qualquer outro `404` fica como "Servidor sem resposta" e ele tenta de novo.
+
 ## v1.27 (PR 127)
 
 Acessibilidade. O `npm run juiz` já media toque, contraste e letra; faltava o que só aparece usando leitor de tela, teclado ou letra maior.

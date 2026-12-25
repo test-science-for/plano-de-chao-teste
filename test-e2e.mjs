@@ -3156,6 +3156,23 @@ await test('Janela já fechada não muda para onde a seta e o Voltar levam', asy
   assert.equal(await page.evaluate(() => view + document.querySelector('#modal-root').innerHTML), 'config'); assert.equal(await voltaCel(page), 'mais');
 });
 
+await test('Sinal travado: a senha do dono e as datas do quadro desistem e avisam', async page => {
+  await page.route('**/*.workers.dev/**', () => {}); // o pedido sai e a resposta nunca chega
+  await page.evaluate(() => {
+    const o = AbortSignal.timeout.bind(AbortSignal); window.prazos = []; AbortSignal.timeout = ms => { prazos.push(ms); return o(ms / 100) };
+    const nomes = ['ARROZ', 'AZEITE', 'BATATA DOCE', 'GORDURA', 'MILHO']; state.checkCats = ['Estoque seco']; state.checks = { 'Estoque seco': nomes.map((name, i) => ({ id: 'q' + i, name, date: '', done: false })) };
+    window.OCR = { readBoard: async () => ({ w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2], ['VALIDADES', 550, 60, 300, 60, 2]], ...nomes.map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2], ['09/10/27', 550, 158 + i * 60, 260, 40, 25]])] }) }; window.loadOcr = async () => {};
+    entraDono('certa');
+  });
+  await page.locator('#toast.show', { hasText: 'Sem internet ou servidor fora do ar' }).waitFor({ timeout: 5000 });
+  await page.evaluate(() => { prazos.length = 0; localStorage.setItem('plano-de-chao:dono', 'a'.repeat(43)); go('desenvolvedor') });
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, 1000, 1200); g.fillStyle = '#24c'; for (const i of [0, 1, 2, 3, 4]) for (let k = 0; k < 6; k++) g.fillRect(570 + k * 40, 160 + i * 60, 10, 32); return c.toDataURL('image/png').split(',')[1] });
+  await page.locator('[data-qd-foto]').setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-action="qd-ler"]').click();
+  await page.locator('.modal', { hasText: 'O leitor demorou demais' }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-action="qd-ler"]').textContent(), 'Tentar de novo');
+});
+
 await test('Ler o quadro: fechar a janela no meio cancela a leitura', async page => {
   await page.evaluate(() => { window.loadOcr = async () => {}; window.OCR = { readBoard: () => new Promise(r => setTimeout(r, window.demora || 100, { w: 1000, h: 1200, items: [[['PRODUTOS', 100, 50, 300, 60, 2]], ...['ARROZ', 'AZEITE', 'MILHO'].map((n, i) => [[n, 100, 150 + i * 60, 200, 30, 2]])] })) }; openEdits.add('Editar lista') });
   const foto = { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from('x') }, le = async () => { await more(page, 'dupla'); await page.locator('.board-cam input').setInputFiles(foto); await page.locator('.modal h2', { hasText: 'Lendo o quadro' }).waitFor() };

@@ -26,7 +26,7 @@ async function ligaNumeros(){const x=numeros();guardaNumeros({...(x.id?x:novoNum
 async function desligaNumeros(){const x=numeros();guardaNumeros({resp:'nao'});render();toast('Envio desligado');if(x.id)await falaServidor('/esquecer',{id:x.id}).catch(()=>{})}
 // Dono: a senha é trocada por uma chave, e só a chave fica neste celular. Fora do backup.
 const chaveDono=()=>{try{return localStorage.getItem(DONO_KEY)||''}catch{return ''}},cabecaDono=()=>({Authorization:'Bearer '+chaveDono()});
-async function entraDono(senha){if(!senha)return toast('Escreva a senha');let r;try{r=await fetch(SERVIDOR_AVISOS+'/dono',{method:'POST',body:JSON.stringify({senha})})}catch{return toast('Sem internet ou servidor fora do ar')}
+async function entraDono(senha){if(!senha)return toast('Escreva a senha');let r;try{r=await fetch(SERVIDOR_AVISOS+'/dono',{method:'POST',body:JSON.stringify({senha}),signal:AbortSignal.timeout?.(2e4)})}catch{return toast('Sem internet ou servidor fora do ar')}
 if(!r.ok)return toast({401:'Senha errada',429:'Muitas tentativas. Espere uma hora.',503:'Crie a senha na Cloudflare primeiro'}[r.status]||'O servidor não respondeu direito');
 try{localStorage.setItem(DONO_KEY,(await r.json()).chave)}catch{return toast('Não deu para guardar neste celular')}painelDados=null;render();lePainel()}
 async function lePainel(){if(painelLendo||!chaveDono())return;painelLendo=true;painelErro='';try{painelDados=await falaServidor('/painel',null,cabecaDono())}catch(e){if(/ 401$/.test(e.message))senhaMudou();else painelErro='Não consegui ler. Confira a internet.'}painelLendo=false;if(view==='desenvolvedor')render()}
