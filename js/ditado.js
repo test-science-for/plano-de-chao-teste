@@ -76,12 +76,9 @@ function ditaPara() {
   dita = null;
   if (view === 'quadro') render();
 }
-// Pelo Plantão: abre a lista onde parou; se ela acabou ou não tem data, a primeira que ainda tem o que ditar.
+// Pela Dupla checagem: dita a lista que está na tela, de onde parou.
 function ditaAbre() {
-  const com = state.checkCats.filter(ditaTemData), falta = c => (limpoAt[c] || 0) < state.checks[c].length;
-  if (!com.length) { go('dupla'); toast('Ponha as datas aqui primeiro. Depois o celular dita'); return; }
-  if (!com.some(falta)) limpoAt = {};
-  if (!com.includes(checkFilter) || !falta(checkFilter)) checkFilter = com.find(falta);
+  if (!ditaTemData(checkFilter)) { toast('Ponha as datas desta lista primeiro. Depois o celular dita'); return; }
   go('quadro');
   ditaComeca();
 }
@@ -91,7 +88,7 @@ function ditaSync() {
   if (view !== 'quadro') { ditaPara(); return; }
   if (document.visibilityState === 'hidden') { ditaCala(); dita.pausa = true; render(); }
 }
-const ditaBotao = () => state.checkCats.some(c => state.checks[c]?.length) ? '<div class="section dita-entra">' + btn(ic('sound') + '<span>Ditar datas para o quadro</span>', 'dita-abre', '', 'wide') + '</div>' : '';
+const ditaBotao = () => ditaLista().length ? btn(ic('sound') + '<span>Ditar datas</span>', 'dita-abre', '', 'small') : '';
 function ditaBarra(nx) {
   if (!ditaLista().length && !dita) return '';
   if (!dita) return '<div class="voz-bar dita-bar">' + btn(ic('sound') + '<span>Ditar as datas</span>', 'dita-liga', '', 'wide') + '</div>';
