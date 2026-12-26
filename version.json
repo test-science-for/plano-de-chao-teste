@@ -1,9 +1,9 @@
 {
   "app": "Plano de Chão",
-  "version": "1.41.0-beta",
-  "build": "pwa-v144-android",
+  "version": "1.42.0-beta",
+  "build": "pwa-v145-android",
   "language": "pt-BR",
   "notes": [
-    "O botão Ditar datas agora fica na Dupla checagem."
+    "O relatório aceita vírgula, e o lote que ficou sem salvar não passa para o plantão novo."
   ]
 }

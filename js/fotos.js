@@ -67,7 +67,7 @@ const ago=v=>{const d=Math.floor((Date.now()-new Date(v))/864e5);return d<=0?'ho
 const photoCat=c=>c==='Rotas'?routeFilter:c==='Tarefas'?taskFilter:c==='Lançamentos'?presetCategory:'';
 function photosFor(context,category,onlyShift){const sh=shift();return state.photos.filter(p=>(!context||context==='Geral'||p.context===context)&&(!category||p.category===category)&&(!onlyShift||(sh&&p.shiftId===sh.id&&!p.roundId)))}
 const photoNames=(context,category)=>photosFor(context,category,true);
-function photoMeta(context,category){const sh=shift(),n=state.photos.filter(p=>sh&&p.shiftId===sh.id&&p.context===context&&(p.category||'')===(category||'')).length+1;return {context,category:category||'',shiftId:sh?sh.id:null,name:(category||context)+' '+n+' · '+timeBR(now())}}
+function photoMeta(context,category,quando){const sh=shift(),n=state.photos.filter(p=>sh&&p.shiftId===sh.id&&p.context===context&&(p.category||'')===(category||'')).length+1;return {context,category:category||'',shiftId:sh?sh.id:null,name:(category||context)+' '+n+' · '+timeBR(quando||now())}}
 async function storePhoto(blob,meta){const id=uid(),p={id,...meta,size:blob.size,createdAt:now(),inDb:true};if(!await idbPut(id,blob))return null;state.photos.push(p);photoMini(p);return p}
 async function photoBlob(p){if(p.inDb){const b=await idbGet(p.id);if(b)return b}return p.data?dataBlob(p.data):null}
 async function photoUrl(p){if(photoUrls.has(p.id))return photoUrls.get(p.id);const b=await photoBlob(p);if(!b)return '';const u=URL.createObjectURL(b);photoUrls.set(p.id,u);return u}
@@ -102,7 +102,7 @@ x.fillStyle='#C8F560';
 x.font='700 '+f+'px'+fam;
 x.fillText(day+'  ·  '+hour,mx,Y+pad+f*1.9,w-bar-pad*2)}
 async function imgToBlob(file,cat){const bmp=await createImageBitmap(file).catch(()=>null);if(!bmp)return file;const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);stampCanvas(c,cat,file.lastModified);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.78))}
-async function addPhotoFiles(files,context,category){let n=0;for(const f of files){if(!f.type.startsWith('image/')||f.size>40*1048576){toast('Foto muito grande (mais de 40 MB). Escolha outra.');continue}if(!await storePhoto(await imgToBlob(f,category||context),photoMeta(context,category))){toast('Celular sem espaço para fotos. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');break}n++}if(n){save();askPersist();render();toast(n+(n>1?' fotos salvas':' foto salva'))}}
+async function addPhotoFiles(files,context,category){let n=0;for(const f of files){if(!f.type.startsWith('image/')||f.size>40*1048576){toast('Foto muito grande (mais de 40 MB). Escolha outra.');continue}if(!await storePhoto(await imgToBlob(f,category||context),photoMeta(context,category,f.lastModified))){toast('Celular sem espaço para fotos. Apague fotos antigas e esvazie a lixeira em Menu › Fotos.');break}n++}if(n){save();askPersist();render();toast(n+(n>1?' fotos salvas':' foto salva'))}}
 function hydratePhotos(){document.querySelectorAll('img[data-photo-id]').forEach(async img=>{const p=state.photos.find(x=>x.id===img.dataset.photoId);if(!p)return;const u=await photoUrl(p);if(u&&img.isConnected)img.src=u});
 document.querySelectorAll('img[data-mini]').forEach(async img=>{const id=img.dataset.mini;if(miniUrls.has(id)&&img.src===miniUrls.get(id))return;const p=state.photos.find(x=>x.id===id)||lixo().find(x=>x.id===id);if(!p)return;const u=await photoMini(p);if(u&&img.isConnected&&img.dataset.mini===id)img.src=u})}
 const folha=()=>iOS&&!!navigator.share&&!!navigator.canShare;
@@ -110,8 +110,10 @@ async function downloadPhotos(list){if(!list.length){toast('Nenhuma foto para ba
 const SHARE_LOT=30;
 let shareLost=0;
 let shareLots={lots:[],text:''};
-let lastTask='';
-function shareText(context){if(context==='Tarefas'&&lastTask)return lastTask+'✅';const cat=String(photoCat(context)||'').trim();if(context==='Rotas'){if(!cat)return 'Rota✅';return (/^(rota|checklist)\b/i.test(cat)?cat:'Rota '+cat)+'✅'}return cat?cat+'✅':''}
+// A última tarefa marcada vira a legenda, só na lista e no plantão em que ela foi marcada.
+let lastTask='',lastTaskDe='';
+const tarefaAgora=()=>(shift()?.id||'')+'|'+taskFilter,ultimaMarcada=()=>lastTaskDe===tarefaAgora()?lastTask:'';
+function shareText(context){if(context==='Tarefas'&&ultimaMarcada())return lastTask+'✅';const cat=String(photoCat(context)||'').trim();if(context==='Rotas'){if(!cat)return 'Rota✅';return (/^(rota|checklist)\b/i.test(cat)?cat:'Rota '+cat)+'✅'}return cat?cat+'✅':''}
 async function buildFiles(list){const files=[],found=[];for(const p of list){const b=await photoBlob(p);if(b){files.push(new File([b],safeName(p.name||'foto')+'.jpg',{type:b.type||'image/jpeg'}));found.push(p)}}return {files,found}}
 const lostNote=n=>n?' · '+n+(n>1?' fotos não encontradas':' foto não encontrada')+' neste celular':'';
 async function shareNow(files,text,photos,keep,baixar){try{try{await navigator.share(text?{files,text}:{files})}catch(e0){if(text&&e0&&e0.name!=='AbortError'){if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});await navigator.share({files});toast('Enviado sem a legenda. Ela está copiada: cole na conversa.')}else throw e0}if(baixar){if(shareLost)toast(lostNote(shareLost).slice(3));shareLost=0;return true}const t=now();photos.forEach(p=>p.sharedAt=t);logShare(photos,text,t);save();if(!keep)render();toast(files.length+(files.length>1?' fotos enviadas':' foto enviada')+lostNote(shareLost));shareLost=0;return true}catch(e){if(e&&e.name==='AbortError')toast(baixar?'Nada foi salvo. As fotos continuam aqui.':'Envio cancelado. As fotos continuam aqui.');else toast('Não deu para compartilhar. As fotos continuam aqui; use Baixar.');return false}}
@@ -120,7 +122,7 @@ const logPhotos=x=>(x?.ids||[]).map(id=>state.photos.find(p=>p.id===id)).filter(
 function shareHistory(){const l=(Array.isArray(state.shareLog)?state.shareLog:[]).slice(0,15);
 return '<details class="section card edit-box share-log"'+(openEdits.has('Envios')?' open':'')+' data-edit="Envios"><summary><h2>Envios de fotos</h2><small class="muted">'+(l.length?l.length+(l.length>1?' envios':' envio'):'nenhum ainda')+'</small></summary>'+(l.length?'':'<p class="mini muted">Cada vez que você compartilhar fotos, o envio aparece aqui para reenviar ou baixar.</p>')+l.map(x=>{const have=logPhotos(x).length,n=(x.ids||[]).length,gone=n-have;return '<div class="log-row"><div class="row-main"><b>'+esc(x.category||x.context)+'</b><small>'+dateTimeBR(x.at)+' · '+n+(n>1?' fotos':' foto')+((x.times||1)>1?' · enviado '+x.times+'x':'')+(gone?' · '+gone+(gone>1?' apagadas':' apagada'):'')+'</small></div>'+(have?'<div class="log-actions">'+btn('Reenviar','share-again','data-id="'+x.id+'"','small primary')+btn('Baixar','download-again','data-id="'+x.id+'"','small')+'</div>':'')+'</div>'}).join('')+'</details>'}
 const msgKey=c=>c+'|'+(photoCat(c)||'');
-function savedMsg(c){if(c==='Tarefas'&&lastTask)return shareText(c);const m=state.shareMsgs||{},k=msgKey(c);return k in m?m[k]:shareText(c)}
+function savedMsg(c){const m=state.shareMsgs||{},k=msgKey(c);return k in m?m[k]:shareText(c)}
 function msgField(c){return '<label class="field share-msg-field"><span>Mensagem ao compartilhar</span><input class="input" data-share-msg="'+esc(msgKey(c))+'" value="'+esc(savedMsg(c))+'" placeholder="Vazio = só as fotos"></label>'}
 // baixar: no iPhone o app instalado abre uma página por arquivo baixado; a folha do sistema salva todas de uma vez.
 async function sharePhotoSet(list,text='',baixar=false){if(!list.length){toast('Nenhuma foto para compartilhar');return}
