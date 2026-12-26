@@ -45,3 +45,7 @@
 .dita-vez small{display:block;color:var(--muted);font-size:.8125rem}
 .dita-vez b{font-size:1.15rem;overflow-wrap:anywhere}
 .dita-bar :is(.button-row,.seg){margin:0}
+/* Voz sem internet: escolha e download, na Dupla com voz. */
+.vl-escolha .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+.vl-baixa{display:grid;gap:10px;margin-bottom:10px}
+.vl-baixa .button{margin:0}

@@ -129,7 +129,8 @@ const VozApi = window.SpeechRecognition || window.webkitSpeechRecognition;
 function vozLiga() {
   voz = { texto: '', antes: '', feitos: [], log: [], duvidas: [], campo: false, aviso: '' };
   // Quem não tem reconhecimento no navegador (app instalado no iPhone) grava e pede ao servidor.
-  if (VozApi && !(iOS && isApp())) vozEscuta();
+  if (vlLigada()) { voz.local = true; vozGrava(); }
+  else if (VozApi && !(iOS && isApp())) vozEscuta();
   else if (podeGravar()) vozGrava();
   else voz.campo = true;
   render(); wakeSync(); vozEstado();
@@ -139,7 +140,7 @@ function vozPara() {
   const v = voz;
   if (!v) return;
   voz = null;
-  clearTimeout(v.t); clearTimeout(v.volta); vozSolta(v.grava);
+  clearTimeout(v.t); clearTimeout(v.volta); vozSolta(v.grava); vlSolta();
   if (v.rec) { v.rec.onend = v.rec.onresult = v.rec.onerror = null; try { v.rec.abort(); } catch {} }
   wakeSync();
 }
@@ -259,7 +260,7 @@ function vozAcao(a, el) {
     save(); vozT.datas = {}; vozSalva(); render();
     undoToast(l.length + (l.length > 1 ? ' datas levadas' : ' data levada') + ' para a Dupla');
   } else if (a === 'voz-zera') perguntar('Zerar o teste?', 'Apaga as datas faladas aqui. A Dupla do app e os nomes aprendidos continuam.', 'Zerar').then(ok => { if (ok) { vozT.datas = {}; vozSalva(); if (voz) voz.log = []; render(); } });
-  else return false;
+  else return vlAcao(a, el);
   return true;
 }
 document.addEventListener('input', e => { if (voz && e.target.dataset?.vozCampo !== undefined) vozOuve(e.target.value); });
@@ -282,7 +283,7 @@ function duplavoz() {
   vozLista = fcat(vozLista, state.checkCats);
   const l = state.checks[vozLista] || [], n = vozNovos().length;
   return head('Dupla com voz') + '<p class="list-stat">Teste. A Dupla do app não muda.</p>' + catPick(vozLista, state.checkCats.length, chips(state.checkCats, vozLista, 'voz-lista', undefined, true), 'listas')
-    + (voz ? '' : btn(ic('mic') + '<span>Falar as datas</span>', 'voz-liga', '', 'primary wide big voz-btn'))
+    + (voz ? '' : vlEscolha() + vlBotao())
     + (l.length ? '<div class="item-box">' + l.map(x => { const v = vozData(x), d = dueInfo(v), novo = !!vozT.datas[x.id]; return '<div class="compact-row' + checkedClass(novo) + (d?.cls ? ' ' + d.cls : '') + '"><div class="row-main"><b>' + esc(nice(x.name)) + '</b><small class="due-txt">' + (novo && !(d?.diff < 0) ? '✓ ' : '') + (d ? d.txt : '') + '</small></div><input class="input date-cell date-mask" inputmode="numeric" maxlength="10" placeholder="dd/mm/aa" value="' + esc(v) + '" data-voz-data="' + x.id + '" aria-label="Validade de ' + esc(x.name) + '"></div>'; }).join('') + '</div>' : empty('Lista vazia', 'Coloque os itens em Dupla checagem › Editar lista.'))
     + vozPainel() + (n && !voz ? '<div class="photo-bar pb-2 voz-fim-tela">' + btn('Zerar teste', 'voz-zera', '', 'big') + btn('Levar ' + n + ' para a Dupla', 'voz-levar', '', 'big') + '</div>' : '');
 }
@@ -297,6 +298,6 @@ function vozPainel() {
   return '<section class="voz-bar" aria-label="Voz">' + (d ? vozDuvida(d) + (n > 1 ? '<small class="muted">Mais ' + (n - 1) + ' para escolher</small>' : '') : '')
     + (d ? [] : voz.log).map(l => '<div class="voz-linha' + (l.falta ? ' is-falta' : '') + '"><span>' + esc(nice(l.nome)) + (l.c && l.c !== vozLista ? '<small>' + esc(l.c) + '</small>' : '') + '</span><b>' + (l.falta ? 'Faltou ' + (l.falta === 'ano' ? 'o ano' : 'a ' + l.falta) : l.data) + '</b>' + (l.falta ? '' : '<button type="button" class="icon-button" data-action="voz-volta" data-id="' + l.id + '" aria-label="Desfazer ' + esc(l.nome) + '">' + ic('x') + '</button>') + '</div>').join('')
     + (voz.campo ? '<label class="voz-campo">' + (voz.aviso ? esc(voz.aviso) + ' ' : '') + 'Toque no microfone do teclado e fale.<textarea class="input" rows="2" data-voz-campo placeholder="Batata doce, 12 do 3 de 27">' + esc(voz.texto) + '</textarea></label>' : '<p class="voz-ouve"><i aria-hidden="true"></i><span id="voz-texto" role="status" aria-live="polite" aria-atomic="true">' + esc(voz.grava ? '' : vozFim(voz.texto)) + '</span></p>')
-    + (voz.log.length || d || voz.campo ? '' : '<p class="mini muted">Fale o produto e a data com o ano: "batata doce, 12 do 3 de 27". ' + (voz.grava ? 'O nosso servidor transforma a voz em texto, pela internet, e não guarda o som.' : 'O Google ou a Apple transforma a voz em texto, pela internet.') + '</p>')
+    + (voz.log.length || d || voz.campo ? '' : '<p class="mini muted">Fale o produto e a data com o ano: "batata doce, 12 do 3 de 27". ' + (voz.local ? 'O próprio celular transforma a voz em texto. Nada sai dele.' : voz.grava ? 'O nosso servidor transforma a voz em texto, pela internet, e não guarda o som.' : 'O Google ou a Apple transforma a voz em texto, pela internet.') + '</p>')
     + btn(voz.fim ? 'Sair sem esperar' : 'Parar', 'voz-para', '', 'wide') + '</section>';
 }

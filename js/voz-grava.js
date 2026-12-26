@@ -1,7 +1,8 @@
 // Voz no app instalado do iPhone: grava só enquanto alguém fala, corta no silêncio e o servidor devolve o texto (servidor/voz.js).
 // Começa e termina no toque da pessoa. O som fica só na memória e some depois de enviado.
 const VOZ_HZ = 16000, VOZ_QUADRO = 320, VOZ_MAX = 15 * 50; // quadros de 20 ms
-const podeGravar = () => !!(SERVIDOR_AVISOS && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
+const temMicrofone = () => !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
+const podeGravar = () => !!SERVIDOR_AVISOS && temMicrofone();
 
 // Separa fala de silêncio pelo volume, comparado com o barulho do lugar. entra(som) devolve as falas prontas.
 class VozCorte {
@@ -43,6 +44,8 @@ function vozWav(som) {
 
 async function vozGrava() {
   const v = voz, g = v.grava = { fila: [], indo: false };
+  // Sem internet: a peça vai se aprontando enquanto a pessoa começa a falar.
+  if (v.local) vlOuve().catch(() => {});
   try {
     // O iPhone só liga o som se isto acontecer dentro do toque, antes de qualquer espera.
     g.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -79,13 +82,13 @@ async function vozAnda() {
   const wav = g.fila.shift();
   if (!wav) { if (v.fim) { vozPara(); render(); } else vozEstado(); return; }
   g.indo = true; vozEstado();
-  const pede = () => fetch(SERVIDOR_AVISOS + '/voz', { method: 'POST', body: wav, signal: AbortSignal.timeout(15000) });
+  const pede = async () => v.local ? Response.json({ texto: await vlOuve(wav) }) : fetch(SERVIDOR_AVISOS + '/voz', { method: 'POST', body: wav, signal: AbortSignal.timeout(15000) });
   let r = null;
   try { r = await pede(); } catch { if (voz === v) try { r = await pede(); } catch {} }
   const x = await r?.json().catch(() => null), d = r?.ok ? x : null;
   g.indo = false;
   if (voz !== v) return;
-  if (!d) { vozCai((r ? r.status === 429 ? x?.erro === 'limite deste celular' ? 'Este celular já usou a voz de hoje. Volta amanhã.' : 'A cota de voz de hoje acabou. Volta às 21h.' : 'O servidor não respondeu.' : 'Sem internet.') + ' A última fala não entrou.'); return; }
+  if (!d) { vozCai((r ? r.status === 429 ? x?.erro === 'limite deste celular' ? 'Este celular já usou a voz de hoje. Volta amanhã.' : 'A cota de voz de hoje acabou. Volta às 21h.' : 'O servidor não respondeu.' : v.local ? 'A voz sem internet parou.' : 'Sem internet.') + ' A última fala não entrou.'); return; }
   if (d.texto) { v.texto = (v.antes + ' ' + d.texto).trim(); vozAnota(true); if (voz !== v) return; v.antes = v.resto || ''; v.feitos = []; }
   vozAnda();
 }
