@@ -152,6 +152,15 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.42 (PR 142)
+
+- **Relatórios**: número com vírgula vale igual ao com ponto.
+- **Lançar**: quantidade não salva fica no plantão em que foi digitada, com aviso; mudar o nome de um produto leva o que já foi lançado no plantão atual.
+- **Editar listas**: avisa quando salvou, não repete item na mesma lista e não aceita categoria em branco ou repetida.
+- **Tarefas**: a legenda da última tarefa vale só na lista dela, e a mensagem salva pela pessoa vale mais.
+- **Lembretes**: com o app aberto, só no horário do turno e nunca por plantão de outro dia.
+- **Fotos**: a da galeria leva a hora em que foi tirada. **Plantão**: "1 Falta" no singular.
+
 ## v1.41 (PR 141)
 
 - **Dupla com voz sem internet** (em teste, no Desenvolvedor): a tela ganha a escolha Com internet ou Sem internet. A segunda baixa 35 MB no toque e depois transforma a fala em texto no próprio celular (`js/voz-local.js`). A voz de hoje não muda.
