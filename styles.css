@@ -605,8 +605,8 @@ a.quick{color:inherit;text-decoration:none}
 :is(.card,.item-box):not(.hero){box-shadow:-10px 0 0 -4px var(--green),var(--shadow)}
 .stat-row{flex-wrap:wrap;justify-content:flex-end}
 .stat-row .list-stat{flex:1 1 100%}
-.par2{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 100%}
-.par2 .button.small{width:100%;margin:0;white-space:nowrap}
+.par2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 100%}
+.par2 .button.small{width:100%;margin:0;padding-inline:4px}
 .progline:has(.par2){flex-wrap:wrap;row-gap:6px}
 .button.up-manda{margin:4px 0 16px}
 .up .v-row{min-height:48px}

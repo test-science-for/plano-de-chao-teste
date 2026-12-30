@@ -3561,7 +3561,8 @@ await test('Rotas: com Só o que falta, quem usa teclado ou leitor de tela conti
 });
 await test('Rotas: a lista que se fecha sozinha não apaga o que está sendo digitado embaixo', async page => {
   await rotaCom(page, [['Queijo'], ['Alface']]); await page.evaluate(() => openEdits.add('Editar rotas')); await nav(page, 'rotas'); await page.locator('#so-falta').click();
-  await page.locator('.check[data-id="r0"]').click(); await page.locator('#route-batch [name="routeName"]').first().fill('Item novo');
+  await page.locator('.check[data-id="r0"]').click(); await page.waitForFunction(() => !laterQ); // a tela se redesenha no quadro seguinte ao toque
+  await page.locator('#route-batch [name="routeName"]').first().fill('Item novo');
   await sumiu(page, 'Queijo'); assert.equal(await page.locator('#route-batch [name="routeName"]').first().inputValue(), 'Item novo');
 });
 await test('Só o que falta: tocado com a lista rolada, leva ao começo dela', async page => {
