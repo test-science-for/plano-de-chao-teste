@@ -605,9 +605,16 @@ a.quick{color:inherit;text-decoration:none}
 :is(.card,.item-box):not(.hero){box-shadow:-10px 0 0 -4px var(--green),var(--shadow)}
 .stat-row{flex-wrap:wrap;justify-content:flex-end}
 .stat-row .list-stat{flex:1 1 100%}
+.par2{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 100%}
+.par2 .button.small{width:100%;margin:0;white-space:nowrap}
+.progline:has(.par2){flex-wrap:wrap;row-gap:6px}
+.button.up-manda{margin:4px 0 16px}
+.up .v-row{min-height:48px}
+.up small{display:block;color:var(--muted);font-size:.8125rem}
+.up.vencido .item-box{background:color-mix(in srgb,var(--coral) 22%,var(--surface))}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :is(input,textarea,select,[contenteditable]){-webkit-user-select:text;user-select:text}
-#modal-root:not(:empty)~.toast{z-index:40;top:calc(10px + env(safe-area-inset-top));bottom:auto}
+#modal-root:not(:empty)~.toast,body:has(.done-sheet) .toast{z-index:40;top:calc(10px + env(safe-area-inset-top));bottom:auto}
 .ios:has(textarea:focus,input:not([type=checkbox],[type=radio],[type=file],[type=date],[type=time],[type=range]):focus) .bottom-nav{visibility:hidden}
 .acam-v{opacity:0}
 .acam-v.on{opacity:1;transition:opacity .15s}

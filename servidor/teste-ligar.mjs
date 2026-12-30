@@ -35,7 +35,7 @@ assert.equal((await troca(0, [], 'e'.repeat(43))).status, 404, 'Senha errada');
 assert.deepEqual(await troca(0, [[n(1), 'aa'], [n(2), 'bb']]), { status: 200, ok: true, vez: 1 });
 r = await troca(0, [[n(1), 'velho']]); assert.equal(r.ok, false); assert.deepEqual(r.novos, [[n(1), 'aa'], [n(2), 'bb']], 'Atrasado recebe antes de mandar');
 await troca(1, [[n(1), 'cc']]); assert.deepEqual((await troca(1)).novos, [[n(1), 'cc']], 'Só o que mudou, só a última versão');
-const [p, q] = await Promise.all([troca(2, [[n(3), 'p']]), troca(2, [[n(3), 'q']])]); assert.deepEqual([p.ok, q.ok], [true, false], 'Dois ao mesmo tempo: um espera');
+const [p, q] = await Promise.all([troca(2, [[n(3), 'p']]), troca(2, [[n(3), 'q']])]); assert.deepEqual([p.ok, q.ok].sort(), [false, true], 'Dois ao mesmo tempo: um espera, qualquer que chegue primeiro');
 for (const ruim of [[['x', 'a']], [[n(1), '<a>']], [[n(1)]], Array(101).fill([n(1), 'a']), 'x']) assert.equal((await troca(3, ruim)).status, 400);
 const grande = 'g'.repeat(19e4); let vez = 3; for (let i = 0; i < 6; i++) vez = (await troca(vez, [[n(10 + i), grande]])).vez;
 let desde = 0, paginas = 0; const vistos = new Set(); for (;;) { const x = await troca(desde); if (x.ok) break; paginas++; desde = x.vez; x.novos.forEach(l => vistos.add(l[0])) }

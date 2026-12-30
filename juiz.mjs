@@ -21,7 +21,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
 const so = process.argv.slice(2);
-const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'novidades', 'desenvolvedor', 'duplavoz'].filter(t => !so.length || so.includes(t));
+const TELAS = ['plantao', 'lancamentos', 'rotas', 'tarefas', 'mais', 'dupla', 'usar', 'quadro', 'validades', 'relatorios', 'historico', 'fotos', 'backup', 'config', 'novidades', 'desenvolvedor', 'duplavoz'].filter(t => !so.length || so.includes(t));
 const APARENCIAS = [
   { w: 360, theme: 'light', radius: 'medio', density: 'compacta' }, { w: 360, theme: 'dark', radius: 'medio', density: 'compacta' },
   { w: 320, theme: 'light', radius: 'medio', density: 'normal' }, { w: 412, theme: 'light', radius: 'redondo', density: 'compacta' }, { w: 412, theme: 'dark', radius: 'reto', density: 'normal' }
@@ -50,7 +50,7 @@ function medir() {
   }
   // 3. Botões lado a lado: mesma largura e linha cheia. Botão sozinho: largura toda.
   for (const p of new Set(area.filter(e => e.matches('.button')).map(e => e.parentElement))) {
-    if (p.closest('.page-head,.sc-grid,.progline,.uso-row,.trash-list,.section-title,.preview-head,.perm-row,.crew-save,.stat-row')) continue;
+    if (!p.matches('.par2') && p.closest('.page-head,.sc-grid,.progline,.uso-row,.trash-list,.section-title,.preview-head,.perm-row,.crew-save,.stat-row')) continue;
     const bs = [...p.children].filter(e => e.matches('.button') && vis(e)), linhas = new Map();
     bs.forEach(b => { const y = Math.round(b.getBoundingClientRect().top / 8); linhas.set(y, [...(linhas.get(y) || []), b]) });
     const pr = p.getBoundingClientRect(), ps = getComputedStyle(p), dentro = pr.width - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
