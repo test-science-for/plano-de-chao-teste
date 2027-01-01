@@ -24,7 +24,7 @@ const rolagem=()=>iOS?document.querySelector('.app-shell'):window,rolou=()=>iOS?
 // O teclado do iPhone empurra a página para cima e às vezes não devolve.
 if(iOS)document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},120));
 // Telas que não estão na barra de baixo: têm a seta de voltar no topo, e a barra marca o Menu.
-const DO_MENU=['historico','fotos','backup','config','dupla','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'];
+const DO_MENU=['historico','fotos','backup','config','dupla','usar','quadro','relatorios','validades','novidades','desenvolvedor','duplavoz'];
 // Voltar deixa a tela na altura em que ela estava. O Android faz isso com a página; no iPhone quem rola é a caixa do app.
 const paradaEm={};
 // `lugar` é onde a pessoa está na fila do Voltar do celular: na hora do Voltar, ele diz de onde ela está saindo.
@@ -39,7 +39,23 @@ function chips(items,current,action,label=x=>x,grid=false){return '<div class="'
 // Toque rápido: a linha muda na hora; salvar e redesenhar o resto da tela fica para logo depois.
 var laterQ=false;
 function later(){document.querySelector('#app')?.classList.remove('view-enter');if(laterQ)return;laterQ=true;requestAnimationFrame(()=>setTimeout(()=>{laterQ=false;render()},0))}
-function tapRow(el,on){el.checked=on;const row=el.closest('.compact-row,.list-row');if(row){row.classList.toggle('is-done',on);row.classList.toggle('pop',on)}const box=row?.closest('.item-box'),pl=document.querySelector('#app .progline');if(box&&pl){const rs=[...box.querySelectorAll('.compact-row')].filter(r=>r.querySelector('.check')),d=rs.filter(r=>r.classList.contains('is-done')).length,p=pl.querySelector('progress'),t=pl.querySelector('small');if(p){p.max=rs.length||1;p.value=d}if(t)t.textContent=d+'/'+rs.length}save();later()}
+function tapRow(el,on){el.checked=on;const row=el.closest('.compact-row,.list-row');if(row){row.classList.toggle('is-done',on);row.classList.toggle('pop',on)}const pl=row?.closest('.item-box')&&document.querySelector('#app .progline');if(pl){const p=pl.querySelector('progress');p.value+=on?1:-1;pl.querySelector('small').textContent=p.value+'/'+p.max}save();later()}
+// Animações desligadas em Configurações ou no próprio celular.
+const calmo=()=>document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Só o que falta: esconde o que já foi marcado, até tocar em Ver tudo ou sair da tela.
+// O que se marca com ele ligado fica na lista até um instante sem toque nem rolagem: a linha não pode fugir debaixo do dedo.
+let soFalta=false,recemT=0;
+const recem=new Set(),sobra=(id,feito)=>!soFalta||!feito||recem.has(id),faltaTxt=n=>soFalta?'Ver tudo':'Só o que falta · '+n,nadaFalta=()=>empty('Não falta nada','');
+const faltaPar=(outro,n)=>'<div class="par2">'+outro+btn(faltaTxt(n),'so-falta','id="so-falta"','small'+(soFalta?' primary':''))+'</div>';
+function marcouFalta(id,el,on){if(!soFalta)return;recem[on?'add':'delete'](id);undoToast((on?'Marcado: ':'Desmarcado: ')+el.closest('.compact-row').querySelector('b').textContent);esperaFalta()}
+function esperaFalta(){clearTimeout(recemT);if(recem.size)recemT=setTimeout(fechaFalta,1200)}
+for(const t of ['pointerdown','pointerup','pointercancel','scroll','focusout'])addEventListener(t,esperaFalta,{capture:true,passive:true});
+// Tira só as linhas marcadas, sem redesenhar a tela: o que está sendo digitado embaixo continua lá. Digitando datas na Dupla, espera o teclado fechar.
+function fechaFalta(){const box=document.querySelector('#app .item-box');if(!box||document.activeElement?.matches('[data-check-date]'))return;recem.clear();if(view==='dupla'&&checkQ.trim())return;const rs=[...box.children],antes=rs.map(r=>r.getBoundingClientRect().top),foco=rs.findIndex(r=>r.contains(document.activeElement));rs.forEach(r=>{if(r.classList.contains('is-done'))r.remove()});if(!box.children.length)box.innerHTML=nadaFalta();
+// Saiu a linha que tinha o foco: ele vai para a mais perto. Sem isso o leitor de tela volta para o começo do app.
+if(rs[foco]&&!rs[foco].isConnected)focaEm([...rs.slice(foco),...rs.slice(0,foco).reverse()].find(r=>r.isConnected)?.querySelector('.check')||document.querySelector('#so-falta'));
+if(!calmo())rs.forEach((r,i)=>{const d=r.isConnected&&antes[i]-r.getBoundingClientRect().top;if(d)r.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:200,easing:'ease-out'})})}
+function trocaFalta(){soFalta=!soFalta;recem.clear();checkQ='';document.querySelector('#app .item-box')?.replaceChildren();render();const pl=document.querySelector('#app .progline'),d=pl?document.querySelector('#app .item-box').getBoundingClientRect().top-pl.getBoundingClientRect().bottom:0;if(d<0)rolagem().scrollBy(0,d-8)}
 function checkedClass(ok){return ok?' is-done':''}
 function markAt(o,f,k,on){if(!o[f]||typeof o[f]!=='object')o[f]={};if(on)o[f][k]=now();else delete o[f][k]}
 // Na mesma tela, o redesenho troca só o que mudou: o resto da tela fica como está e o toque responde na hora.
@@ -48,9 +64,9 @@ function morphKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach(
 // Senha meio digitada fica: a tela Desenvolvedor se redesenha sozinha quando acaba de ler o celular.
 function morphEl(o,n){for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&!(name==='src'&&o.tagName==='IMG'))o.removeAttribute(name);for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);morphKids(o,n);if(o.tagName==='INPUT'&&o.type!=='file'){if(o.type==='checkbox'||o.type==='radio')o.checked=n.hasAttribute('checked');else if(o.type!=='password'&&o.value!==(n.getAttribute('value')??''))o.value=n.getAttribute('value')??''}else if(o.tagName==='TEXTAREA'){if(o.value!==n.textContent)o.value=n.textContent}else if(o.tagName==='SELECT'){const v=(n.querySelector('option[selected]')||n.querySelector('option'))?.value;if(v!=null&&o.value!==v)o.value=v}}
 function render(){tocadas.forEach((abre,k)=>openEdits[abre?'add':'delete'](k));tocadas.clear();donoQtd();if(view==='checklist')view='rotas';
-const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,quadro,validades,novidades,desenvolvedor,duplavoz};
+const map={plantao,rotas,tarefas,lancamentos,relatorios,mais,historico,fotos,backup,config,dupla,usar,quadro,validades,novidades,desenvolvedor,duplavoz};
 if(!Object.hasOwn(map,view)||view==='novidades'&&!state.settings.dev)view='plantao'; // tela que saiu do app numa versão nova, ou que só o dono vê
-if(view!=='fotos')photoSel=null;
+if(view!=='fotos')photoSel=null;if(drawnView!==view){soFalta=false;recem.clear()}
 try{sessionStorage.setItem('plano-current-view',view)}catch{}
 const app=document.querySelector('#app');
 app.classList.remove('view-enter');
@@ -92,10 +108,9 @@ function modal(title,body){somAviso();marcaJanela();setTimeout(hydratePhotos,0);
 {const raiz=document.querySelector('#modal-root');let puxa=null;
 const poe=y=>{const {m}=puxa;m.style.transform=y?'translateY('+y+'px)':'';m.parentElement.style.backgroundColor=y?'rgb(26 26 24 / '+(.7*Math.max(0,1-y/m.offsetHeight)).toFixed(2)+')':''};
 const solta=fecha=>{const p=puxa;if(!p)return;const {m}=p,x=m.querySelector('.modal-close');puxa=null;if(!p.y)return;
-const calmo=document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!calmo)m.style.transition='transform 180ms ease-out';
+if(!calmo())m.style.transition='transform 180ms ease-out';
 if(!fecha||!x){m.style.transform='';m.parentElement.style.backgroundColor='';return}
-m.style.transform='translateY(100%)';setTimeout(()=>{if(x.isConnected)x.click()},calmo?0:170)};
+m.style.transform='translateY(100%)';setTimeout(()=>{if(x.isConnected)x.click()},calmo()?0:170)};
 raiz.addEventListener('touchstart',e=>{if(e.touches.length>1)return solta(false);const m=e.target.closest('.modal'),t=e.touches[0];if(!m||m.scrollTop>0||!m.querySelector('.modal-close')||e.target.closest('button')||t.clientY>m.querySelector('.modal-head').getBoundingClientRect().bottom)return;puxa={m,de:t.clientY,y:0,em:e.timeStamp}},{passive:true});
 raiz.addEventListener('touchmove',e=>{if(!puxa)return;e.preventDefault();puxa.y=Math.max(0,e.touches[0].clientY-puxa.de);puxa.m.style.animation='none';puxa.m.style.transition='none';poe(puxa.y)},{passive:false});
 raiz.addEventListener('touchend',e=>{if(puxa)solta(puxa.y>110||puxa.y>40&&puxa.y/(e.timeStamp-puxa.em)>.5)});

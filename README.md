@@ -152,6 +152,11 @@ npm run test:velocidade
 - **Desfazer** por 6 segundos depois de excluir item ou tarefa e depois de Limpar.
 - A barra de progresso, com o nome da categoria, fica fixa no topo ao rolar a lista.
 
+## v1.43 (PR 143)
+
+- **Rotas, Tarefas e Dupla checagem**: o botão **Só o que falta**, que já diz quantos faltam, esconde o que foi marcado; **Ver tudo** traz de volta. O que se marca com ele ligado sai da lista um instante depois, com Desfazer. Na Dupla, digitar uma data leva ao próximo item sem data, e a busca continua olhando a lista inteira.
+- **Usar primeiro** (na Dupla checagem, em Trocar): o que vence antes em todas as listas, junto e em grupos, do vencido até o prazo que a pessoa escolheu. Abre também pelo aviso vermelho do Plantão e pelo lembrete de validade. Compartilhar monta o texto para o grupo; tocar num item abre a data dele na lista. Fica em `js/usar.js`.
+
 ## v1.42 (PR 142)
 
 - **Relatórios**: número com vírgula vale igual ao com ponto.

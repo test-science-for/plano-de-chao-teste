@@ -2,6 +2,10 @@
 // Cada dia: a data e, para cada tela, o nome dela e uma linha curta por coisa. O dia mais novo fica no topo.
 // Desfez, trocou ou tirou algo do app? A linha sai daqui na mesma versão (o test-pwa.mjs confere).
 const NOVIDADES=[
+['30/12/2026',
+['Rotas e Tarefas','Só o que falta esconde o que já foi feito'],
+['Dupla checagem','Só o que falta mostra as datas por lançar','Usar primeiro junta o que vence antes'],
+['Plantão','O aviso vermelho abre Usar primeiro']],
 ['26/12/2026',
 ['Todas as telas','O nome da tela fica no topo ao rolar','Puxar a janela para baixo fecha','No escuro, o exemplo dos campos aparece bem','Textos e botões não encostam um no outro'],
 ['Dupla checagem','Data posta sem caixa, um toque corrige','O celular dita as datas para o quadro'],

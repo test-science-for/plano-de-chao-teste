@@ -3067,15 +3067,15 @@ await test('Avisos com o app fechado: manda só horários, só quando muda, e ap
 
 await test('Lembrete de validade: uma vez por plantão, com o que vence até amanhã', async page => {
   let r = await naDupla(page, [['MOLHO TASTY', 0], ['Sal', 2], ['Sem data', null], ['Parado', -9]]);
-  assert.deepEqual(r.l, [['validade', '19:00', 'Molho tasty vence hoje', r.c, 'dupla']]);
+  assert.deepEqual(r.l, [['validade', '19:00', 'Molho tasty vence hoje', r.c, 'usar']]);
   r = await naDupla(page, [['Bacon', 1], ['Queijo', 0], ['Pão', -1], ['Alface', 1]]);
-  assert.deepEqual(r.l, [['validade', '19:00', '4 produtos perto de vencer', 'Pão venceu · Queijo hoje · Bacon amanhã e mais 1', 'dupla']]);
+  assert.deepEqual(r.l, [['validade', '19:00', '4 produtos perto de vencer', 'Pão venceu · Queijo hoje · Bacon amanhã e mais 1', 'usar']]);
   assert.equal((await naDupla(page, [['Queijo', -1]])).l[0][2], 'Queijo venceu ontem'); assert.equal((await naDupla(page, [['Queijo', -3]])).l[0][2], 'Queijo venceu há 3 dias'); assert.equal((await naDupla(page, [['Queijo', 1]])).l[0][2], 'Queijo vence amanhã');
   assert.deepEqual((await naDupla(page, [['Sal', 2]])).l, [], 'nada perto: não toca');
   assert.equal((await naDupla(page, [['Queijo', 0]], '20:15')).l[0][1], '21:15', 'abriu tarde: uma hora depois de abrir');
   // Com o app aberto toca uma vez só, sem precisar de outro lembrete ligado.
   const vezes = await page.evaluate(() => { const at = avisoValidade(shift()).at, l = []; notify = (...x) => l.push(x); for (const s of [-20, 5, 25, 70]) { Date.now = () => at + s * 1000; remindTick() } state.settings.remindDue = false; return { l, at, desligado: agenda(at - 6e5).length } });
-  assert.equal(vezes.desligado, 0); assert.deepEqual(vezes.l, [['Queijo vence hoje', (await data(page)).checkCats[0], 'validade', 'dupla', vezes.at]]);
+  assert.equal(vezes.desligado, 0); assert.deepEqual(vezes.l, [['Queijo vence hoje', (await data(page)).checkCats[0], 'validade', 'usar', vezes.at]]);
 });
 await test('Lembrete de validade: chave em Configurações, e quem já usa lembrete recebe ligado', async page => {
   await page.evaluate(() => { openEdits.add('cfg-nt'); go('config') }); const chave = page.locator('[data-action="toggle-remind-due"]');
@@ -3084,8 +3084,8 @@ await test('Lembrete de validade: chave em Configurações, e quem já usa lembr
   const abre = async (muda, q = '') => { await page.evaluate(muda); await page.goto(url + q); await page.waitForFunction(() => typeof uso === 'object' && document.querySelector('#app h1, main h1, h1')); return (await data(page)).settings.remindDue };
   assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = true; save() }), true); assert.equal(await abre(() => { delete state.settings.remindDue; state.settings.remindPeak = false; save() }), false);
   assert.equal(await abre(() => { state.settings.remindPeak = true; save() }), false, 'desligou: não liga de novo');
-  // Tocar no aviso abre a Dupla checagem. A tela Desenvolvedor só abre para quem já a tem.
-  await abre(() => {}, '?go=dupla'); assert.equal(await page.evaluate(() => view), 'dupla'); await abre(() => {}, '?go=desenvolvedor'); assert.notEqual(await page.evaluate(() => view), 'desenvolvedor');
+  // Tocar no aviso abre Usar primeiro (na versão antiga, a Dupla). A tela Desenvolvedor só abre para quem já a tem.
+  for (const v of ['usar', 'dupla']) { await abre(() => {}, '?go=' + v); assert.equal(await page.evaluate(() => view), v); } await abre(() => {}, '?go=desenvolvedor'); assert.notEqual(await page.evaluate(() => view), 'desenvolvedor');
   await abre(() => { state.settings.dev = true; save() }, '?go=desenvolvedor'); assert.equal(await page.evaluate(() => view), 'desenvolvedor'); assert.ok(await page.locator('[data-edit="dev-painel"][open]').count(), 'já aberta em Quem usa o app');
 });
 
@@ -3509,6 +3509,145 @@ await test('Lançar: mudar o nome do produto leva o que já foi lançado neste p
   await page.evaluate(() => { const i = [{ product: 'Água', qty: 2 }]; state.logs.push({ id: 'l1', shiftId: shift().id, type: 'Breaks', at: now(), items: structuredClone(i) }, { id: 'l2', shiftId: 'outro', type: 'Breaks', at: now(), items: structuredClone(i) }); state.presets.Breaks = ['Água']; presetCategory = 'Breaks'; save(); openEdits.add('Editar lançamentos'); openEdits.add('Editar lançamentos-itens'); go('lancamentos') });
   await page.locator('[data-action="rename-item"][data-product="Água"]').click(); await page.locator('.modal [name="name"]').fill('Água com gás'); await page.locator('.modal [data-action="save-rename"]').click();
   assert.deepEqual((await data(page)).logs.map(l => l.items[0].product), ['Água com gás', 'Água'], 'plantão antigo fica como foi');
+});
+// Só o que falta: o botão esconde o que já foi marcado, em Rotas, Tarefas e Dupla. Usar primeiro: o que vence antes em todas as listas, junto.
+const nomes = async page => (await page.locator('#app .item-box .compact-row .row-main b').allTextContents()).map(t => t.trim());
+const sumiu = (page, nome) => page.locator('#app .compact-row', { hasText: nome }).waitFor({ state: 'detached', timeout: 4000 });
+const emDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('/') };
+const rotaCom = (page, itens) => page.evaluate(itens => { const c = routeCatsHere()[0]; state.routes = itens.map(([name, feito], i) => ({ id: 'r' + i, name, categories: [c], checkedBy: feito ? [state.currentShiftId] : [] })); routeFilter = c; save(); return c }, itens);
+await test('Rotas: Só o que falta deixa só os que faltam, e Ver tudo volta', async page => {
+  await rotaCom(page, [['Leite', 1], ['Pão', 1], ['Queijo'], ['Alface'], ['Bacon']]); await nav(page, 'rotas');
+  const botao = page.locator('#so-falta'), conta = page.locator('.progline small');
+  assert.equal(await botao.textContent(), 'Só o que falta · 3');
+  const [a, b] = [await page.locator('.progline [data-action="order-toggle"]').boundingBox(), await botao.boundingBox()];
+  assert.ok(Math.abs(a.width - b.width) < 1 && Math.abs(a.y - b.y) < 1, 'lado a lado, da mesma largura');
+  await botao.click();
+  assert.deepEqual(await nomes(page), ['Queijo', 'Alface', 'Bacon']);
+  assert.equal(await botao.textContent(), 'Ver tudo'); assert.match(await botao.getAttribute('class'), /primary/);
+  assert.equal(await conta.textContent(), '2/5', 'a conta continua sendo da lista inteira');
+  await botao.click(); assert.equal((await nomes(page)).length, 5);
+  await botao.click(); await nav(page, 'plantao'); await nav(page, 'rotas');
+  assert.equal((await nomes(page)).length, 5, 'saiu da tela: na volta a lista está inteira');
+});
+await test('Rotas: com Só o que falta, o marcado fica um instante, sai sozinho e o Desfazer devolve', async page => {
+  await rotaCom(page, [['Leite', 1], ['Queijo'], ['Alface'], ['Bacon']]); await nav(page, 'rotas'); await page.locator('#so-falta').click();
+  const marca = k => page.locator(`.check[data-id="r${k}"]`).click(), conta = page.locator('.progline small');
+  await marca(1); assert.equal(await conta.textContent(), '2/4', 'conta na hora, pela lista inteira');
+  await page.waitForTimeout(500); assert.deepEqual(await nomes(page), ['Queijo', 'Alface', 'Bacon'], 'a lista não anda debaixo do dedo');
+  await marca(2); await page.waitForTimeout(900); assert.equal((await nomes(page)).length, 3, 'outro toque recomeça a espera');
+  await sumiu(page, 'Queijo'); assert.deepEqual(await nomes(page), ['Bacon'], 'os dois saem juntos'); assert.equal(await conta.textContent(), '3/4');
+  await page.locator('#toast', { hasText: 'Marcado: Alface' }).locator('[data-action="undo"]').click();
+  assert.deepEqual(await nomes(page), ['Alface', 'Bacon']); assert.equal(await conta.textContent(), '2/4');
+  await marca(2); await marca(2); await page.waitForTimeout(1600); assert.deepEqual(await nomes(page), ['Alface', 'Bacon'], 'marcou e desmarcou: continua faltando');
+  await marca(2); await marca(3); await page.locator('#app .item-box', { hasText: 'Não falta nada' }).waitFor({ timeout: 4000 });
+  assert.equal(await conta.textContent(), '4/4'); assert.ok((await data(page)).routes.every(r => r.checkedBy.length === 1), 'tudo guardado');
+});
+await test('Rotas: marcar o último que falta não põe o Desfazer em cima do Tudo feito', async page => {
+  await rotaCom(page, [['Leite', 1], ['Queijo']]); await nav(page, 'rotas'); await page.locator('#so-falta').click(); await page.locator('.check[data-id="r1"]').click();
+  await page.locator('.done-sheet').waitFor(); await page.waitForTimeout(400); const [folha, faixa] = [await page.locator('.done-sheet').boundingBox(), await page.locator('#toast.has-undo').boundingBox()];
+  assert.ok(faixa.y + faixa.height <= folha.y || faixa.y >= folha.y + folha.height, `um em cima do outro (${JSON.stringify([folha, faixa])})`);
+  await page.locator('#toast [data-action="undo"]').click(); assert.deepEqual(await nomes(page), ['Queijo']); assert.equal(await page.locator('.done-sheet').count(), 0);
+});
+await test('Rotas: o aviso de marcado usa o nome que está na linha', async page => {
+  const c = await rotaCom(page, [['Quadro Validade: Leite'], ['Pão']]); await page.evaluate(c => { (state.validadesMinhas ||= {}).itens = { [fold(c) + '|' + fold('Quadro Validade: Leite')]: '48h' }; save() }, c);
+  await nav(page, 'rotas'); await page.locator('#so-falta').click(); const [linha] = await nomes(page); assert.equal(linha, 'Quadro Leite');
+  await page.locator('.check[data-id="r0"]').click(); await aviso(page, 'Marcado: Quadro Leite');
+});
+await test('Rotas: com Só o que falta, quem usa teclado ou leitor de tela continua na linha seguinte', async page => {
+  await rotaCom(page, [['Queijo'], ['Alface'], ['Bacon']]); await nav(page, 'rotas'); await page.locator('#so-falta').click(); const foco = () => page.evaluate(() => document.activeElement?.dataset?.id || document.activeElement?.id);
+  await page.locator('.check[data-id="r1"]').focus(); await page.keyboard.press('Space'); await sumiu(page, 'Alface'); assert.equal(await foco(), 'r2');
+  await page.keyboard.press('Space'); await sumiu(page, 'Bacon'); assert.equal(await foco(), 'r0', 'não tem mais embaixo: vai para a de cima');
+  await page.evaluate(() => doneHide.add('Rotas|' + routeFilter + '|' + state.currentShiftId)); await page.keyboard.press('Space'); await sumiu(page, 'Queijo'); assert.equal(await foco(), 'so-falta', 'acabou: fica no Ver tudo');
+});
+await test('Rotas: a lista que se fecha sozinha não apaga o que está sendo digitado embaixo', async page => {
+  await rotaCom(page, [['Queijo'], ['Alface']]); await page.evaluate(() => openEdits.add('Editar rotas')); await nav(page, 'rotas'); await page.locator('#so-falta').click();
+  await page.locator('.check[data-id="r0"]').click(); await page.waitForFunction(() => !laterQ); // a tela se redesenha no quadro seguinte ao toque
+  await page.locator('#route-batch [name="routeName"]').first().fill('Item novo');
+  await sumiu(page, 'Queijo'); assert.equal(await page.locator('#route-batch [name="routeName"]').first().inputValue(), 'Item novo');
+});
+await test('Só o que falta: tocado com a lista rolada, leva ao começo dela', async page => {
+  await rotaCom(page, Array.from({ length: 40 }, (_, i) => ['Item ' + i, i % 10 !== 9])); await nav(page, 'rotas');
+  await page.evaluate(() => scrollTo(0, 1200)); await page.locator('#so-falta').click(); assert.deepEqual(await nomes(page), ['Item 9', 'Item 19', 'Item 29', 'Item 39']);
+  const [barra, linha] = await page.evaluate(() => [document.querySelector('.progline').getBoundingClientRect().bottom, document.querySelector('.item-box .compact-row').getBoundingClientRect().top]);
+  assert.ok(linha >= barra - 1 && linha < barra + 40, `a primeira linha aparece logo abaixo da barra (${barra} e ${linha})`);
+});
+await test('Tarefas: Só o que falta conta cada horário, e a mesma tarefa em outra hora continua', async page => {
+  await page.evaluate(() => { const c = state.taskCats[0], t = (id, name, times = []) => ({ id, name, categories: [c], notes: '', archived: false, doneBy: [], doneAt: {}, times }); state.tasks = [t('t0', 'Filtrar óleo', ['10:00', '16:00']), t('t1', 'Limpar chapa'), t('t2', 'Conferir lixo')]; state.tasks[1].doneBy = [state.currentShiftId]; taskFilter = c; save(); });
+  await nav(page, 'tarefas'); const botao = page.locator('#so-falta'); assert.equal(await botao.textContent(), 'Só o que falta · 3');
+  await botao.click(); assert.deepEqual(await nomes(page), ['Filtrar óleo', 'Filtrar óleo', 'Conferir lixo']); assert.equal(await page.locator('.progline small').textContent(), '1/4');
+  await page.locator('.check[data-id="t0"][data-time="10:00"]').click(); await page.locator('.check[data-id="t0"][data-time="10:00"]').waitFor({ state: 'detached', timeout: 4000 });
+  assert.deepEqual(await nomes(page), ['Filtrar óleo', 'Conferir lixo']); assert.equal(await page.locator('.check[data-time="16:00"]').count(), 1); assert.equal(await page.locator('.progline small').textContent(), '2/4');
+});
+await test('Listas sem item: só o Ordenar, sem Só o que falta', async page => {
+  await rotaCom(page, []); await nav(page, 'rotas'); assert.equal(await page.locator('#so-falta').count(), 0); assert.equal(await page.locator('.progline [data-action="order-toggle"]').count(), 1);
+});
+await test('Dupla checagem: Só o que falta pula para o próximo que falta e não mexe na lista com o teclado aberto', async page => {
+  await dataNaDupla(page, [['Leite', '10/01/27'], ['Queijo', ''], ['Pão', '12/01/27'], ['Alface', ''], ['Bacon', '']]);
+  const botao = page.locator('#so-falta'), linha = page.locator('#check-stat'), foco = () => page.evaluate(() => document.activeElement?.dataset?.id), txt = async () => (await linha.textContent()).replace(/\s/g, ' ');
+  assert.equal(await botao.textContent(), 'Só o que falta · 3');
+  const [a, b] = [await page.locator('[data-action="dita-abre"]').boundingBox(), await botao.boundingBox()]; assert.ok(Math.abs(a.width - b.width) < 1 && Math.abs(a.y - b.y) < 1, 'lado a lado com Ditar datas');
+  await page.locator('[data-check-date][data-id="d1"]').click(); await page.keyboard.type('150127'); assert.equal(await botao.textContent(), 'Só o que falta · 2', 'a conta do botão muda na hora');
+  await page.locator('[data-check-date][data-id="d1"]').fill(''); await page.locator('[data-check-date][data-id="d1"]').blur(); assert.equal(await botao.textContent(), 'Só o que falta · 3');
+  await botao.click(); assert.deepEqual(await nomes(page), ['Queijo', 'Alface', 'Bacon']); assert.equal(await txt(), 'Faltam 3 de 5 itens');
+  await page.locator('[data-check-date][data-id="d1"]').click(); await page.keyboard.type('150127');
+  assert.equal(await foco(), 'd3', 'vai para o próximo que falta'); assert.equal(await txt(), 'Faltam 2 de 5 itens');
+  await page.waitForTimeout(1600); assert.equal((await nomes(page)).length, 3, 'digitando, a lista fica parada');
+  await page.keyboard.type('200127'); assert.equal(await txt(), 'Falta 1 de 5 itens'); await page.locator('[data-check-date][data-id="d4"]').blur();
+  await sumiu(page, 'Queijo'); assert.deepEqual(await nomes(page), ['Bacon']);
+  assert.deepEqual((await data(page)).checks[(await data(page)).checkCats[0]].map(x => x.date), ['10/01/27', '15/01/27', '12/01/27', '20/01/27', '']);
+});
+await test('Dupla checagem: com Só o que falta, a busca olha a lista inteira e Marcar todos marca só os que faltam', async page => {
+  await dataNaDupla(page, [['Leite', '10/01/27'], ['Queijo', ''], ['Queijo cheddar', '12/01/27'], ['Alface', '']]);
+  const botoes = () => page.locator('.stat-row .button').allTextContents(), antes = await botoes(); await page.locator('#so-falta').click();
+  await page.locator('#check-q').fill('queijo'); assert.deepEqual(await nomes(page), ['Queijo', 'Queijo cheddar'], 'procurou pelo nome: acha também o que já foi lançado');
+  await page.locator('#check-q').fill(''); assert.deepEqual(await nomes(page), ['Queijo', 'Alface']);
+  assert.deepEqual((await botoes()).map(t => t.trim()), antes.map(t => t.trim().replace(/^Só o que falta.*/, 'Ver tudo')), 'procurar não troca os botões de lugar');
+  await page.locator('#check-all').click(); assert.ok((await data(page)).checks[(await data(page)).checkCats[0]].every(x => x.done)); assert.match(await lastToast(page), /Marcados 2 itens/);
+  assert.match(await page.locator('#check-box').textContent(), /Não falta nada/); await page.locator('#toast [data-action="undo"]').click(); assert.deepEqual(await nomes(page), ['Queijo', 'Alface']);
+  await page.locator('#check-q').fill('leite'); await page.locator('#so-falta').click(); assert.equal((await nomes(page)).length, 4, 'Ver tudo limpa também a busca'); assert.equal(await page.locator('#check-q').inputValue(), '');
+});
+
+const usarCom = (page, listas) => page.evaluate(listas => { state.checkCats.forEach((c, k) => { state.checks[c] = (listas[k] || []).map(([name, date], i) => ({ id: 'u' + k + i, name, date, done: !!date })) }); save(); go('plantao'); return state.checkCats }, listas);
+const PERTO = [[['ARROZ', 200], ['MOLHO TASTY', 4]], [['MIX DE BAUNILHA', 1], ['SUCO UVA', -1], ['ÁGUA', 90], ['ALFACE AMERICANA', 0], ['DANONE', 1]], [['PÃO TASTY', 24], ['TORTA BANANA', 5], ['Sem data', null]]].map(l => l.map(([n, d]) => [n, d === null ? '' : emDias(d)]));
+const grupos = page => page.locator('#app .up').evaluateAll(l => l.map(g => [g.querySelector('.kicker').textContent, ...[...g.querySelectorAll('.v-row')].map(r => r.querySelector('span').childNodes[0].textContent)]));
+await test('Plantão: o aviso vermelho abre Usar primeiro, com as listas juntas e o que vence antes no alto', async page => {
+  const cats = await usarCom(page, PERTO), vermelhos = page.locator('#avisos-slot .av-row.is-red'); assert.equal(await vermelhos.count(), 3, 'um por lista, como antes'); assert.match(await vermelhos.first().textContent(), /Suco uva vencido há 1 dia/);
+  for (const k of [0, 2]) {
+    await vermelhos.nth(k).locator('.av-go').click(); assert.equal(await page.evaluate(() => view), 'usar');
+    assert.deepEqual(await grupos(page), [['Vencido', 'Suco uva'], ['Vence hoje', 'Alface americana'], ['Vence amanhã', 'Danone', 'Mix de baunilha'], ['Próximos 7 dias', 'Molho tasty', 'Torta banana'], ['Até 30 dias', 'Pão tasty']]);
+    assert.equal(await voltaCel(page), 'plantao');
+  }
+  await vermelhos.first().locator('.av-go').click(); const uva = page.locator('.v-row', { hasText: 'Suco uva' });
+  assert.equal(await uva.locator('small').textContent(), cats[1]); assert.equal(await uva.locator('.vt').textContent(), emDias(-1).slice(0, 5));
+  assert.equal((await page.locator('#app .cat-pick summary').textContent()).replace(/\s+/g, ' '), 'MostrandoUsar primeiroTrocar · 4 listas'); assert.equal(await page.locator('.topo-tela').textContent(), 'Dupla checagem');
+  const cor = q => page.locator(q).first().evaluate(e => getComputedStyle(e).backgroundColor); assert.notEqual(await cor('.up:nth-of-type(1) .item-box'), await cor('.up:nth-of-type(2) .item-box'), 'o vencido fica em vermelho');
+});
+await test('Usar primeiro: tocar no item abre a lista dele já na data, e o Voltar devolve com a data nova', async page => {
+  const cats = await usarCom(page, PERTO); await page.locator('#avisos-slot .av-row.is-red .av-go').first().click(); await page.locator('.v-row', { hasText: 'Alface americana' }).click();
+  assert.deepEqual(await page.evaluate(() => [view, checkFilter, document.activeElement?.dataset?.id]), ['dupla', cats[1], 'u13']);
+  await page.waitForTimeout(30); await page.keyboard.type(emDias(300).replace(/\//g, '')); assert.equal((await data(page)).checks[cats[1]][3].date, emDias(300));
+  assert.equal(await voltaCel(page), 'usar'); assert.equal(await page.locator('.v-row', { hasText: 'Alface americana' }).count(), 0, 'com a data nova, saiu daqui'); assert.equal(await voltaCel(page), 'plantao');
+});
+await test('Usar primeiro: está em Trocar, e lista de mesmo nome criada pela pessoa continua abrindo', async page => {
+  await usarCom(page, PERTO); await page.evaluate(() => { state.checkCats.push('Usar primeiro'); state.checks['Usar primeiro'] = [{ id: 'm', name: 'Meu item', date: '', done: false }]; save() }); await more(page, 'dupla');
+  const troca = async k => { await page.locator('#app .cat-pick > summary').first().click(); await page.locator('#app .cat-pick').first().locator('.chip').nth(k).click() }; assert.match(await page.locator('#app .cat-pick summary').first().textContent(), /Trocar · 5 listas/);
+  assert.equal(await page.locator('#app .cat-pick').first().locator('.chip').first().textContent(), 'Usar primeiro'); await troca(0); assert.equal(await page.evaluate(() => view), 'usar'); assert.equal((await grupos(page)).length, 5);
+  await troca(4); assert.equal(await page.evaluate(() => view), 'dupla'); assert.deepEqual(await nomes(page), ['Meu item']);
+  await page.locator('[data-action="limpo-open"]').click(); assert.equal(await page.locator('.limpo-row').count(), 1, 'Passar a limpo segue na lista de verdade'); assert.equal(await page.locator('#app .cat-pick .chip').count(), 4);
+});
+await test('Usar primeiro: Compartilhar manda o texto pronto, e sem ele no navegador copia', async page => {
+  await usarCom(page, PERTO); await page.evaluate(() => { window.foi = []; navigator.share = async x => { window.foi.push(x) }; go('usar') }); await page.locator('[data-action="usar-manda"]').click();
+  const texto = ['*Usar primeiro, ' + emDias(0).slice(0, 5) + '*', '❌ Vencido, não usar: suco uva', '⚠️ Vence hoje: alface americana', '⏳ Vence amanhã: danone, mix de baunilha', `📅 Próximos 7 dias: molho tasty (${emDias(4).slice(0, 5)}), torta banana (${emDias(5).slice(0, 5)})`].join('\n');
+  assert.deepEqual(await page.evaluate(() => window.foi), [{ text: texto }]);
+  await page.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copiou = t } } }) }); await page.locator('[data-action="usar-manda"]').click(); await aviso(page, 'Lista copiada. Cole no WhatsApp'); assert.equal(await page.evaluate(() => window.copiou), texto);
+  // Só o que está longe: o texto leva o que tem, em vez de sair só com o título.
+  await usarCom(page, [[['PÃO TASTY', emDias(24)]]]); await page.evaluate(() => go('usar')); await page.locator('[data-action="usar-manda"]').click(); assert.equal(await page.evaluate(() => window.copiou.split('\n')[1]), `📅 Até 30 dias: pão tasty (${emDias(24).slice(0, 5)})`);
+});
+await test('Usar primeiro: vazio diz por quê, e o prazo segue o que a pessoa escolheu', async page => {
+  await usarCom(page, [[['ARROZ', emDias(200)]]]); await page.evaluate(() => go('usar')); assert.match(await page.locator('#app .empty').textContent(), /Nenhum item vence em até 30 dias/); assert.equal(await page.locator('[data-action="usar-manda"]').count(), 0);
+  await usarCom(page, []); await page.evaluate(() => go('usar')); assert.match(await page.locator('#app .empty').textContent(), /Ponha as datas/);
+  await usarCom(page, [[['Sal <b>', emDias(12)], ['pão', emDias(3)]]]); await page.evaluate(() => { state.settings.warnDays = 3; save(); go('usar') }); assert.deepEqual(await grupos(page), [['Próximos 7 dias', 'Pão']], 'até 7 dias entra sempre, como no aviso vermelho');
+  await page.evaluate(() => { state.settings.warnDays = 15; save(); render() }); assert.deepEqual(await grupos(page), [['Próximos 7 dias', 'Pão'], ['Até 15 dias', 'Sal <b>']]);
 });
 await test('Fotos: a hora do nome é a mesma do carimbo', async page => {
   const [nome, hora] = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 50; const b = await new Promise(r => c.toBlob(r, 'image/jpeg')), em = Date.now() - 3 * 36e5; await addPhotoFiles([new File([b], 'a.jpg', { type: 'image/jpeg', lastModified: em })], 'Geral', ''); return [state.photos[0].name, timeBR(new Date(em))] });

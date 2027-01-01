@@ -16,7 +16,7 @@ if(!sh||!temLembrete())return;
 {const [ini,fim]=turnoDe(sh),t=Date.now();if(sh.date<diaLoja()||t<ini-60*MIN_MS||t>=fim)return}
 const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=today(),rm=+(st.remindReportMin||0);
 if(st.remindTasks&&sh.date===diaLoja()){const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');taskRows(tarefasDe(sh),sh).forEach(x=>{if(x.time!==hm||rowDone(x))return;const k=day+'t'+x.t.id+x.time;if(!remindSent.has(k)){remindSent.add(k);notify('Tarefa agora · '+x.time,x.t.name,'tarefa','tarefas')}})}
-if(st.remindDue){const v=avisoValidade(sh),k='v'+sh.id;if(v&&Math.floor(Date.now()/6e4)*6e4===v.at&&!remindSent.has(k)){remindSent.add(k);notify(v.title,v.body,'validade','dupla',v.at)}}
+if(st.remindDue){const v=avisoValidade(sh),k='v'+sh.id;if(v&&Math.floor(Date.now()/6e4)*6e4===v.at&&!remindSent.has(k)){remindSent.add(k);notify(v.title,v.body,'validade','usar',v.at)}}
 const recent=v=>v&&Date.now()-new Date(v).getTime()<50*6e4;
 if(st.remindReport&&m===rm&&!recent(state.reportSentAt)){const k=day+'r'+h;if(!remindSent.has(k)){remindSent.add(k);notify('Relatório da hora · '+String(h).padStart(2,'0')+':'+String(rm).padStart(2,'0'),'Hora de enviar o relatório para o grupo','relatorio','relatorios')}}
 if(st.remindHourly&&m===+(st.remindHourlyMin??1)&&!recent(hourDoneAt(sh))){const k=day+'h'+h;if(!remindSent.has(k)){remindSent.add(k);const hc=hourCat(),rs=hc?roundItems(hc):[],left=rs.filter(r=>!r.checkedBy?.includes(sh.id)).length;notify('Rota da hora · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'),left?left+(left===1?' item falta':' itens faltam')+(hc?' em '+hc:''):'Hora de passar a rota','rota')}}
@@ -28,7 +28,7 @@ function ultimoBackup(){const c=cpLe(),arq=emMs(state.settings.lastBackup),srv=c
 const bkDue=()=>!!state.shifts.length&&ultimoBackup().atrasado;
 function backupNotice(){if(!bkDue())return '';const lb=ultimoBackup().em;return '<button type="button" class="av-row" data-action="export-backup"><span class="av-go"><b>Fazer backup</b><small>'+(lb?'Último '+ago(lb):'Ainda sem nenhum')+'</small></span><span class="av-ar" aria-hidden="true">›</span></button>'}
 const redDays=()=>7,lower=n=>{n=nice(n);return n.charAt(0)+n.slice(1).toLowerCase()};
-function dueNotices(){return state.checkCats.map(c=>{const l=(state.checks[c]||[]).map(x=>({x,d:dueInfo(x.date)})).filter(o=>o.d&&o.d.diff<=redDays(c)).sort((a,b)=>a.d.diff-b.d.diff);if(!l.length)return null;const o=l[0],n=l.length-1;return {k:'due-'+c,red:1,diff:o.d.diff,t:lower(o.x.name)+' '+(o.d.diff<0?'vencido há '+-o.d.diff+(o.d.diff===-1?' dia':' dias'):o.d.diff===0?'vence hoje':o.d.diff===1?'vence amanhã':'vence em '+o.d.diff+' dias'),s:c+(n?' · mais '+n+(n>1?' itens':' item'):''),v:'dupla',f:c}}).filter(Boolean).sort((a,b)=>a.diff-b.diff)}
+function dueNotices(){return state.checkCats.map(c=>{const l=(state.checks[c]||[]).map(x=>({x,d:dueInfo(x.date)})).filter(o=>o.d&&o.d.diff<=redDays(c)).sort((a,b)=>a.d.diff-b.d.diff);if(!l.length)return null;const o=l[0],n=l.length-1;return {k:'due-'+c,red:1,diff:o.d.diff,t:lower(o.x.name)+' '+(o.d.diff<0?'vencido há '+-o.d.diff+(o.d.diff===-1?' dia':' dias'):o.d.diff===0?'vence hoje':o.d.diff===1?'vence amanhã':'vence em '+o.d.diff+' dias'),s:c+(n?' · mais '+n+(n>1?' itens':' item'):''),v:'usar'}}).filter(Boolean).sort((a,b)=>a.diff-b.diff)}
 const periodList=sh=>state.taskCats.find(c=>fold(c)===fold(periodName(sh.period)));
 function shiftNotices(sh){const cat=periodList(sh),start=emMs(sh.createdAt),out=[];
 if(!cat)return out;
